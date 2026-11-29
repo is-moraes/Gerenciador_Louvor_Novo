@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Um Só Corpo – Separar faixas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script>
+  /* aplica o tema do gerenciador antes de desenhar (sem piscar) */
+  try{ if(localStorage.getItem('ministerioTemaGerenciador')==='claro') document.documentElement.setAttribute('data-theme','claro'); }catch(e){}
+</script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#141414;--surface:#1e1e1e;--surface2:#262626;--fg:#f2ede4;--fg2:#9a8f80;
+    --accent:#e8610a;--accent2:#f0900a;--ok:#22c55e;--erro:#ef4444;--aviso:#f59e0b;
+    --border:#333;--radius:14px;--grad:linear-gradient(135deg,#e8610a,#f0900a);
+    --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:dark;
+  }
+  [data-theme="claro"]{
+    --bg:#f2f1ee;--surface:#fff;--surface2:#f7f5f1;--fg:#1e1a15;--fg2:#6a5f52;
+    --accent:#e8610a;--accent2:#c94f00;--border:#e0ddd6;--grad:linear-gradient(135deg,#e8610a,#c94f00);color-scheme:light;
+  }
+  body{font-family:var(--font);background:var(--bg);color:var(--fg);min-height:100vh;font-size:15px;line-height:1.5}
+  .topo{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border)}
+  .topo-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:.7rem;padding:.7rem 1rem}
+  .topo a{color:var(--fg2);text-decoration:none;font-size:.85rem;display:inline-flex;gap:.4rem;align-items:center;padding:.35rem .6rem;border:1px solid var(--border);border-radius:999px}
+  .topo a:hover{color:var(--accent);border-color:var(--accent)}
+  .topo h1{font-size:1rem;font-weight:800;flex:1;display:flex;align-items:center;gap:.5rem}
+  .topo h1 i{color:var(--accent)}
+  main{max-width:760px;margin:0 auto;padding:1.2rem 1rem 3rem;display:flex;flex-direction:column;gap:1rem}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem}
+  .card h2{font-size:.95rem;font-weight:700;margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
+  .num{width:1.5rem;height:1.5rem;border-radius:50%;background:var(--grad);color:#fff;font-size:.75rem;display:inline-grid;place-items:center;flex:none}
+  .aviso{border-radius:10px;padding:.7rem .85rem;font-size:.85rem;display:flex;gap:.6rem;align-items:flex-start;border:1px solid var(--border);background:var(--surface2)}
+  .aviso i{margin-top:.2rem}
+  .aviso.ok i{color:var(--ok)} .aviso.alerta i{color:var(--aviso)} .aviso.erro i{color:var(--erro)}
+  .aviso.erro{border-color:rgba(239,68,68,.45)}
+  .drop{border:2px dashed var(--border);border-radius:12px;padding:1.4rem 1rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+  .drop:hover,.drop.sobre{border-color:var(--accent);background:rgba(232,97,10,.06)}
+  .drop i{font-size:1.6rem;color:var(--accent);margin-bottom:.4rem}
+  .drop b{display:block}
+  .drop small{color:var(--fg2)}
+  .arq{display:flex;align-items:center;gap:.6rem;margin-top:.7rem;font-size:.88rem;min-width:0}
+  .arq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  label.rot{display:block;font-size:.8rem;font-weight:600;color:var(--fg2);margin:.2rem 0 .35rem}
+  input[type=text],select{width:100%;padding:.65rem .8rem;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;color:var(--fg);font:inherit;outline:none}
+  input[type=text]:focus,select:focus{border-color:var(--accent)}
+  .dica{font-size:.78rem;color:var(--fg2);margin-top:.35rem}
+  .modos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .modo{border:1.5px solid var(--border);border-radius:10px;padding:.65rem .7rem;cursor:pointer;font-size:.82rem;display:flex;flex-direction:column;gap:.15rem}
+  .modo input{display:none}
+  .modo b{font-size:.88rem}
+  .modo small{color:var(--fg2);line-height:1.3}
+  .modo:has(input:checked){border-color:var(--accent);background:rgba(232,97,10,.08)}
+  @media (max-width:560px){.modos{grid-template-columns:1fr}}
+  .linha{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.2rem;border-radius:999px;border:none;background:var(--grad);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.sec{background:transparent;color:var(--fg);border:1.5px solid var(--border);font-weight:600}
+  .btn.sec:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .btn.peq{padding:.45rem .85rem;font-size:.82rem}
+  .grande{width:100%;font-size:1rem;padding:.9rem}
+  .etapas{display:flex;flex-direction:column;gap:.55rem}
+  .etapa{display:grid;grid-template-columns:1.4rem 1fr auto;gap:.6rem;align-items:center;font-size:.88rem;color:var(--fg2)}
+  .etapa i{text-align:center}
+  .etapa.ativa{color:var(--fg);font-weight:600}
+  .etapa.ativa i{color:var(--accent)}
+  .etapa.feita{color:var(--fg)} .etapa.feita i{color:var(--ok)}
+  .etapa.falhou i{color:var(--erro)}
+  .etapa em{font-style:normal;font-size:.78rem;color:var(--fg2);font-variant-numeric:tabular-nums}
+  .barra{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--border);overflow:hidden;margin-top:.8rem}
+  .barra div{height:100%;width:0;background:var(--grad);transition:width .4s}
+  .tempo{display:flex;justify-content:space-between;font-size:.78rem;color:var(--fg2);margin-top:.35rem;font-variant-numeric:tabular-nums}
+  .faixas{display:flex;flex-direction:column;gap:.55rem}
+  .faixa{display:grid;grid-template-columns:6.5rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.55rem .65rem;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
+  .faixa b{font-size:.88rem;text-transform:capitalize;display:flex;align-items:center;gap:.4rem}
+  .faixa audio{width:100%;height:34px;min-width:0}
+  .faixa .st{font-size:.75rem;color:var(--fg2);white-space:nowrap}
+  .faixa .st.ok{color:var(--ok)} .faixa .st.erro{color:var(--erro)}
+  @media (max-width:560px){.faixa{grid-template-columns:1fr auto}.faixa audio{grid-column:1/-1;order:3}}
+  details.info{font-size:.85rem;color:var(--fg2)}
+  details.info summary{cursor:pointer;font-weight:600;color:var(--fg)}
+  details.info ul{margin:.5rem 0 0 1.1rem;display:flex;flex-direction:column;gap:.3rem}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="topo"><div class="topo-in">
+  <h1><i class="fa-solid fa-wand-magic-sparkles"></i> Separar faixas</h1>
+  <a href="gerenciador.html"><i class="fa-solid fa-arrow-left"></i> Gerenciador</a>
+</div></header>
+
+<main>
+  <div class="aviso" id="avisoConta" hidden></div>
+  <div class="aviso alerta" id="avisoCelular" hidden><i class="fa-solid fa-mobile-screen"></i><div>A separação usa muita memória e processamento. <b>Use um computador</b>, de preferência com Chrome ou Edge. No celular ela pode travar ou demorar muito.</div></div>
+
+  <section class="card">
+    <h2><span class="num">1</span> Escolha a música</h2>
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <i class="fa-solid fa-file-audio"></i>
+      <b>Clique para escolher ou arraste o arquivo aqui</b>
+      <small>MP3, WAV, M4A, FLAC ou vídeo MP4/WEBM</small>
+    </div>
+    <input type="file" id="arquivo" accept="audio/*,video/*" hidden>
+    <div class="arq" id="arqInfo" hidden><i class="fa-solid fa-music" style="color:var(--accent)"></i><span id="arqNome"></span><small id="arqDur" style="color:var(--fg2);flex:none"></small></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Nome da música</h2>
+    <input type="text" id="nomeMusica" list="listaMusicas" placeholder="Ex.: Bondade de Deus" autocomplete="off">
+    <datalist id="listaMusicas"></datalist>
+    <p class="dica">Use o mesmo nome do repertório. É assim que o portal encontra as faixas.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> O que separar</h2>
+    <div class="modos">
+      <label class="modo"><input type="radio" name="modo" value="voz"><b>Voz + playback</b><small>2 faixas: voz e instrumental</small></label>
+      <label class="modo"><input type="radio" name="modo" value="4" checked><b>4 faixas</b><small>Voz, bateria, baixo e outros</small></label>
+      <label class="modo"><input type="radio" name="modo" value="4i"><b>4 faixas + playback</b><small>As 4 e também o instrumental</small></label>
+    </div>
+  </section>
+
+  <button class="btn grande" id="btnSeparar" disabled><i class="fa-solid fa-scissors"></i> Separar e enviar para o Drive</button>
+
+  <section class="card" id="cardProgresso" hidden>
+    <h2><i class="fa-solid fa-gears" style="color:var(--accent)"></i> Andamento</h2>
+    <div class="etapas">
+      <div class="etapa" data-e="ler"><i class="fa-regular fa-circle"></i><span>Ler o arquivo</span><em></em></div>
+      <div class="etapa" data-e="modelo"><i class="fa-regular fa-circle"></i><span>Preparar a IA <small style="font-weight:400">(só demora na 1ª vez)</small></span><em></em></div>
+      <div class="etapa" data-e="separar"><i class="fa-regular fa-circle"></i><span>Separar as faixas</span><em></em></div>
+      <div class="etapa" data-e="mp3"><i class="fa-regular fa-circle"></i><span>Gerar os MP3</span><em></em></div>
+      <div class="etapa" data-e="drive"><i class="fa-regular fa-circle"></i><span>Enviar para o Google Drive</span><em></em></div>
+    </div>
+    <div class="barra"><div id="barra"></div></div>
+    <div class="tempo"><span id="tempoGasto"></span><span id="tempoResta"></span></div>
+    <p class="dica" id="motor" style="margin-top:.6rem"></p>
+    <p class="dica"><i class="fa-solid fa-circle-info"></i> Deixe esta aba aberta até terminar. Você pode usar outras abas enquanto isso.</p>
+  </section>
+
+  <div class="aviso" id="avisoFim" hidden></div>
+
+  <section class="card" id="cardResultado" hidden>
+    <h2><i class="fa-solid fa-headphones" style="color:var(--accent)"></i> Faixas prontas</h2>
+    <div class="faixas" id="faixas"></div>
+    <div class="linha" style="margin-top:.9rem">
+      <button class="btn sec peq" id="btnReenviar" hidden><i class="fa-brands fa-google-drive"></i> Enviar para o Drive</button>
+      <button class="btn sec peq" id="btnBaixarTudo"><i class="fa-solid fa-download"></i> Baixar os MP3</button>
+      <button class="btn sec peq" id="btnNova"><i class="fa-solid fa-plus"></i> Separar outra música</button>
+    </div>
+  </section>
+
+  <details class="info card">
+    <summary>Como funciona</summary>
+    <ul>
+      <li>A separação é feita pela IA <b>Demucs</b> (da Meta), rodando <b>no seu próprio computador</b>, dentro do navegador. A música não é enviada para nenhum servidor.</li>
+      <li>Na primeira vez o navegador baixa a IA (cerca de 170 MB) e guarda. Nas próximas, começa na hora.</li>
+      <li>Com placa de vídeo compatível (Chrome/Edge atualizados), uma música de 4 minutos leva poucos minutos. Sem ela, pode levar bem mais.</li>
+      <li>As faixas vão para <b>Meu Drive › Um Só Corpo › Multitracks › nome da música</b> e aparecem para os membros no portal.</li>
+      <li>Se já existir a música, as faixas antigas são substituídas pelas novas.</li>
+    </ul>
+  </details>
+</main>
+
+<!-- ───────── motor de separação (roda em segundo plano, fora da tela) ───────── -->
+<script type="text/plain" id="codigoMotor">
+const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+const DEMUCS = 'https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js';
+const MODELO = 'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
+const CACHE = 'usc-modelos-v1';
+let proc = null, gpu = false, iniciando = null;
+let totalSeg = 1;   /* nº real de trechos (o contador da biblioteca erra por 1) */
+
+async function baixarModelo(){
+  let cache = null;
+  try { cache = await caches.open(CACHE); const r = await cache.match(MODELO); if (r) return await r.arrayBuffer(); } catch (e) {}
+  const resp = await fetch(MODELO);
+  if (!resp.ok) throw new Error('não foi possível baixar a IA (HTTP ' + resp.status + ')');
+  const total = +resp.headers.get('content-length') || 180000000;
+  const leitor = resp.body.getReader(); const partes = []; let n = 0, ult = 0;
+  for (;;) {
+    const { done, value } = await leitor.read(); if (done) break;
+    partes.push(value); n += value.length;
+    if (n - ult > 1500000) { ult = n; postMessage({ tipo: 'download', n, total }); }
+  }
+  const blob = new Blob(partes);
+  try { if (cache) await cache.put(MODELO, new Response(blob, { headers: { 'content-type': 'application/octet-stream' } })); } catch (e) {}
+  return await blob.arrayBuffer();
+}
+
+async function iniciar(){
+  if (proc) return;
+  if (iniciando) return iniciando;
+  iniciando = (async () => {
+    try { if (self.navigator.gpu) gpu = !!(await navigator.gpu.requestAdapter()); } catch (e) { gpu = false; }
+    const ort = await import(ORT + (gpu ? 'ort.webgpu.min.mjs' : 'ort.wasm.min.mjs'));
+    ort.env.wasm.wasmPaths = ORT;
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 4) : 1;
+    ort.env.logLevel = 'error';
+    const { DemucsProcessor } = await import(DEMUCS);
+    const buf = await baixarModelo();
+    postMessage({ tipo: 'carregando' });
+    const p = new DemucsProcessor({
+      ort,
+      sessionOptions: { executionProviders: gpu ? ['webgpu', 'wasm'] : ['wasm'] },
+      onProgress: i => postMessage({ tipo: 'progresso', feito: Math.min(i.currentSegment, totalSeg), total: totalSeg })
+    });
+    try { await p.loadModel(buf); }
+    catch (e) {
+      if (!gpu) throw e;
+      gpu = false;                                   /* placa de vídeo falhou: tenta sem ela */
+      const ortw = await import(ORT + 'ort.wasm.min.mjs'); ortw.env.wasm.wasmPaths = ORT; ortw.env.wasm.numThreads = 1;
+      p.ort = ortw; p.sessionOptions = { executionProviders: ['wasm'] };
+      await p.loadModel(buf);
+    }
+    proc = p;
+  })();
+  try { await iniciando; } finally { iniciando = null; }
+}
+
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    await iniciar();
+    postMessage({ tipo: 'pronto', gpu });
+    if (m.tipo !== 'separar') return;
+    totalSeg = Math.max(1, Math.ceil(m.l.length / Math.floor(343980 * 0.75)));
+    const r = await proc.separate(m.l, m.r);
+    const saida = {}, transf = [];
+    for (const k of ['vocals', 'drums', 'bass', 'other']) { saida[k] = r[k]; transf.push(r[k].left.buffer, r[k].right.buffer); }
+    postMessage({ tipo: 'resultado', faixas: saida }, transf);
+  } catch (err) {
+    postMessage({ tipo: 'erro', msg: String((err && err.message) || err) });
+  }
+};
+</script>
+
+<!-- ───────── codificador MP3 (um por faixa, em paralelo) ───────── -->
+<script type="text/plain" id="codigoMp3">
+importScripts('https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js');
+onmessage = function (e) {
+  var d = e.data, l = d.l, r = d.r, n = l.length, B = 1152 * 20;
+  var enc = new lamejs.Mp3Encoder(2, 44100, d.kbps || 192), partes = [];
+  var L = new Int16Array(B), R = new Int16Array(B);
+  for (var i = 0; i < n; i += B) {
+    var t = Math.min(B, n - i);
+    for (var j = 0; j < t; j++) {
+      var a = l[i + j], b = r[i + j];
+      a = a > 1 ? 1 : a < -1 ? -1 : a; b = b > 1 ? 1 : b < -1 ? -1 : b;
+      L[j] = a < 0 ? a * 32768 : a * 32767; R[j] = b < 0 ? b * 32768 : b * 32767;
+    }
+    var buf = enc.encodeBuffer(t < B ? L.subarray(0, t) : L, t < B ? R.subarray(0, t) : R);
+    if (buf.length) partes.push(new Uint8Array(buf));
+    if ((i / B) % 40 === 0) postMessage({ prog: i / n });
+  }
+  var fim = enc.flush(); if (fim.length) partes.push(new Uint8Array(fim));
+  postMessage({ blob: new Blob(partes, { type: 'audio/mpeg' }) });
+};
+</script>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){
+'use strict';
+var CLIENT_ID = '319307727923-n7cqt0j5lqi6mihs04u7hdgv5cf2uftq.apps.googleusercontent.com';
+var GOOGLE_API_KEY = 'AIzaSyCXHD3ZViDVWXNrIyy28QT0f9ZdVe_jXhA';
+var SCOPE = 'https://www.googleapis.com/auth/drive.file';
+var DRIVE = 'https://www.googleapis.com/drive/v3/';
+var UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+var KBPS = 192;
+var NOMES = { vocals:'voz', drums:'bateria', bass:'baixo', other:'outros' };
+var ICONES = { voz:'fa-microphone', bateria:'fa-drum', baixo:'fa-guitar', outros:'fa-sliders', instrumental:'fa-music' };
+
+var $ = function(id){ return document.getElementById(id); };
+var ctx = {};
+try { ctx = JSON.parse(localStorage.getItem('usc_separador_ctx') || '{}') || {}; } catch(e) { ctx = {}; }
+var temDrive = !!ctx.pastaId;
+
+var arquivo = null, duracao = 0, ocupado = false, resultado = null, token = null, tokenEm = 0, motor = null, motorPronto = false, wakeLock = null;
+
+/* ── aviso da conta / celular ── */
+(function(){
+  var a = $('avisoConta');
+  if (temDrive) {
+    a.className = 'aviso ok'; a.innerHTML = '<i class="fa-brands fa-google-drive"></i><div>As faixas vão para a pasta <b>Um Só Corpo › Multitracks</b>'+(ctx.ministerio?' de <b>'+esc(ctx.ministerio)+'</b>':'')+'. Quando pedir, entre com a <b>mesma conta Google</b> conectada no gerenciador.</div>';
+  } else {
+    a.className = 'aviso alerta'; a.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><div>O Google Drive não está conectado. Você ainda pode separar e <b>baixar os MP3</b>. Para enviar direto aos membros, abra esta página pelo <b>Gerenciador › Configuração › Multitrack</b> depois de conectar o Drive.</div>';
+    $('btnSeparar').innerHTML = '<i class="fa-solid fa-scissors"></i> Separar';
+  }
+  a.hidden = false;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) $('avisoCelular').hidden = false;
+  var nomes = {}; (ctx.musicas||[]).concat(ctx.pastas||[]).forEach(function(n){ n=String(n||'').trim(); if(n) nomes[n]=1; });
+  $('listaMusicas').innerHTML = Object.keys(nomes).sort(function(a,b){return a.localeCompare(b,'pt-BR');}).map(function(n){ return '<option value="'+esc(n)+'">'; }).join('');
+})();
+
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmt(s){ s = Math.max(0, Math.round(s)); var m = Math.floor(s/60); return m ? m+' min '+String(s%60).padStart(2,'0')+' s' : s+' s'; }
+function nomeLimpo(){ return $('nomeMusica').value.replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim(); }
+function modo(){ return document.querySelector('input[name=modo]:checked').value; }
+function atualizarBotao(){ $('btnSeparar').disabled = ocupado || !arquivo || !nomeLimpo(); }
+
+/* ── escolher arquivo ── */
+var drop = $('drop'), inp = $('arquivo');
+drop.onclick = function(){ if(!ocupado) inp.click(); };
+drop.onkeydown = function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); drop.click(); } };
+inp.onchange = function(){ if(inp.files[0]) escolher(inp.files[0]); };
+['dragenter','dragover'].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add('sobre'); }); });
+['dragleave','drop'].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.remove('sobre'); }); });
+drop.addEventListener('drop', function(e){ var f = e.dataTransfer.files[0]; if(f && !ocupado) escolher(f); });
+$('nomeMusica').oninput = atualizarBotao;
+
+function escolher(f){
+  arquivo = f; duracao = 0;
+  $('arqInfo').hidden = false; $('arqNome').textContent = f.name; $('arqDur').textContent = (f.size/1048576).toFixed(1)+' MB';
+  if (!$('nomeMusica').value.trim()) {
+    var base = f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*[\(\[][^\)\]]*(official|oficial|video|vídeo|audio|áudio|lyric|letra|clipe|ao vivo)[^\)\]]*[\)\]]/ig,'').trim();
+    var lista = Array.prototype.map.call($('listaMusicas').options, function(o){ return o.value; });
+    var achou = lista.filter(function(n){ return norm(base).indexOf(norm(n))>-1; }).sort(function(a,b){ return b.length-a.length; })[0];
+    $('nomeMusica').value = achou || base;
+  }
+  /* duração (só para mostrar) */
+  try { var u = URL.createObjectURL(f), m = document.createElement(/^video/.test(f.type)?'video':'audio'); m.preload='metadata'; m.onloadedmetadata=function(){ if(isFinite(m.duration)){ duracao=m.duration; $('arqDur').textContent=fmt(m.duration)+' · '+(f.size/1048576).toFixed(1)+' MB'; } URL.revokeObjectURL(u); }; m.src=u; } catch(e){}
+  atualizarBotao();
+  aquecerMotor();
+}
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
+
+/* ── motor em segundo plano ── */
+function criarMotor(){
+  if (motor) return motor;
+  var url = URL.createObjectURL(new Blob([$('codigoMotor').textContent], {type:'text/javascript'}));
+  motor = new Worker(url, {type:'module'});
+  motor.onerror = function(e){ if(ocupado) falhar('separar', 'o motor de separação não abriu ('+(e.message||'erro')+'). Atualize o Chrome/Edge e tente de novo.'); };
+  return motor;
+}
+function aquecerMotor(){ /* começa a baixar/preparar a IA enquanto o usuário confere o nome */
+  if (motorPronto) return;
+  var w = criarMotor(); w.onmessage = ouvirMotor; w.postMessage({tipo:'iniciar'});
+}
+
+var t0 = 0, tSep = 0, ultimo = {feito:0,total:0};
+function ouvirMotor(e){
+  var m = e.data;
+  if (m.tipo === 'download') { if (ocupado) { etapa('modelo','ativa', Math.round(m.n/1048576)+' de '+Math.round(m.total/1048576)+' MB'); barra(m.n/m.total*0.15); } }
+  else if (m.tipo === 'carregando') { if (ocupado) etapa('modelo','ativa','carregando…'); }
+  else if (m.tipo === 'pronto') {
+    motorPronto = true;
+    $('motor').innerHTML = m.gpu ? '<i class="fa-solid fa-bolt" style="color:var(--ok)"></i> Usando a placa de vídeo (modo rápido).'
+                                 : '<i class="fa-solid fa-hourglass-half" style="color:var(--aviso)"></i> Placa de vídeo não disponível neste navegador: modo lento. No Chrome ou Edge atualizados costuma ser bem mais rápido.';
+    if (ocupado) { etapa('modelo','feita',''); etapa('separar','ativa','começando…'); tSep = performance.now(); }
+  }
+  else if (m.tipo === 'progresso') {
+    ultimo = m; var fr = Math.min(1, m.feito/m.total);
+    var gasto = (performance.now()-tSep)/1000, resta = gasto/m.feito*(m.total-m.feito);
+    etapa('separar','ativa', Math.round(fr*100)+'%'); barra(0.15 + fr*0.65);
+    $('tempoResta').textContent = m.feito < m.total ? 'faltam ~'+fmt(resta) : '';
+  }
+  else if (m.tipo === 'resultado') { etapa('separar','feita',fmt((performance.now()-tSep)/1000)); $('tempoResta').textContent=''; posSeparacao(m.faixas); }
+  else if (m.tipo === 'erro') {
+    if (ocupado) falhar(motorPronto ? 'separar' : 'modelo', m.msg);
+  }
+}
+
+/* ── interface de andamento ── */
+function etapa(id, estado, txt){
+  var el = document.querySelector('.etapa[data-e="'+id+'"]'); if(!el) return;
+  el.className = 'etapa ' + (estado||'');
+  el.querySelector('i').className = estado==='feita' ? 'fa-solid fa-circle-check' : estado==='ativa' ? 'fa-solid fa-spinner fa-spin' : estado==='falhou' ? 'fa-solid fa-circle-xmark' : estado==='pulada' ? 'fa-solid fa-minus' : 'fa-regular fa-circle';
+  if (txt !== undefined) el.querySelector('em').textContent = txt;
+}
+function barra(f){ $('barra').style.width = Math.round(Math.max(0,Math.min(1,f))*100)+'%'; }
+var relogio = null;
+function iniciarRelogio(){ t0 = performance.now(); clearInterval(relogio); relogio = setInterval(function(){ $('tempoGasto').textContent = 'tempo: '+fmt((performance.now()-t0)/1000); }, 1000); }
+
+function aviso(tipo, html){ var a = $('avisoFim'); a.className = 'aviso '+tipo; a.innerHTML = html; a.hidden = false; a.scrollIntoView({behavior:'smooth', block:'nearest'}); }
+function falhar(id, msg){
+  etapa(id,'falhou',''); terminar();
+  aviso('erro','<i class="fa-solid fa-circle-xmark"></i><div><b>Não deu certo.</b> '+esc(msg)+'</div>');
+}
+function terminar(){
+  ocupado = false; clearInterval(relogio); atualizarBotao();
+  document.querySelectorAll('input[name=modo]').forEach(function(i){ i.disabled = false; }); $('nomeMusica').disabled = false;
+  try { if (wakeLock) wakeLock.release(); } catch(e){} wakeLock = null;
+}
+window.addEventListener('beforeunload', function(e){ if (ocupado) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ── login Google (pedido no clique, para a janela não ser bloqueada) ── */
+function pedirToken(){
+  return new Promise(function(ok, falha){
+    if (!(window.google && google.accounts && google.accounts.oauth2)) return falha(new Error('o login do Google ainda está carregando. Tente de novo em alguns segundos.'));
+    google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID, scope: SCOPE,
+      callback: function(r){ if (r && r.access_token) { token = r.access_token; tokenEm = Date.now(); ok(token); } else falha(new Error((r && (r.error_description||r.error)) || 'login cancelado')); },
+      error_callback: function(e){ falha(new Error(e && e.type==='popup_closed' ? 'janela do Google fechada' : (e && e.message) || 'não foi possível abrir o login do Google')); }
+    }).requestAccessToken();
+  });
+}
+function tokenValido(){ return token && (Date.now()-tokenEm) < 50*60*1000; }
+
+/* ── separar ── */
+$('btnSeparar').onclick = function(){
+  if (ocupado || !arquivo || !nomeLimpo()) return;
+  $('nomeMusica').value = nomeLimpo();
+  ocupado = true; resultado = null; atualizarBotao();
+  document.querySelectorAll('input[name=modo]').forEach(function(i){ i.disabled = true; }); $('nomeMusica').disabled = true;
+  $('avisoFim').hidden = true; $('cardResultado').hidden = true; $('cardProgresso').hidden = false;
+  ['ler','modelo','separar','mp3','drive'].forEach(function(id){ etapa(id,'',''); });
+  if (!temDrive) etapa('drive','pulada','sem Drive');
+  barra(0); $('tempoResta').textContent=''; iniciarRelogio();
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function(w){ wakeLock = w; }, function(){}); } catch(e){}
+  $('cardProgresso').scrollIntoView({behavior:'smooth', block:'start'});
+
+  var login = Promise.resolve(null);
+  if (temDrive && !tokenValido()) login = pedirToken().catch(function(err){ return err; });   /* não trava a separação */
+
+  etapa('ler','ativa','');
+  decodificar(arquivo).then(function(audio){
+    etapa('ler','feita', fmt(audio.l.length/44100)+' de áudio');
+    if (audio.l.length/44100 > 12*60) aviso('alerta','<i class="fa-solid fa-triangle-exclamation"></i><div>Arquivo longo ('+fmt(audio.l.length/44100)+'). Pode demorar e usar muita memória.</div>');
+    etapa('modelo', motorPronto ? 'feita' : 'ativa', motorPronto ? '' : 'baixando…');
+    if (motorPronto) { etapa('separar','ativa','começando…'); tSep = performance.now(); }
+    var w = criarMotor(); w.onmessage = ouvirMotor;
+    w.postMessage({tipo:'separar', l:audio.l, r:audio.r}, [audio.l.buffer, audio.r.buffer]);
+    window.__login = login;
+  }).catch(function(e){ falhar('ler', 'não consegui ler este arquivo ('+(e.message||e)+'). Tente um MP3.'); });
+};
+
+function decodificar(f){
+  return f.arrayBuffer().then(function(ab){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ac = new AC({sampleRate:44100});
+    return new Promise(function(ok, falha){ ac.decodeAudioData(ab, ok, falha); }).then(function(buf){
+      var l = buf.getChannelData(0).slice(), r = buf.numberOfChannels > 1 ? buf.getChannelData(1).slice() : l.slice();
+      try { ac.close(); } catch(e){}
+      return {l:l, r:r};
+    });
+  });
+}
+
+/* ── depois de separar: monta faixas, gera MP3, envia ── */
+function posSeparacao(f){
+  var m = modo(), faixas = [];
+  function add(nome, l, r){ faixas.push({nome:nome, l:l, r:r}); }
+  if (m === 'voz') {
+    add('voz', f.vocals.left, f.vocals.right);
+  } else {
+    add('voz', f.vocals.left, f.vocals.right); add('bateria', f.drums.left, f.drums.right);
+    add('baixo', f.bass.left, f.bass.right);   add('outros', f.other.left, f.other.right);
+  }
+  if (m === 'voz' || m === '4i') {
+    var n = f.drums.left.length, il = new Float32Array(n), ir = new Float32Array(n);
+    for (var i = 0; i < n; i++) { il[i] = f.drums.left[i]+f.bass.left[i]+f.other.left[i]; ir[i] = f.drums.right[i]+f.bass.right[i]+f.other.right[i]; }
+    add('instrumental', il, ir);
+  }
+  etapa('mp3','ativa','0 de '+faixas.length);
+  var prontas = 0, progs = faixas.map(function(){ return 0; });
+  var codigo = URL.createObjectURL(new Blob([$('codigoMp3').textContent], {type:'text/javascript'}));
+  Promise.all(faixas.map(function(fx, k){
+    return new Promise(function(ok, falha){
+      var w = new Worker(codigo);
+      w.onmessage = function(e){
+        if (e.data.blob) { fx.blob = e.data.blob; prontas++; etapa('mp3','ativa', prontas+' de '+faixas.length); w.terminate(); ok(); }
+        else { progs[k] = e.data.prog; barra(0.8 + progs.reduce(function(a,b){return a+b;},0)/faixas.length*0.1); }
+      };
+      w.onerror = function(e){ w.terminate(); falha(new Error(e.message || 'falha no MP3')); };
+      w.postMessage({l:fx.l, r:fx.r, kbps:KBPS}, [fx.l.buffer, fx.r.buffer]);
+    });
+  })).then(function(){
+    faixas.forEach(function(fx){ delete fx.l; delete fx.r; });
+    etapa('mp3','feita', faixas.length+' arquivos'); barra(0.9);
+    resultado = { musica: $('nomeMusica').value, faixas: faixas };
+    mostrarResultado();
+    if (!temDrive) { barra(1); terminar(); aviso('ok','<i class="fa-solid fa-circle-check"></i><div><b>Pronto!</b> Ouça as faixas abaixo e baixe os MP3.</div>'); return; }
+    return (window.__login || Promise.resolve(null)).then(function(t){
+      if (!tokenValido()) {   /* login falhou ou expirou: precisa de um clique */
+        etapa('drive','falhou','precisa entrar'); terminar(); $('btnReenviar').hidden = false;
+        aviso('alerta','<i class="fa-solid fa-right-to-bracket"></i><div>As faixas estão prontas, mas falta entrar no Google'+(t instanceof Error?' ('+esc(t.message)+')':'')+'. Clique em <b>Enviar para o Drive</b> abaixo.</div>');
+        return;
+      }
+      return enviar();
+    });
+  }).catch(function(e){ falhar('mp3', e.message || String(e)); });
+}
+
+function mostrarResultado(){
+  var box = $('faixas'); box.innerHTML = '';
+  resultado.faixas.forEach(function(fx){
+    var url = URL.createObjectURL(fx.blob); fx.url = url;
+    var d = document.createElement('div'); d.className = 'faixa';
+    d.innerHTML = '<b><i class="fa-solid '+(ICONES[fx.nome]||'fa-music')+'" style="color:var(--accent)"></i>'+fx.nome+'</b><audio controls preload="none" src="'+url+'"></audio><span class="st">'+(fx.blob.size/1048576).toFixed(1)+' MB</span>';
+    fx.el = d.querySelector('.st'); box.appendChild(d);
+  });
+  $('cardResultado').hidden = false;
+}
+
+/* ── Google Drive ── */
+function api(metodo, url, corpo){
+  return fetch(url, {method:metodo, headers:{'Authorization':'Bearer '+token, 'Content-Type':'application/json'}, body: corpo?JSON.stringify(corpo):undefined})
+    .then(function(r){ return r.text().then(function(t){ var d = t?JSON.parse(t):{}; if(!r.ok){ var er = new Error((d.error&&d.error.message)||('HTTP '+r.status)); er.status=r.status; throw er; } return d; }); });
+}
+function q(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+function subir(blob, nome, pai, idExistente, aoProgresso){
+  var url = idExistente ? UPLOAD+'/'+idExistente+'?uploadType=resumable&fields=id' : UPLOAD+'?uploadType=resumable&fields=id';
+  var meta = idExistente ? {} : {name:nome, parents:[pai], mimeType:'audio/mpeg'};
+  return fetch(url, {method: idExistente?'PATCH':'POST', headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'audio/mpeg','X-Upload-Content-Length':String(blob.size)}, body:JSON.stringify(meta)})
+    .then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error('Drive recusou o envio (HTTP '+r.status+')'); }); var loc = r.headers.get('Location'); if(!loc) throw new Error('Drive não devolveu o endereço de envio'); return loc; })
+    .then(function(loc){
+      return new Promise(function(ok, falha){
+        var x = new XMLHttpRequest(); x.open('PUT', loc); x.setRequestHeader('Content-Type','audio/mpeg');
+        x.upload.onprogress = function(e){ if(e.lengthComputable && aoProgresso) aoProgresso(e.loaded/e.total); };
+        x.onload = function(){ x.status>=200 && x.status<300 ? ok() : falha(new Error('envio falhou (HTTP '+x.status+')')); };
+        x.onerror = function(){ falha(new Error('sem conexão durante o envio')); };
+        x.send(blob);
+      });
+    });
+}
+
+function enviar(){
+  ocupado = true; atualizarBotao(); $('btnReenviar').hidden = true;
+  etapa('drive','ativa','procurando a pasta…');
+  var musica = resultado.musica, pastaMusica = null, existentes = {};
+  return api('GET', DRIVE+'files/'+ctx.pastaId+'?fields=id,trashed').catch(function(e){
+    throw new Error(e.status===404 ? 'esta conta Google não enxerga a pasta Multitracks. Entre com a mesma conta conectada no gerenciador.' : e.message);
+  }).then(function(){
+    return api('GET', DRIVE+'files?pageSize=10&fields=files(id,name)&q='+encodeURIComponent("'"+ctx.pastaId+"' in parents and name='"+q(musica)+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"));
+  }).then(function(r){
+    if (r.files && r.files.length) return r.files[0].id;
+    return api('POST', DRIVE+'files?fields=id', {name:musica, mimeType:'application/vnd.google-apps.folder', parents:[ctx.pastaId]}).then(function(p){ return p.id; });
+  }).then(function(id){
+    pastaMusica = id;
+    return api('GET', DRIVE+'files?pageSize=100&fields=files(id,name)&q='+encodeURIComponent("'"+id+"' in parents and trashed=false"));
+  }).then(function(r){
+    (r.files||[]).forEach(function(f){ existentes[f.name] = f.id; });
+    var fx = resultado.faixas, i = 0, total = fx.reduce(function(a,f){ return a+f.blob.size; }, 0), feito = 0;
+    function proxima(){
+      if (i >= fx.length) return Promise.resolve();
+      var f = fx[i++], nome = musica+' - '+f.nome+'.mp3';
+      f.el.className = 'st'; f.el.textContent = 'enviando…';
+      return subir(f.blob, nome, pastaMusica, existentes[nome], function(p){
+        etapa('drive','ativa', Math.round((feito + p*f.blob.size)/total*100)+'%'); barra(0.9 + (feito + p*f.blob.size)/total*0.1);
+      }).then(function(){ feito += f.blob.size; f.el.className = 'st ok'; f.el.innerHTML = '<i class="fa-solid fa-check"></i> no Drive'; return proxima(); },
+               function(e){ f.el.className = 'st erro'; f.el.textContent = 'falhou'; throw e; });
+    }
+    return proxima();
+  }).then(function(){
+    etapa('drive','feita',''); barra(1); terminar();
+    aviso('ok','<i class="fa-solid fa-circle-check"></i><div><b>Pronto!</b> As faixas de <b>'+esc(musica)+'</b> já estão no Drive e aparecem para os membros no portal.'+(ctx.pastaId?' <a href="https://drive.google.com/drive/folders/'+esc(pastaMusica||ctx.pastaId)+'" target="_blank" rel="noopener" style="color:var(--accent)">Abrir a pasta</a>':'')+'</div>');
+    try { google.accounts.oauth2.revoke(token, function(){}); } catch(e){} token = null;
+  }).catch(function(e){
+    etapa('drive','falhou',''); terminar(); $('btnReenviar').hidden = false;
+    aviso('erro','<i class="fa-solid fa-circle-xmark"></i><div><b>As faixas estão prontas, mas o envio falhou:</b> '+esc(e.message||e)+'. Clique em <b>Enviar para o Drive</b> para tentar de novo, ou baixe os MP3.</div>');
+  });
+}
+
+$('btnReenviar').onclick = function(){
+  if (!resultado || ocupado) return;
+  var p = tokenValido() ? Promise.resolve() : pedirToken();
+  p.then(enviar, function(e){ aviso('erro','<i class="fa-solid fa-circle-xmark"></i><div>'+esc(e.message)+'</div>'); });
+};
+$('btnBaixarTudo').onclick = function(){
+  if (!resultado) return;
+  resultado.faixas.forEach(function(f, k){
+    setTimeout(function(){ var a = document.createElement('a'); a.href = f.url; a.download = resultado.musica+' - '+f.nome+'.mp3'; document.body.appendChild(a); a.click(); a.remove(); }, k*400);
+  });
+};
+$('btnNova').onclick = function(){
+  if (ocupado) return;
+  (resultado ? resultado.faixas : []).forEach(function(f){ try{ URL.revokeObjectURL(f.url); }catch(e){} });
+  resultado = null; arquivo = null; inp.value = ''; $('nomeMusica').value = '';
+  $('arqInfo').hidden = true; $('cardResultado').hidden = true; $('cardProgresso').hidden = true; $('avisoFim').hidden = true;
+  atualizarBotao(); window.scrollTo({top:0, behavior:'smooth'});
+};
+
+/* teste automatizado */
+window.__usc = { ctx: ctx, get resultado(){ return resultado; } };
+})();
+</script>
+</body>
+</html>
