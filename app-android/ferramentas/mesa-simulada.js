@@ -1,0 +1,64 @@
+/* =====================================================================
+   mesa-simulada.js — uma "Ui24R de mentira" para testar em casa
+   ---------------------------------------------------------------------
+   Como usar (no computador, dentro da pasta do projeto):
+       npm install
+       npm run mesa-simulada
+   Depois abra o arquivo www/index.html no Chrome do computador e
+   conecte no IP  127.0.0.1:8080
+   (ou, no celular no mesmo Wi-Fi, use o IP do computador + ":8080").
+
+   Ela imita o que a mesa de verdade faz:
+     • manda o estado inicial (nomes de canais, auxes, volumes)
+     • recebe os comandos e mostra no terminal o que o app mandou
+     • repassa as mudanças para os outros aparelhos conectados
+     • AVISA se chegar algum comando que NÃO seja de retorno (aux)
+   ===================================================================== */
+
+const { WebSocketServer } = require('ws');
+const PORTA = Number(process.env.PORTA || 8080);
+
+// Estado inicial parecido com uma igreja
+const estado = { model: 'ui24', firmware: '3.3.8293-ui24' };
+const nomes = ['Bumbo', 'Caixa', 'Over L', 'Over R', 'Baixo', 'Guitarra', 'Violão', 'Teclado L', 'Teclado R',
+  'Voz Ministro', 'Back 1', 'Back 2'];
+nomes.forEach((n, i) => { estado[`i.${i}.name`] = n; });
+estado['i.7.stereoIndex'] = 0; estado['i.8.stereoIndex'] = 1;   // teclado em estéreo (canais 8 e 9)
+['Ministro', 'Bateria', 'Baixo', 'Guitarra', 'Teclado', 'Backs'].forEach((n, i) => { estado[`a.${i}.name`] = n; });
+for (let a = 0; a < 10; a++) {
+  estado[`a.${a}.mix`] = 0.75;
+  estado[`a.${a}.mute`] = 0;
+  for (let c = 0; c < 24; c++) { estado[`i.${c}.aux.${a}.value`] = 0.5; estado[`i.${c}.aux.${a}.mute`] = 0; }
+  for (const t of ['l', 'p']) for (let c = 0; c < 2; c++) estado[`${t}.${c}.aux.${a}.value`] = 0;
+  for (let c = 0; c < 4; c++) estado[`f.${c}.aux.${a}.value`] = 0.3;
+}
+
+const servidor = new WebSocketServer({ port: PORTA });
+console.log(`🎛️  Mesa simulada ouvindo em ws://127.0.0.1:${PORTA}`);
+
+servidor.on('connection', (ws, req) => {
+  console.log(`📱 Aparelho conectou (${req.socket.remoteAddress}). Total: ${servidor.clients.size}`);
+
+  // Manda o estado inicial em pedaços (como a mesa real faz)
+  const linhas = Object.entries(estado).map(([k, v]) => `${typeof v === 'string' ? 'SETS' : 'SETD'}^${k}^${v}`);
+  for (let i = 0; i < linhas.length; i += 50) ws.send('3:::' + linhas.slice(i, i + 50).join('\n'));
+
+  ws.on('message', (bruto) => {
+    const msg = bruto.toString();
+    if (!msg.startsWith('3:::')) return;
+    const cmd = msg.slice(4);
+    if (cmd === 'ALIVE') return;
+    const m = cmd.match(/^(SETD|SETS)\^([^^]+)\^(.*)$/);
+    if (!m) return console.log('❓', cmd);
+    const [, tipo, chave, valor] = m;
+    estado[chave] = tipo === 'SETD' ? Number(valor) : valor;
+
+    const ehRetorno = /^[ilpf]\.\d+\.aux\.\d+\.(value|mute)$/.test(chave) || /^a\.\d+\.(mix|mute)$/.test(chave);
+    console.log(`${ehRetorno ? '🎚️ ' : '⚠️  FORA DO RETORNO:'} ${chave} = ${valor}`);
+
+    // Repassa para os outros aparelhos
+    for (const outro of servidor.clients) if (outro !== ws && outro.readyState === 1) outro.send('3:::' + cmd);
+  });
+
+  ws.on('close', () => console.log(`👋 Aparelho saiu. Total: ${servidor.clients.size}`));
+});
