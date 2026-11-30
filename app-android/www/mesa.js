@@ -1,0 +1,243 @@
+/* =====================================================================
+   mesa.js — "motor" que conversa com a Soundcraft Ui24R
+   ---------------------------------------------------------------------
+   COMO A MESA FUNCIONA (resumo pra entender o resto do código):
+
+   • A Ui24R tem um servidor web dentro dela. A tela oficial que você abre
+     no navegador conversa com a mesa por um WebSocket em  ws://IP-DA-MESA
+   • Toda mensagem começa com "3:::" e depois vem um comando. Exemplos:
+        3:::SETD^i.0.aux.2.value^0.5   -> canal 1 no AUX 3 com fader em 0.5
+        3:::SETD^i.0.aux.2.mute^1      -> muta o canal 1 dentro do AUX 3
+        3:::SETS^a.2.name^BATERA       -> o nome do AUX 3 é "BATERA"
+        3:::ALIVE                      -> "ainda estou aqui" (a cada 1 s)
+   • SETD = valor numérico   |   SETS = texto
+   • ATENÇÃO: a mesa conta a partir de ZERO. Canal 1 = i.0, AUX 3 = a.2.
+   • Tipos de canal: i = entradas (24), l = line in (2), p = player (2),
+                     f = retornos de efeito (4), a = auxiliares (10)
+   • Ao conectar, a mesa manda TODO o estado atual (nomes, volumes, mutes).
+     Depois, manda só o que muda (inclusive mudanças feitas pelo técnico).
+
+   Este protocolo não é documentado oficialmente pela Soundcraft; ele foi
+   mapeado pela comunidade (biblioteca open source "soundcraft-ui-connection").
+   ===================================================================== */
+
+class MesaUi {
+  constructor(endereco) {
+    this.endereco = endereco;   // ex.: "192.168.1.50" ou "127.0.0.1:8080"
+    this.estado = {};           // tudo que a mesa já informou: { "a.2.name": "BATERA", ... }
+    this.ouvintes = [];         // funções avisadas quando algo muda
+    this.ws = null;
+    this.status = 'desconectado';
+    this.querConectado = false;
+    this.auxTravado = null;     // trava de segurança (ver permitido())
+  }
+
+  /* ---------- Conexão ---------- */
+
+  // Conecta e devolve uma Promise que resolve quando o estado inicial chegou.
+  conectar() {
+    this.querConectado = true;
+    return new Promise((resolve, reject) => {
+      let resolvido = false;
+      let timerSilencio = null;
+
+      const aoReceberEstado = () => {
+        // A mesa manda o estado inicial em rajada. Quando ela "fica quieta"
+        // por 400 ms, consideramos que o estado inicial terminou.
+        clearTimeout(timerSilencio);
+        timerSilencio = setTimeout(() => {
+          if (!resolvido) { resolvido = true; resolve(); }
+        }, 400);
+      };
+
+      this._abrir(aoReceberEstado, (erro) => {
+        if (!resolvido) { resolvido = true; reject(erro); }
+      });
+
+      // Se em 6 s não chegou nada, desiste.
+      setTimeout(() => {
+        if (!resolvido) {
+          resolvido = true;
+          this.desconectar();
+          reject(new Error('A mesa não respondeu'));
+        }
+      }, 6000);
+    });
+  }
+
+  _abrir(aoReceberEstado, aoFalhar) {
+    this._mudarStatus('conectando');
+    const ws = new WebSocket('ws://' + this.endereco);
+    this.ws = ws;
+
+    ws.onopen = () => {
+      this._mudarStatus('conectado');
+      // Mantém a conexão viva: a tela oficial manda ALIVE a cada 1 segundo.
+      this.timerAlive = setInterval(() => this._enviarBruto('ALIVE'), 1000);
+    };
+
+    ws.onmessage = (evento) => {
+      const dados = String(evento.data);
+      if (!dados.startsWith('3:::')) return;
+      // Às vezes várias mensagens chegam juntas, separadas por quebra de linha.
+      for (const linha of dados.slice(4).split('\n')) this._processarLinha(linha);
+      if (aoReceberEstado) aoReceberEstado();
+    };
+
+    ws.onerror = () => { if (aoFalhar) aoFalhar(new Error('Falha na conexão')); };
+
+    ws.onclose = () => {
+      clearInterval(this.timerAlive);
+      if (this.ws !== ws) return;           // conexão antiga, ignora
+      this._mudarStatus('desconectado');
+      // Caiu sem a gente pedir? Tenta de novo em 2 s (Wi-Fi de igreja oscila!).
+      if (this.querConectado) {
+        this._mudarStatus('reconectando');
+        setTimeout(() => { if (this.querConectado) this._abrir(null, null); }, 2000);
+      }
+    };
+  }
+
+  desconectar() {
+    this.querConectado = false;
+    clearInterval(this.timerAlive);
+    if (this.ws) { try { this.ws.close(); } catch (e) {} }
+    this.ws = null;
+    this._mudarStatus('desconectado');
+  }
+
+  /* ---------- Recebendo ---------- */
+
+  _processarLinha(linha) {
+    // Formato: SETD^chave^valor  ou  SETS^chave^valor
+    if (!linha.startsWith('SETD^') && !linha.startsWith('SETS^')) return; // ignora VU, etc.
+    const separador = linha.indexOf('^', 5);
+    if (separador < 0) return;
+    const tipo  = linha.slice(0, 4);
+    const chave = linha.slice(5, separador);
+    const bruto = linha.slice(separador + 1);
+    const valor = tipo === 'SETD' ? Number(bruto) : bruto;
+    this.estado[chave] = valor;
+    this._avisar(chave, valor);
+  }
+
+  // Registra uma função que será chamada com (chave, valor) a cada mudança.
+  aoMudar(funcao) { this.ouvintes.push(funcao); }
+
+  _avisar(chave, valor) { for (const f of this.ouvintes) f(chave, valor); }
+
+  _mudarStatus(novo) {
+    this.status = novo;
+    this._avisar('__status', novo);
+  }
+
+  /* ---------- Enviando (com trava de segurança) ---------- */
+
+  // Depois de chamar travarNoAux(3), este objeto SÓ consegue mexer no AUX 3.
+  // Qualquer tentativa de mexer no PA principal ou em outro retorno é bloqueada.
+  travarNoAux(numeroAux) { this.auxTravado = numeroAux; }
+
+  permitido(chave) {
+    if (this.auxTravado == null) return false;
+    const auxes = this.idsDoAux(this.auxTravado).map(String);   // inclui o par estéreo
+    const m1 = chave.match(/^[ilpf]\.\d+\.aux\.(\d+)\.(value|mute)$/); // envio de canal pro aux
+    if (m1) return auxes.includes(m1[1]);
+    const m2 = chave.match(/^a\.(\d+)\.(mix|mute)$/);               // volume geral do aux
+    if (m2) return auxes.includes(m2[1]);
+    return false;
+  }
+
+  enviar(chave, valor) {
+    if (!this.permitido(chave)) {
+      console.warn('🚫 Bloqueado pela trava de segurança:', chave);
+      return;
+    }
+    this._enviarBruto(`SETD^${chave}^${valor}`);
+    this.estado[chave] = valor;
+  }
+
+  _enviarBruto(comando) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send('3:::' + comando);
+  }
+
+  /* ---------- Ajudantes de leitura ---------- */
+
+  get modelo() { return this.estado['model'] || 'ui24'; }
+
+  // Quantos canais de cada tipo o modelo tem (mesmos números da biblioteca oficial da comunidade).
+  get capacidades() {
+    const tabela = {
+      ui12: { i: 8,  l: 2, p: 2, f: 4, a: 4 },
+      ui16: { i: 12, l: 2, p: 2, f: 4, a: 6 },
+      ui24: { i: 24, l: 2, p: 2, f: 4, a: 10 },
+    };
+    return tabela[this.modelo] || tabela.ui24;
+  }
+
+  nomeDoCanal(tipo, numero) {
+    const nome = this.estado[`${tipo}.${numero - 1}.name`];
+    if (nome) return nome;
+    const padrao = { i: 'CH ', l: 'LINE ', p: 'PLAYER ', f: 'FX ', a: 'AUX ' };
+    return (padrao[tipo] || '') + numero;
+  }
+
+  temNomePersonalizado(tipo, numero) {
+    return !!this.estado[`${tipo}.${numero - 1}.name`];
+  }
+
+  // Canais em estéreo: stereoIndex 0 = é o da esquerda (par é o próximo),
+  // 1 = é o da direita (par é o anterior), -1 ou vazio = mono.
+  parEstereo(tipo, numero) {
+    const idx = this.estado[`${tipo}.${numero - 1}.stereoIndex`];
+    if (idx === 0) return numero + 1;
+    if (idx === 1) return numero - 1;
+    return null;
+  }
+
+  ehLadoDireitoDeUmPar(tipo, numero) {
+    return this.estado[`${tipo}.${numero - 1}.stereoIndex`] === 1;
+  }
+
+  auxEhMatrix(numeroAux) { return this.estado[`a.${numeroAux - 1}.matrix`] === 1; }
+
+  // Índices (base 0) do aux escolhido + seu par estéreo, se houver.
+  idsDoAux(numeroAux) {
+    const ids = [numeroAux - 1];
+    const par = this.parEstereo('a', numeroAux);
+    if (par) ids.push(par - 1);
+    return ids;
+  }
+
+  // Todas as chaves que precisam ser alteradas quando o músico mexe em UM canal
+  // do retorno dele (cobre canal estéreo e aux estéreo, igual a tela oficial).
+  chavesDoEnvio(tipo, numero, numeroAux, campo) {
+    const canais = [numero - 1];
+    const parCanal = this.parEstereo(tipo, numero);
+    if (parCanal) canais.push(parCanal - 1);
+    const chaves = [];
+    for (const c of canais) for (const a of this.idsDoAux(numeroAux)) chaves.push(`${tipo}.${c}.aux.${a}.${campo}`);
+    return chaves;
+  }
+
+  chavesDoMasterAux(numeroAux, campo) {
+    return this.idsDoAux(numeroAux).map((a) => `a.${a}.${campo}`);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Conversão do valor do fader (0 a 1) para dB — mesma curva da mesa.
+   0.0 = -∞ dB, ~0.76 ≈ 0 dB, 1.0 = +10 dB
+   --------------------------------------------------------------------- */
+function faderParaDb(v) {
+  const ganho = (v < 0.055 ? Math.sin(28.559933214452666 * v) : 1) *
+    Math.exp((23.90844819639692 + (-26.23877598214595 + (12.195249692570245 - 0.4878099877028098 * v) * v) * v) * v) *
+    0.0002676529517952372;
+  if (ganho < 1e-10) return -Infinity;
+  return Math.round(20 * Math.log10(ganho) * 10) / 10;
+}
+
+function textoDb(v) {
+  const db = faderParaDb(v);
+  if (db === -Infinity || db < -99) return '-∞';
+  return (db > 0 ? '+' : '') + db.toFixed(1);
+}
