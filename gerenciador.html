@@ -1311,6 +1311,33 @@
     <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span>Fica salvo só neste navegador, por segurança. <span id="cifraProxyMsg" style="color:var(--accent);font-weight:700;"></span></span></p>
   </div>
 
+  <!-- App Meu Retorno (controle de retorno na mesa) -->
+  <div class="wa-card" id="retornoCfgCard">
+    <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> App Meu Retorno (mesa de som)</h2></div>
+    <p class="wa-desc">No app Meu Retorno cada músico controla o próprio retorno (fone ou monitor) na mesa Soundcraft Ui24R pelo celular. Para configurar um celular, o técnico precisa do <b>código do ministério</b> e do <b>PIN</b> que você cria aqui.</p>
+    <div class="url-box" style="margin-top:.6rem;">
+      <span style="font-size:.78rem;color:var(--fg2);white-space:nowrap;">Código do ministério:</span>
+      <input type="text" id="rtCodigo" readonly style="flex:1;background:transparent;border:none;color:var(--fg);outline:none;font-family:var(--font);font-size:.82rem;min-width:0;font-weight:700;">
+      <button class="btn-copy" onclick="rtCopiarCodigo(this)"><i class="fa-solid fa-copy"></i> Copiar</button>
+    </div>
+    <div class="bn-grid" style="margin-top:.8rem;">
+      <div class="bn-campo">
+        <label for="rtPin">Novo PIN do técnico (4 a 12 números)</label>
+        <input type="password" id="rtPin" class="bn-input" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="ex.: 482915">
+      </div>
+      <div class="bn-campo">
+        <label for="rtPin2">Repita o PIN</label>
+        <input type="password" id="rtPin2" class="bn-input" inputmode="numeric" maxlength="12" autocomplete="new-password">
+      </div>
+    </div>
+    <div class="bn-acoes">
+      <button class="btn-add" id="rtSalvar" onclick="rtSalvarPin()"><i class="fa-solid fa-key"></i> Salvar PIN</button>
+      <span class="bn-msg" id="rtMsg"></span>
+    </div>
+    <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span id="rtStatus">Nenhum PIN criado ainda.</span></p>
+    <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span>O PIN não fica salvo em texto: guardamos só um resumo criptográfico dele. Ao trocar o PIN, os celulares passam a pedir o novo assim que tiverem internet. Prefira 6 números ou mais.</span></p>
+  </div>
+
   <div class="wa-card" id="contatosCard">
     <div class="wa-card-header">
       <h2><i class="fa-solid fa-address-book"></i> Contatos da Equipe</h2>
@@ -3757,6 +3784,56 @@ function sugerirPastaMt(btn){
   if(achou){ inp.value=achou; inp.style.borderColor='#8b5cf6'; setTimeout(function(){inp.style.borderColor='';},1200); }
   else { inp.focus(); alert('Não achei uma pasta com o nome "'+cont.querySelector('.nomeMusica').value+'". Escolha na lista.'); }
 }
+/* ══ APP MEU RETORNO: PIN do técnico ══
+   Guarda em ministerios/{id}.retorno só o resumo SHA-256 do PIN.
+   A receita do resumo precisa ser igual à do app (app-android/www/ministerio.js). */
+var rtCfg=null;
+function rtHash(id,pin){
+  var dados=new TextEncoder().encode('umsocorpo-retorno:'+id+':'+pin);
+  return crypto.subtle.digest('SHA-256',dados).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+  });
+}
+function rtPreencher(){
+  var c=document.getElementById('rtCodigo'); if(c) c.value=ministerioId||'';
+  var s=document.getElementById('rtStatus'); if(!s) return;
+  s.textContent=(rtCfg&&rtCfg.pinHash)
+    ? 'PIN criado'+(rtCfg.em?' em '+new Date(rtCfg.em).toLocaleDateString('pt-BR'):'')+'. Para trocar, digite um novo PIN acima.'
+    : 'Nenhum PIN criado ainda. Sem PIN, o app Meu Retorno não pode ser configurado.';
+}
+function rtMsg(t,erro){ var m=document.getElementById('rtMsg'); if(!m) return; m.textContent=t; m.style.color=erro?'#ef4444':'var(--accent)'; }
+function rtCopiarCodigo(btn){
+  var v=ministerioId||''; if(!v) return;
+  function ok(){ var t=btn.innerHTML; btn.innerHTML='<i class="fa-solid fa-check"></i> Copiado'; setTimeout(function(){ btn.innerHTML=t; },1600); }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok).catch(function(){ prompt('Copie o código:',v); });
+  else prompt('Copie o código:',v);
+}
+function rtSalvarPin(){
+  if(!ministerioId){ rtMsg('Faça login novamente.',true); return; }
+  var p1=document.getElementById('rtPin').value.trim(), p2=document.getElementById('rtPin2').value.trim();
+  if(!/^\d{4,12}$/.test(p1)){ rtMsg('O PIN precisa ter de 4 a 12 números.',true); return; }
+  if(p1!==p2){ rtMsg('Os dois PINs não são iguais.',true); return; }
+  if(!(window.crypto&&crypto.subtle)){ rtMsg('Este navegador não consegue gerar o PIN. Use o Chrome atualizado.',true); return; }
+  var b=document.getElementById('rtSalvar'); b.disabled=true; rtMsg('Salvando…');
+  rtHash(ministerioId,p1).then(function(h){
+    var valor={pinHash:h, em:Date.now()};
+    return col.doc(ministerioId).update({retorno:valor}).then(function(){
+      rtCfg=valor; rtPreencher();
+      document.getElementById('rtPin').value=''; document.getElementById('rtPin2').value='';
+      rtMsg('PIN salvo! Passe o código e o PIN para o técnico.');
+    });
+  }).catch(function(e){ rtMsg('Erro ao salvar: '+(e&&e.message?e.message:e),true); })
+    .then(function(){ b.disabled=false; });
+}
+(function(){
+  var _ab=abrirGerenciador;
+  abrirGerenciador=function(id,u){
+    rtCfg=(u&&u.retorno)||null;
+    _ab.apply(this,arguments);
+    rtPreencher();
+  };
+})();
+
 </script>
 
 
