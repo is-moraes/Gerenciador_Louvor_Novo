@@ -40,8 +40,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Preparar Android SDK
-        uses: android-actions/setup-android@v3
+      # O Android SDK já vem instalado nas máquinas do GitHub (ubuntu-latest)
 
       - name: Instalar dependências
         run: npm install
