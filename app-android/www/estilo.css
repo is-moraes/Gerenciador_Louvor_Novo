@@ -1,0 +1,143 @@
+/* Tema escuro: no palco/altar, tela clara ofusca e chama atenção. */
+:root {
+  --fundo: #111317;
+  --cartao: #1b1e24;
+  --borda: #2a2e36;
+  --texto: #e9ecf1;
+  --fraco: #8b93a1;
+  --destaque: #3ddc97;
+  --perigo: #ff5d5d;
+  --mute: #ff9f1a;
+  --raio: 14px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+}
+
+body {
+  /* respeita a "franja"/barra de navegação do celular */
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+
+.tela { display: none; padding: 16px; max-width: 640px; margin: 0 auto; }
+.tela.ativa { display: block; }
+.escondido { display: none !important; }
+
+.topo h1 { margin: 8px 0 2px; font-size: 1.5rem; }
+.sub { margin: 0 0 16px; color: var(--fraco); font-size: .9rem; }
+.topo-mix { display: flex; justify-content: space-between; align-items: flex-start; }
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+label { display: block; margin: 10px 0 6px; color: var(--fraco); font-size: .9rem; }
+label.check { display: flex; gap: 10px; align-items: center; color: var(--texto); }
+label.check input { width: 22px; height: 22px; }
+
+input[type=text], input[type=password], select {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: #0d0f12;
+  color: var(--texto);
+  font-size: 1rem;
+}
+
+.linha { display: flex; gap: 10px; align-items: center; }
+.linha input { flex: 1; }
+.linha.entre { justify-content: space-between; }
+
+.btn {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: #252932;
+  color: var(--texto);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.btn.principal { background: var(--destaque); border-color: var(--destaque); color: #08130e; font-weight: 600; }
+.btn.grande { width: 100%; padding: 16px; font-size: 1.1rem; }
+.btn.link { background: none; border: none; color: var(--fraco); text-decoration: underline; padding: 8px; }
+.botoes-rodape { justify-content: flex-end; margin-top: 8px; }
+
+.dica { color: var(--fraco); font-size: .85rem; }
+.erro { color: var(--perigo); min-height: 1.2em; }
+
+details summary { color: var(--fraco); margin-top: 12px; cursor: pointer; }
+
+/* Busca */
+.progresso { margin-top: 12px; }
+.barra { height: 8px; background: #0d0f12; border-radius: 4px; overflow: hidden; }
+#progresso-barra { height: 100%; width: 0; background: var(--destaque); transition: width .2s; }
+
+.lista-mesas { list-style: none; padding: 0; margin: 12px 0 0; }
+.lista-mesas li {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px; border: 1px solid var(--borda); border-radius: 10px; margin-top: 8px;
+}
+
+/* Configuração: grade de canais */
+.grade-canais { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.grade-canais label { margin: 0; padding: 8px; border: 1px solid var(--borda); border-radius: 8px; display: flex; gap: 8px; align-items: center; color: var(--texto); font-size: .9rem; }
+
+/* Faixas de volume (uma por canal) */
+.faixa {
+  display: grid;
+  grid-template-columns: 1fr 64px 52px;
+  grid-template-areas: "nome db mute" "fader fader mute";
+  gap: 4px 10px;
+  align-items: center;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.faixa.master { border-color: var(--destaque); }
+.faixa.mutado { opacity: .55; }
+.faixa .nome { grid-area: nome; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.faixa .db { grid-area: db; text-align: right; color: var(--fraco); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.faixa input[type=range] { grid-area: fader; width: 100%; }
+.faixa .mute {
+  grid-area: mute; height: 100%; min-height: 48px;
+  border-radius: 10px; border: 1px solid var(--borda); background: #252932; color: var(--fraco); font-weight: 700;
+}
+.faixa.mutado .mute { background: var(--mute); color: #1a1000; border-color: var(--mute); }
+
+/* Slider grande, fácil de pegar com o dedo */
+input[type=range] { -webkit-appearance: none; appearance: none; height: 36px; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #0d0f12; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px;
+  border-radius: 50%; background: var(--texto); border: 3px solid var(--destaque);
+}
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: #0d0f12; }
+input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--texto); border: 3px solid var(--destaque); }
+
+.bolinha { width: 14px; height: 14px; border-radius: 50%; background: var(--fraco); margin-top: 14px; }
+.bolinha.conectado { background: var(--destaque); }
+.bolinha.reconectando, .bolinha.conectando { background: var(--mute); }
+.bolinha.desconectado { background: var(--perigo); }
+
+.aviso { background: var(--mute); color: #1a1000; padding: 10px; border-radius: 10px; margin-bottom: 10px; text-align: center; }
+
+.rodape { display: flex; justify-content: space-between; margin-top: 16px; }
+
+/* Janela do PIN */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+.modal-caixa { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 20px; width: 100%; max-width: 360px; }
+.modal-caixa h2 { margin-top: 0; }
