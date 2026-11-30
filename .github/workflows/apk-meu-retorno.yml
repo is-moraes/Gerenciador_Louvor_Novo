@@ -1,0 +1,71 @@
+# =====================================================================
+# Gera o APK do app "Meu Retorno" (pasta app-android/).
+# Só roda quando algo muda dentro de app-android/ (ou neste arquivo).
+# Mudanças no front, gerenciador, admin e separador NÃO disparam nada.
+# Também dá pra rodar à mão: aba Actions -> "APK Meu Retorno" -> Run workflow.
+# O APK aparece em "Releases".
+# =====================================================================
+name: APK Meu Retorno
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app-android/**'
+      - '.github/workflows/apk-meu-retorno.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necessário para publicar o APK em Releases
+
+defaults:
+  run:
+    working-directory: app-android
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Criar o projeto Android (se ainda não existir)
+        run: if [ ! -d android ]; then npx cap add android; fi
+
+      - name: Copiar a pasta www para dentro do Android
+        run: npx cap sync android
+
+      # Sempre a MESMA chave de assinatura, para cada APK novo instalar por cima do antigo
+      - name: Usar chave de assinatura fixa
+        run: mkdir -p ~/.android && base64 -d ferramentas/debug.keystore.b64 > ~/.android/debug.keystore
+
+      - name: Compilar o APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Renomear o APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk meu-retorno.apk
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: meu-retorno-v1.0.${{ github.run_number }}
+          name: Meu Retorno v1.0.${{ github.run_number }}
+          body: APK do app Meu Retorno (controle de retorno na Soundcraft Ui24R). Baixe o meu-retorno.apk no celular e instale.
+          files: app-android/meu-retorno.apk
