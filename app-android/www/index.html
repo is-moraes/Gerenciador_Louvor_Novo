@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover + user-scalable=no: o app ocupa a tela toda e não dá zoom sem querer -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#111317">
+  <title>Meu Retorno</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+  <!-- ============ TELA 1: CONECTAR NA MESA ============ -->
+  <section id="tela-conectar" class="tela ativa">
+    <header class="topo">
+      <h1>Meu Retorno</h1>
+      <p class="sub">Controle do seu fone/monitor na Ui24R</p>
+    </header>
+
+    <div class="cartao">
+      <button id="btn-procurar" class="btn principal grande">🔍 Procurar mesa na rede</button>
+      <div id="progresso" class="progresso escondido">
+        <div class="barra"><div id="progresso-barra"></div></div>
+        <p id="progresso-texto" class="dica"></p>
+        <button id="btn-cancelar-busca" class="btn link">Cancelar</button>
+      </div>
+      <ul id="lista-mesas" class="lista-mesas"></ul>
+    </div>
+
+    <div class="cartao">
+      <label for="ip-manual">Ou digite o IP da mesa</label>
+      <div class="linha">
+        <input id="ip-manual" type="text" inputmode="decimal" placeholder="ex.: 192.168.1.50" autocomplete="off">
+        <button id="btn-conectar-manual" class="btn">Conectar</button>
+      </div>
+      <details>
+        <summary>Opções avançadas</summary>
+        <label for="faixa-extra">Faixa da rede para procurar (3 primeiros números)</label>
+        <input id="faixa-extra" type="text" inputmode="decimal" placeholder="ex.: 192.168.10">
+        <p class="dica">O celular precisa estar no MESMO Wi-Fi da mesa.
+          No Wi-Fi próprio da Ui24R o IP costuma ser 10.10.1.1.</p>
+      </details>
+    </div>
+    <p id="erro-conexao" class="erro"></p>
+  </section>
+
+  <!-- ============ TELA 2: CONFIGURAÇÃO (só o técnico, com PIN) ============ -->
+  <section id="tela-config" class="tela">
+    <header class="topo">
+      <h1>Configurar este aparelho</h1>
+      <p class="sub">Área do técnico de som</p>
+    </header>
+
+    <div class="cartao">
+      <label for="cfg-nome">Nome do músico</label>
+      <input id="cfg-nome" type="text" placeholder="ex.: João (bateria)">
+
+      <label for="cfg-aux">Qual retorno (AUX) este músico controla?</label>
+      <select id="cfg-aux"></select>
+
+      <label class="check">
+        <input id="cfg-master" type="checkbox" checked>
+        Permitir mexer no volume GERAL do retorno
+      </label>
+    </div>
+
+    <div class="cartao">
+      <div class="linha entre">
+        <label>Canais que aparecem para o músico</label>
+        <button id="cfg-marcar-todos" class="btn link">Marcar todos</button>
+      </div>
+      <div id="cfg-canais" class="grade-canais"></div>
+    </div>
+
+    <div class="cartao">
+      <p class="dica" id="cfg-ministerio"></p>
+      <p class="dica">O PIN do técnico é criado e trocado pelo líder no gerenciador do Um Só Corpo
+        (Configuração → App Meu Retorno).</p>
+      <button id="cfg-desvincular" class="btn link">Desvincular deste ministério</button>
+    </div>
+
+    <div class="linha botoes-rodape">
+      <button id="cfg-cancelar" class="btn">Cancelar</button>
+      <button id="cfg-salvar" class="btn principal">Salvar</button>
+    </div>
+  </section>
+
+  <!-- ============ TELA 3: O RETORNO DO MÚSICO ============ -->
+  <section id="tela-mix" class="tela">
+    <header class="topo topo-mix">
+      <div>
+        <h1 id="mix-titulo">Meu retorno</h1>
+        <p id="mix-sub" class="sub"></p>
+      </div>
+      <span id="status-bolinha" class="bolinha" title="status"></span>
+    </header>
+
+    <div id="aviso-reconectando" class="aviso escondido">Conexão caiu… tentando de novo</div>
+
+    <div id="mix-master" class="faixa master"></div>
+    <div id="mix-canais"></div>
+
+    <footer class="rodape">
+      <button id="btn-trocar-mesa" class="btn link">Trocar mesa</button>
+      <button id="btn-tecnico" class="btn link">⚙️ Técnico</button>
+    </footer>
+  </section>
+
+  <!-- ============ JANELINHA DO PIN ============ -->
+  <div id="modal-pin" class="modal escondido">
+    <div class="modal-caixa">
+      <h2>PIN do técnico</h2>
+      <div id="pin-bloco-ministerio">
+        <label for="pin-ministerio">Código do ministério (ou o link do portal dos membros)</label>
+        <input id="pin-ministerio" type="text" autocomplete="off" autocapitalize="off" placeholder="ex.: igreja-central">
+        <label for="pin-digitado">PIN criado pelo líder no gerenciador</label>
+      </div>
+      <input id="pin-digitado" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+      <p id="pin-erro" class="erro"></p>
+      <p id="pin-dica" class="dica"></p>
+      <div class="linha botoes-rodape">
+        <button id="pin-cancelar" class="btn">Cancelar</button>
+        <button id="pin-ok" class="btn principal">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- A ordem importa: primeiro o motor, depois a busca, por último a tela -->
+  <script src="ministerio.js"></script>
+  <script src="mesa.js"></script>
+  <script src="descoberta.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
