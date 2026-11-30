@@ -1,0 +1,19 @@
+{
+  "name": "umsocorpo-meu-retorno",
+  "version": "1.0.0",
+  "description": "App Meu Retorno (Um Só Corpo): cada músico controla o próprio retorno na Soundcraft Ui24R",
+  "private": true,
+  "scripts": {
+    "mesa-simulada": "node ferramentas/mesa-simulada.js",
+    "sync": "npx cap sync android",
+    "abrir-android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "ws": "^8.23.1"
+  }
+}
