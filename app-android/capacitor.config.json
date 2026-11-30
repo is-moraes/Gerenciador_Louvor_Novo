@@ -1,0 +1,9 @@
+{
+  "appId": "br.app.umsocorpo.retorno",
+  "appName": "Meu Retorno",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
