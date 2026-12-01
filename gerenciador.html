@@ -3873,7 +3873,7 @@ function mtPedirToken(){
   return new Promise(function(ok,falha){
     if(!(window.google&&google.accounts&&google.accounts.oauth2)) return falha(new Error('o login do Google ainda está carregando. Tente de novo em alguns segundos.'));
     var cli=google.accounts.oauth2.initTokenClient({
-      client_id: YT_CLIENT_ID_PADRAO, scope: MT_SCOPE,
+      client_id: YT_CLIENT_ID_PADRAO, scope: MT_SCOPE, include_granted_scopes: false,
       callback: function(r){ if(r&&r.access_token) ok(r.access_token); else falha(new Error((r&&(r.error_description||r.error))||'login cancelado')); },
       error_callback: function(e){ falha(new Error(e&&e.type==='popup_closed'?'janela do Google fechada':(e&&e.message)||'não foi possível abrir o login do Google')); }
     });
