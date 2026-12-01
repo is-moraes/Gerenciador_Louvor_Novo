@@ -463,7 +463,7 @@ function pedirToken(){
   return new Promise(function(ok, falha){
     if (!(window.google && google.accounts && google.accounts.oauth2)) return falha(new Error('o login do Google ainda está carregando. Tente de novo em alguns segundos.'));
     google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID, scope: SCOPE,
+      client_id: CLIENT_ID, scope: SCOPE, include_granted_scopes: false,
       callback: function(r){ if (r && r.access_token) { token = r.access_token; tokenEm = Date.now(); ok(token); } else falha(new Error((r && (r.error_description||r.error)) || 'login cancelado')); },
       error_callback: function(e){ falha(new Error(e && e.type==='popup_closed' ? 'janela do Google fechada' : (e && e.message) || 'não foi possível abrir o login do Google')); }
     }).requestAccessToken();
