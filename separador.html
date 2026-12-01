@@ -89,7 +89,7 @@
 <body>
 <header class="topo"><div class="topo-in">
   <h1><i class="fa-solid fa-wand-magic-sparkles"></i> Separar faixas</h1>
-  <a href="gerenciador.html"><i class="fa-solid fa-arrow-left"></i> Gerenciador</a>
+  <a href='/gerenciador'><i class="fa-solid fa-arrow-left"></i> Gerenciador</a>
 </div></header>
 
 <main>
@@ -123,6 +123,14 @@
       <label class="modo"><input type="radio" name="modo" value="6"><b>6 faixas</b><small>Voz, bateria, baixo, guitarra, piano e outros</small></label>
     </div>
     <p class="dica" id="dicaModo"></p>
+  </section>
+
+  <section class="card" id="cardOnde" hidden>
+    <h2><span class="num">4</span> Onde separar</h2>
+    <div class="modos">
+      <label class="modo"><input type="radio" name="onde" value="nuvem" checked><b><i class="fa-solid fa-cloud-bolt" style="color:var(--accent)"></i> Na nuvem</b><small>Rápido: 1 a 3 minutos. <span id="cotaTxt">Conta na cota do mês.</span></small></label>
+      <label class="modo"><input type="radio" name="onde" value="local"><b><i class="fa-solid fa-laptop" style="color:var(--accent)"></i> No meu computador</b><small>Grátis e sem limite, mas pode demorar bastante</small></label>
+    </div>
   </section>
 
   <button class="btn grande" id="btnSeparar" disabled><i class="fa-solid fa-scissors"></i> Separar e enviar para o Drive</button>
@@ -322,6 +330,8 @@ var DRIVE = 'https://www.googleapis.com/drive/v3/';
 var UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
 var KBPS = 192;
 var NOMES = { vocals:'voz', drums:'bateria', bass:'baixo', other:'outros' };
+var API_NUVEM = '/api/nuvem';
+var nuvemOk = false, cota = null, arquivoTemp = null;
 var ICONES = { voz:'fa-microphone', bateria:'fa-drum', baixo:'fa-guitar', guitarra:'fa-guitar', piano:'fa-music', outros:'fa-sliders', instrumental:'fa-music' };
 
 var $ = function(id){ return document.getElementById(id); };
@@ -350,6 +360,8 @@ function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'
 function fmt(s){ s = Math.max(0, Math.round(s)); var m = Math.floor(s/60); return m ? m+' min '+String(s%60).padStart(2,'0')+' s' : s+' s'; }
 function nomeLimpo(){ return $('nomeMusica').value.replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim(); }
 function modo(){ return document.querySelector('input[name=modo]:checked').value; }
+function onde(){ var i = document.querySelector('input[name=onde]:checked'); return nuvemOk && i ? i.value : 'local'; }
+function lerCtx(){ try { return JSON.parse(localStorage.getItem('usc_separador_ctx') || '{}') || {}; } catch(e) { return {}; } }
 function atualizarBotao(){ $('btnSeparar').disabled = ocupado || !arquivo || !nomeLimpo(); }
 
 /* ── escolher arquivo ── */
@@ -374,7 +386,7 @@ function escolher(f){
   /* duração (só para mostrar) */
   try { var u = URL.createObjectURL(f), m = document.createElement(/^video/.test(f.type)?'video':'audio'); m.preload='metadata'; m.onloadedmetadata=function(){ if(isFinite(m.duration)){ duracao=m.duration; $('arqDur').textContent=fmt(m.duration)+' · '+(f.size/1048576).toFixed(1)+' MB'; } URL.revokeObjectURL(u); }; m.src=u; } catch(e){}
   atualizarBotao();
-  aquecerMotor();
+  if (onde() === 'local') aquecerMotor();
 }
 function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
 
@@ -395,7 +407,7 @@ function aquecerMotor(){ /* começa a baixar/preparar a IA enquanto o usuário c
 function dicaModo(){
   var seis = modo()==='6';
   $('dicaModo').innerHTML = seis ? '<i class="fa-solid fa-circle-info"></i> O modo de 6 faixas usa outra IA (cerca de 285 MB na 1ª vez). A guitarra sai bem; o piano às vezes vaza um pouco para "outros".' : '';
-  if (arquivo && !ocupado) aquecerMotor();
+  if (arquivo && !ocupado && onde() === 'local') aquecerMotor();
 }
 document.querySelectorAll('input[name=modo]').forEach(function(i){ i.addEventListener('change', dicaModo); });
 
@@ -440,7 +452,8 @@ function falhar(id, msg){
 }
 function terminar(){
   ocupado = false; clearInterval(relogio); atualizarBotao();
-  document.querySelectorAll('input[name=modo]').forEach(function(i){ i.disabled = false; }); $('nomeMusica').disabled = false;
+  document.querySelectorAll('input[name=modo],input[name=onde]').forEach(function(i){ i.disabled = false; }); $('nomeMusica').disabled = false;
+  if (arquivoTemp) { apagarTemp(); }
   try { if (wakeLock) wakeLock.release(); } catch(e){} wakeLock = null;
 }
 window.addEventListener('beforeunload', function(e){ if (ocupado) { e.preventDefault(); e.returnValue = ''; } });
@@ -463,13 +476,16 @@ $('btnSeparar').onclick = function(){
   if (ocupado || !arquivo || !nomeLimpo()) return;
   $('nomeMusica').value = nomeLimpo();
   ocupado = true; resultado = null; atualizarBotao();
-  document.querySelectorAll('input[name=modo]').forEach(function(i){ i.disabled = true; }); $('nomeMusica').disabled = true;
+  document.querySelectorAll('input[name=modo],input[name=onde]').forEach(function(i){ i.disabled = true; }); $('nomeMusica').disabled = true;
   $('avisoFim').hidden = true; $('cardResultado').hidden = true; $('cardProgresso').hidden = false;
   ['ler','modelo','separar','mp3','drive'].forEach(function(id){ etapa(id,'',''); });
   if (!temDrive) etapa('drive','pulada','sem Drive');
   barra(0); $('tempoResta').textContent=''; iniciarRelogio();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function(w){ wakeLock = w; }, function(){}); } catch(e){}
   $('cardProgresso').scrollIntoView({behavior:'smooth', block:'start'});
+
+  rotulos(onde());
+  if (onde() === 'nuvem') return separarNaNuvem();
 
   var login = Promise.resolve(null);
   if (temDrive && !tokenValido()) login = pedirToken().catch(function(err){ return err; });   /* não trava a separação */
@@ -636,6 +652,142 @@ $('btnNova').onclick = function(){
   $('arqInfo').hidden = true; $('cardResultado').hidden = true; $('cardProgresso').hidden = true; $('avisoFim').hidden = true;
   atualizarBotao(); window.scrollTo({top:0, behavior:'smooth'});
 };
+
+/* ═════════════ separação na nuvem (Replicate, via função do Netlify) ═════════════ */
+var ROT_LOCAL = {}, ROT_NUVEM = { ler:'Preparar o áudio', modelo:'Enviar para a nuvem', separar:'Separar na nuvem', mp3:'Receber as faixas', drive:'Enviar para o Google Drive' };
+document.querySelectorAll('.etapa').forEach(function(el){ ROT_LOCAL[el.dataset.e] = el.querySelector('span').innerHTML; });
+function rotulos(qual){ document.querySelectorAll('.etapa').forEach(function(el){ el.querySelector('span').innerHTML = (qual==='nuvem'?ROT_NUVEM:ROT_LOCAL)[el.dataset.e]; }); }
+
+function chamarNuvem(corpo, bruto){
+  var c = lerCtx();
+  if (!c.idToken || (Date.now() - (c.idTokenEm||0)) > 55*60*1000) return Promise.reject(new Error('seu login expirou. Volte ao gerenciador e clique em "Separar faixas" de novo.'));
+  corpo.idToken = c.idToken; corpo.ministerioId = c.ministerioId || ctx.ministerioId;
+  return fetch(API_NUVEM, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corpo) }).then(function(r){
+    if (bruto && r.ok) return r.blob();
+    return r.json().catch(function(){ return {}; }).then(function(d){ if (!r.ok) { var e = new Error(d.erro || ('HTTP '+r.status)); e.status = r.status; throw e; } return d; });
+  });
+}
+function mostrarCota(){
+  if (!cota) return;
+  $('cotaTxt').textContent = cota.restantes + ' de ' + cota.limite + ' restantes este mês.';
+  if (cota.restantes <= 0) { $('cotaTxt').textContent = 'Cota do mês esgotada.'; document.querySelector('input[name=onde][value=local]').checked = true; }
+}
+(function iniciarNuvem(){
+  if (!temDrive || !ctx.ministerioId) return;
+  var tentativas = 0;
+  (function tentar(){
+    var c = lerCtx();
+    if (!c.idToken) { if (++tentativas < 10) setTimeout(tentar, 800); return; }   /* o gerenciador grava o login logo depois de abrir */
+    chamarNuvem({acao:'cota'}).then(function(d){ nuvemOk = true; cota = d; $('cardOnde').hidden = false; mostrarCota(); })
+      .catch(function(e){ nuvemOk = false; $('cardOnde').hidden = true; if (e.status !== 503 && e.status !== 404) console.warn('nuvem:', e.message); });
+  })();
+})();
+document.querySelectorAll('input[name=onde]').forEach(function(i){ i.addEventListener('change', function(){ if (arquivo && !ocupado && onde()==='local') aquecerMotor(); }); });
+
+function codificarMp3(l, r){
+  var codigo = URL.createObjectURL(new Blob([$('codigoMp3').textContent], {type:'text/javascript'}));
+  return new Promise(function(ok, falha){
+    var w = new Worker(codigo);
+    w.onmessage = function(e){ if (e.data.blob) { w.terminate(); ok(e.data.blob); } };
+    w.onerror = function(e){ w.terminate(); falha(new Error(e.message || 'falha no MP3')); };
+    w.postMessage({l:l, r:r, kbps:KBPS}, [l.buffer, r.buffer]);
+  });
+}
+function decodificarBlob(b){ return decodificar(b); }
+function espera(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+function acharPastaTemp(){
+  return api('GET', DRIVE+'files?pageSize=5&fields=files(id)&q='+encodeURIComponent("'"+ctx.pastaId+"' in parents and name='Processados' and mimeType='application/vnd.google-apps.folder' and trashed=false"))
+    .then(function(r){ return (r.files && r.files[0]) ? r.files[0].id : ctx.pastaId; });
+}
+function subirTemp(blob){
+  return acharPastaTemp().then(function(pai){
+    var nome = '_nuvem_' + Date.now() + '.mp3';
+    return fetch(UPLOAD+'?uploadType=resumable&fields=id', {method:'POST', headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':'audio/mpeg','X-Upload-Content-Length':String(blob.size)}, body:JSON.stringify({name:nome, parents:[pai], mimeType:'audio/mpeg'})})
+      .then(function(r){ if(!r.ok) throw new Error('o Drive recusou o envio do áudio (HTTP '+r.status+')'); return r.headers.get('Location'); })
+      .then(function(loc){
+        return new Promise(function(ok, falha){
+          var x = new XMLHttpRequest(); x.open('PUT', loc); x.setRequestHeader('Content-Type','audio/mpeg');
+          x.upload.onprogress = function(e){ if(e.lengthComputable){ etapa('modelo','ativa', Math.round(e.loaded/e.total*100)+'%'); barra(0.05 + e.loaded/e.total*0.1); } };
+          x.onload = function(){ if (x.status>=200 && x.status<300) { try { ok(JSON.parse(x.responseText).id); } catch(e){ falha(new Error('resposta inválida do Drive')); } } else falha(new Error('envio do áudio falhou (HTTP '+x.status+')')); };
+          x.onerror = function(){ falha(new Error('sem conexão ao enviar o áudio')); };
+          x.send(blob);
+        });
+      });
+  });
+}
+function apagarTemp(){
+  var id = arquivoTemp; arquivoTemp = null;
+  if (id && token) fetch(DRIVE+'files/'+id, {method:'DELETE', headers:{'Authorization':'Bearer '+token}}).catch(function(){});
+}
+function baixarFaixa(nome, url, idPred){
+  return fetch(url).then(function(r){ if (!r.ok) throw new Error('HTTP '+r.status); return r.blob(); })
+    .catch(function(){ return chamarNuvem({acao:'baixar', id:idPred, faixa:nome}, true); })   /* se o navegador não puder baixar direto, a função busca */
+    .then(function(b){ return b.type === 'audio/mpeg' ? b : new Blob([b], {type:'audio/mpeg'}); });
+}
+
+function separarNaNuvem(){
+  var m = modo(), musica = $('nomeMusica').value, idPred = null, tIni = 0;
+  var tok = tokenValido() ? Promise.resolve() : pedirToken();
+  etapa('ler','ativa','');
+  tok.then(function(){
+    /* MP3 vai direto; outros formatos (vídeo, WAV…) viram MP3 aqui antes de subir */
+    if (/\.mp3$/i.test(arquivo.name) && arquivo.size < 40*1048576) return arquivo;
+    return decodificar(arquivo).then(function(a){ etapa('ler','ativa','convertendo…'); return codificarMp3(a.l, a.r); });
+  }).then(function(blob){
+    etapa('ler','feita', (blob.size/1048576).toFixed(1)+' MB'); etapa('modelo','ativa','0%');
+    return subirTemp(blob);
+  }).then(function(id){
+    arquivoTemp = id;
+    etapa('modelo','ativa','iniciando…');
+    return chamarNuvem({acao:'iniciar', audioUrl:'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&confirm=t', modelo: m==='6'?'6':'4', musica:musica});
+  }).then(function(d){
+    idPred = d.id; if (cota) { cota.restantes = d.restantes; mostrarCota(); }
+    etapa('modelo','feita',''); etapa('separar','ativa','na fila…'); tIni = performance.now();
+    $('motor').innerHTML = '<i class="fa-solid fa-cloud-bolt" style="color:var(--ok)"></i> Separando na nuvem. Você pode deixar esta aba em segundo plano.';
+    var limite = Date.now() + 20*60*1000;
+    return (function verificar(){
+      return espera(4000).then(function(){ return chamarNuvem({acao:'status', id:idPred}); }).then(function(st){
+        var seg = (performance.now()-tIni)/1000;
+        if (st.status === 'succeeded') return st;
+        if (st.status === 'failed' || st.status === 'canceled') throw new Error('a nuvem não conseguiu separar ('+(st.erro||st.status)+'). Esta tentativa não contou na cota.');
+        if (Date.now() > limite) throw new Error('a nuvem está demorando demais. Tente de novo mais tarde.');
+        etapa('separar','ativa', st.status==='starting' ? 'ligando a máquina… ('+fmt(seg)+')' : 'separando… ('+fmt(seg)+')');
+        barra(0.15 + Math.min(0.6, seg/150*0.6));
+        return verificar();
+      });
+    })();
+  }).then(function(st){
+    etapa('separar','feita', fmt((performance.now()-tIni)/1000)); barra(0.78);
+    var ordem = m==='6' ? ['voz','bateria','baixo','guitarra','piano','outros'] : ['voz','bateria','baixo','outros'];
+    var nomes = ordem.filter(function(n){ return st.faixas[n]; });
+    if (!nomes.length) throw new Error('a nuvem não devolveu faixas.');
+    var feitas = 0; etapa('mp3','ativa','0 de '+nomes.length);
+    return Promise.all(nomes.map(function(n){
+      return baixarFaixa(n, st.faixas[n], idPred).then(function(b){ feitas++; etapa('mp3','ativa', feitas+' de '+nomes.length); barra(0.78 + feitas/nomes.length*0.1); return {nome:n, blob:b}; });
+    }));
+  }).then(function(fx){
+    var porNome = {}; fx.forEach(function(f){ porNome[f.nome] = f; });
+    var faixas = (m === 'voz') ? [porNome.voz] : fx.slice();
+    if (m !== 'voz' && m !== '4i') return faixas;
+    /* instrumental = bateria + baixo + outros (+ guitarra + piano), misturado aqui */
+    etapa('mp3','ativa','montando o instrumental…');
+    var partes = fx.filter(function(f){ return f.nome !== 'voz'; });
+    return Promise.all(partes.map(function(f){ return decodificarBlob(f.blob); })).then(function(aud){
+      var n = Math.max.apply(null, aud.map(function(a){ return a.l.length; })), il = new Float32Array(n), ir = new Float32Array(n);
+      aud.forEach(function(a){ for (var i = 0; i < a.l.length; i++) { il[i] += a.l[i]; ir[i] += a.r[i]; } });
+      return codificarMp3(il, ir);
+    }).then(function(b){ faixas.push({nome:'instrumental', blob:b}); return faixas; });
+  }).then(function(faixas){
+    apagarTemp();
+    etapa('mp3','feita', faixas.length+' arquivos'); barra(0.9);
+    resultado = { musica: musica, faixas: faixas };
+    mostrarResultado();
+    return enviar();
+  }).catch(function(e){
+    var ativa = document.querySelector('.etapa.ativa'); falhar(ativa ? ativa.dataset.e : 'separar', e.message || String(e));
+  });
+}
 
 /* teste automatizado */
 window.__usc = { ctx: ctx, get resultado(){ return resultado; } };
