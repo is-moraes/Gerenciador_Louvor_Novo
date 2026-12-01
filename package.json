@@ -1,0 +1,9 @@
+{
+  "name": "um-so-corpo",
+  "private": true,
+  "description": "Um Só Corpo — dependências das funções do Netlify (separação na nuvem)",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "10.7.13"
+  }
+}
