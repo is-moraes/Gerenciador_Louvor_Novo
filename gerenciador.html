@@ -698,6 +698,36 @@
   .btn-primary:hover{ transform:translateY(-1px); } .btn-primary:disabled{ opacity:.7; }
   .link-esqueci{ display:block; margin:.35rem auto 0; background:none; border:none; color:var(--fg2); font-family:var(--font); font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
   .link-esqueci:hover{ color:var(--accent); }
+  .link-primeiro{ display:block; margin:.6rem auto 0; background:none; border:none; color:var(--accent); font-family:var(--font); font-size:.82rem; font-weight:700; cursor:pointer; }
+  /* permissões da equipe */
+  .perm-oculto{ display:none !important; }
+  .perm-leitura{ position:relative; }
+  .perm-leitura .card-body-collapse, .perm-leitura #linhasRepertorio, .perm-leitura #listaAvisos{ pointer-events:none; opacity:.6; }
+  .perm-leitura .btn-add{ display:none !important; }
+  .perm-leitura::after{ content:"Somente leitura"; position:absolute; top:.9rem; right:1rem; font-size:.68rem; font-weight:700; color:var(--fg2); background:var(--surface2,rgba(127,127,127,.12)); border:1px solid var(--border); border-radius:999px; padding:.15rem .55rem; }
+  .eq-form{ display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin:.6rem 0; }
+  .eq-form input[type=text], .eq-form input[type=email]{ width:100%; padding:.6rem .75rem; background:var(--bg); border:1.5px solid var(--border); border-radius:9px; color:var(--fg); font-family:var(--font); font-size:.88rem; outline:none; min-width:0; }
+  .eq-form input:focus{ border-color:var(--accent); }
+  .eq-perms{ grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.4rem; }
+  .eq-perm{ display:inline-flex; align-items:center; gap:.35rem; padding:.35rem .7rem; border:1.5px solid var(--border); border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer; user-select:none; }
+  .eq-perm input{ accent-color:var(--accent); margin:0; }
+  .eq-perm:has(input:checked){ border-color:var(--accent); color:var(--accent); }
+  .eq-form .btn-add{ grid-column:1/-1; justify-self:start; }
+  .eq-lista{ display:flex; flex-direction:column; gap:.55rem; margin-top:.4rem; }
+  .eq-item{ border:1px solid var(--border); border-radius:12px; padding:.7rem .8rem; display:flex; flex-direction:column; gap:.5rem; }
+  .eq-topo{ display:flex; align-items:center; gap:.6rem; min-width:0; }
+  .eq-topo .av{ width:2rem; height:2rem; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-weight:800; flex:none; }
+  .eq-topo .nm{ min-width:0; flex:1; }
+  .eq-topo .nm b{ display:block; font-size:.9rem; }
+  .eq-topo .nm small{ color:var(--fg2); font-size:.76rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+  .eq-acoes{ display:flex; gap:.4rem; flex-wrap:wrap; }
+  .eq-acoes button{ background:none; border:1px solid var(--border); color:var(--fg2); border-radius:999px; padding:.3rem .7rem; font-family:var(--font); font-size:.76rem; font-weight:600; cursor:pointer; }
+  .eq-acoes button:hover{ color:var(--accent); border-color:var(--accent); }
+  .eq-acoes button.rem:hover{ color:#ef4444; border-color:#ef4444; }
+  .eq-msg{ font-size:.82rem; margin-top:.5rem; min-height:1rem; color:var(--fg2); }
+  .eq-msg.erro{ color:#ef4444; } .eq-msg.ok{ color:#22c55e; }
+  .eq-vazio{ color:var(--fg2); font-size:.85rem; padding:.4rem 0; }
+  @media (max-width:560px){ .eq-form{ grid-template-columns:1fr; } }
   .msg-erro.ok{ color:#34d399; }
   .msg-erro{ color:#ff6b6b; font-size:.83rem; margin-top:.7rem; text-align:center; min-height:1.1rem; font-weight:600; }
   .login-brand{ text-align:center; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--glass-b); }
@@ -1000,8 +1030,8 @@
       <div class="usc-wm usc-nome">Um Só Corpo</div>
       <div class="usc-tag"><i></i><span>Louvor em unidade</span><i></i></div>
     </div>
-    <h2>Acesso do Líder</h2>
-    <p class="sub">Entre com seu e-mail e senha cadastrados pelo administrador</p>
+    <h2 id="loginTitulo">Acesso do Líder e Equipe</h2>
+    <p class="sub" id="loginSub">Entre com seu e-mail e senha</p>
     <div class="field">
       <i class="fa-solid fa-envelope ico"></i>
       <input type="email" id="campoEmail" placeholder="E-mail" aria-label="E-mail" autocomplete="email">
@@ -1011,9 +1041,14 @@
       <input type="password" id="campoSenha" placeholder="Senha" aria-label="Senha" autocomplete="current-password">
       <button type="button" class="eye" onclick="verSenha(this)" aria-label="Mostrar senha"><i class="fa-solid fa-eye"></i></button>
     </div>
+    <div class="field oculto" id="campoSenha2Box">
+      <i class="fa-solid fa-lock ico"></i>
+      <input type="password" id="campoSenha2" placeholder="Repita a senha" aria-label="Repita a senha" autocomplete="new-password">
+    </div>
     <button class="btn-primary" id="btnEntrar"><i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar</button>
     <p class="msg-erro" id="msgErro"></p>
-    <button type="button" class="link-esqueci" onclick="esqueciSenha()">Esqueci minha senha</button>
+    <button type="button" class="link-esqueci" id="linkEsqueci" onclick="esqueciSenha()">Esqueci minha senha</button>
+    <button type="button" class="link-primeiro" id="linkPrimeiro" onclick="alternarPrimeiroAcesso()">Fui adicionado à equipe · Primeiro acesso</button>
     <div class="login-brand usc-verso">“Assim nós, embora muitos, somos um só corpo em Cristo.”<small>Romanos 12:5</small></div>
   </div>
 </div>
@@ -1241,6 +1276,23 @@
       <!-- ═══ SEÇÃO 3: CONFIGURAÇÃO ═══ -->
       <section class="secao" id="secao-config">
         <div class="secao-titulo"><i class="fa-solid fa-gear"></i> Configuração</div>
+  <!-- Equipe com acesso (só o líder vê) -->
+  <div class="wa-card" id="equipeCard">
+    <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-user-shield"></i> Equipe com acesso</h2></div>
+    <p class="wa-desc">Dê acesso ao gerenciador para outras pessoas (ex.: quem monta o repertório, quem faz a escala, o técnico de som) e escolha o que cada uma pode mexer. A <b>Configuração</b> e esta lista continuam só com você. Cada pessoa cria a própria senha.</p>
+    <div class="eq-form">
+      <input type="text" id="eqNome" placeholder="Nome" autocomplete="off">
+      <input type="email" id="eqEmail" placeholder="E-mail da pessoa" autocomplete="off">
+      <div class="eq-perms" id="eqPermsNovo">
+        <label class="eq-perm"><input type="checkbox" value="musicas" checked> <i class="fa-solid fa-list-ul"></i> Músicas &amp; Avisos</label>
+        <label class="eq-perm"><input type="checkbox" value="escalas"> <i class="fa-solid fa-users"></i> Escalas</label>
+        <label class="eq-perm"><input type="checkbox" value="multitrack"> <i class="fa-solid fa-sliders"></i> Multitrack</label>
+      </div>
+      <button class="btn-add" onclick="eqAdicionar()"><i class="fa-solid fa-user-plus"></i> Adicionar à equipe</button>
+    </div>
+    <p class="eq-msg" id="eqMsg"></p>
+    <div class="eq-lista" id="eqLista"><div class="eq-vazio">Ninguém além de você tem acesso ainda.</div></div>
+  </div>
   <!-- Cadastro de Contatos -->
   <div class="wa-card" id="bannerCfgCard">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-image"></i> Banner principal</h2></div>
@@ -1634,6 +1686,10 @@ var col = db.collection('ministerios');
 var auth = firebase.auth();
 var colLid = db.collection('lideres');
 function refEquipe(id){ return col.doc(id).collection('privado').doc('equipe'); }
+function refAcessos(id){ return col.doc(id).collection('acessos'); }
+var colConvites = db.collection('convites');
+var permissoes = null;   /* null = líder (tudo). Para a equipe: {musicas, escalas, multitrack} */
+function pode(p){ return !permissoes || permissoes[p] === true; }
 
 var CHAVE_TEMA  = 'ministerioTemaGerenciador';
 var CHAVE_LOGIN = 'ministerioLoginGerenciador';
@@ -1663,7 +1719,38 @@ function sessaoValida(){ var r=JSON.parse(localStorage.getItem(CHAVE_LOGIN)||'nu
 /* ── Login ── */
 /* listeners movidos para DOMContentLoaded */
 
+var modoPrimeiro=false, _recemCriado=false;
+function alternarPrimeiroAcesso(){
+  modoPrimeiro=!modoPrimeiro;
+  document.getElementById('campoSenha2Box').classList.toggle('oculto', !modoPrimeiro);
+  document.getElementById('linkEsqueci').classList.toggle('oculto', modoPrimeiro);
+  document.getElementById('loginTitulo').textContent = modoPrimeiro ? 'Primeiro acesso' : 'Acesso do Líder e Equipe';
+  document.getElementById('loginSub').textContent = modoPrimeiro ? 'Use o e-mail que o líder cadastrou e crie sua senha' : 'Entre com seu e-mail e senha';
+  document.getElementById('linkPrimeiro').textContent = modoPrimeiro ? 'Já tenho senha · Entrar' : 'Fui adicionado à equipe · Primeiro acesso';
+  document.getElementById('campoSenha').setAttribute('autocomplete', modoPrimeiro ? 'new-password' : 'current-password');
+  document.getElementById('msgErro').textContent='';
+  resetBtnEntrar();
+}
+function criarContaEquipe(){
+  var email=document.getElementById('campoEmail').value.trim().toLowerCase();
+  var s1=document.getElementById('campoSenha').value, s2=document.getElementById('campoSenha2').value;
+  var msg=document.getElementById('msgErro'); msg.className='msg-erro';
+  if(!email||!s1) { msg.textContent='Preencha o e-mail e a senha.'; return; }
+  if(s1.length<6) { msg.textContent='A senha precisa ter pelo menos 6 caracteres.'; return; }
+  if(s1!==s2) { msg.textContent='As duas senhas não são iguais.'; return; }
+  var btn=document.getElementById('btnEntrar'); btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Criando...'; btn.disabled=true;
+  _recemCriado=true;
+  auth.createUserWithEmailAndPassword(email,s1).catch(function(err){
+    _recemCriado=false; resetBtnEntrar();
+    var c=(err&&err.code)||'';
+    if(c==='auth/email-already-in-use') msg.textContent='Este e-mail já tem senha. Clique em "Já tenho senha · Entrar" (ou use "Esqueci minha senha").';
+    else if(c==='auth/weak-password') msg.textContent='Senha fraca. Use pelo menos 6 caracteres.';
+    else msg.textContent=msgAuth(err);
+  });
+  /* continua em onAuthStateChanged → entrarComUsuario → entrarComoEquipe */
+}
 function efetuarLogin(){
+  if(modoPrimeiro) return criarContaEquipe();
   var email=document.getElementById('campoEmail').value.trim().toLowerCase();
   var senha=document.getElementById('campoSenha').value;
   var msg=document.getElementById('msgErro');
@@ -1679,7 +1766,7 @@ function efetuarLogin(){
   });
   /* a entrada continua em auth.onAuthStateChanged → entrarComUsuario */
 }
-function resetBtnEntrar(){ var b=document.getElementById('btnEntrar'); b.innerHTML='<i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar'; b.disabled=false; }
+function resetBtnEntrar(){ var b=document.getElementById('btnEntrar'); b.innerHTML= (typeof modoPrimeiro!=='undefined' && modoPrimeiro) ? '<i class="fa-solid fa-key"></i> Criar minha senha' : '<i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar'; b.disabled=false; }
 function msgAuth(err){
   var c=(err&&err.code)||'';
   if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials') return 'E-mail ou senha incorretos. Se seu acesso ainda não foi atualizado, fale com o administrador.';
@@ -1694,7 +1781,8 @@ function entrarComUsuario(user){
   var msg=document.getElementById('msgErro');
   function recusar(t){ resetBtnEntrar(); msg.className='msg-erro'; msg.textContent=t; auth.signOut(); }
   colLid.doc(user.uid).get().then(function(ld){
-    if(!ld.exists) return recusar('Esta conta não está ligada a nenhum ministério. Fale com o administrador.');
+    if(!ld.exists) return entrarComoEquipe(user, recusar);
+    permissoes=null;
     var lid=ld.data();
     return col.doc(lid.ministerioId).get().then(function(doc){
       if(!doc.exists) return recusar('Ministério não encontrado. Fale com o administrador.');
@@ -1706,6 +1794,134 @@ function entrarComUsuario(user){
     });
   }).catch(function(err){ resetBtnEntrar(); msg.className='msg-erro'; msg.textContent='Erro ao carregar seus dados: '+msgAuth(err); });
 }
+/* Pessoa da equipe: acha o convite pelo e-mail, exige e-mail confirmado e carrega as permissões */
+function entrarComoEquipe(user, recusar){
+  var email=(user.email||'').toLowerCase(), msg=document.getElementById('msgErro');
+  return colConvites.doc(email).get().then(function(cv){
+    if(!cv.exists) return recusar('Esta conta não está ligada a nenhum ministério. Peça ao líder para adicionar seu e-mail na equipe (Configuração → Equipe com acesso).');
+    return user.reload().then(function(){
+      var u2=auth.currentUser||user;
+      if(!u2.emailVerified){
+        var envio = u2.sendEmailVerification().catch(function(){});
+        return envio.then(function(){
+          resetBtnEntrar(); auth.signOut();
+          if(modoPrimeiro) alternarPrimeiroAcesso();
+          msg.className='msg-erro ok';
+          msg.textContent=(_recemCriado?'Senha criada! ':'')+'Falta só confirmar seu e-mail: enviamos um link para '+email+' (veja também o spam). Depois de clicar no link, volte aqui e entre.';
+          _recemCriado=false;
+        });
+      }
+      return u2.getIdToken(true).then(function(){
+        var mid=cv.data().ministerioId;
+        return Promise.all([col.doc(mid).get(), refAcessos(mid).doc(email).get()]).then(function(r){
+          var doc=r[0], ac=r[1];
+          if(!doc.exists||!ac.exists) return recusar('Seu acesso a este ministério foi removido. Fale com o líder.');
+          var u=doc.data(), a=ac.data();
+          if(!u.ativo) return recusar('Acesso bloqueado. Fale com o líder do ministério.');
+          if(Date.now()>u.expiracao) return recusar('O plano deste ministério venceu. Fale com o líder.');
+          permissoes=a.permissoes||{};
+          if(!permissoes.musicas && !permissoes.escalas && !permissoes.multitrack) return recusar('O líder ainda não liberou nenhuma área para você.');
+          _recemCriado=false; if(modoPrimeiro) alternarPrimeiroAcesso();
+          resetBtnEntrar();
+          abrirGerenciador(doc.id, Object.assign({}, u, {liderNome:a.nome||email, liderEmail:email}));
+        });
+      });
+    });
+  });
+}
+
+/* Mostra só o que a pessoa da equipe pode usar. As regras do Firestore também bloqueiam o resto. */
+function aplicarPermissoes(){
+  var lider=!permissoes, mus=pode('musicas'), esc=pode('escalas'), mt=pode('multitrack');
+  function vis(sel, ok){ document.querySelectorAll(sel).forEach(function(el){ el.classList.toggle('perm-oculto', !ok); }); }
+  vis('[data-secao="musicas"]', mus||esc);
+  vis('[data-secao="escalas"]', esc);
+  vis('[data-secao="config"]', lider||mt);
+  ['equipeCard','bannerCfgCard','cifraCfgCard','spotifyCard','youtubeCard','retornoCfgCard'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('perm-oculto', !lider); });
+  var mc=document.getElementById('multitrackCard'); if(mc && !lider) mc.classList.toggle('perm-oculto', !mt);
+  var cc=document.getElementById('contatosCard'); if(cc) cc.classList.toggle('perm-oculto', !esc);
+  vis('#btnSalvar, #btnSalvarSide', mus||esc);
+  /* quem só cuida da escala vê o repertório e os avisos, mas não edita */
+  var rep=document.getElementById('cardRepertorio'); if(rep) rep.classList.toggle('perm-leitura', !mus);
+  var avc=document.getElementById('listaAvisos'); avc=avc&&avc.closest('.card'); if(avc) avc.classList.toggle('perm-leitura', !mus);
+  /* atalhos do Início */
+  document.querySelectorAll('.qa-grid .qa').forEach(function(b){
+    var oc=b.getAttribute('onclick')||'', ok=true;
+    if(/cardRepertorio|avulsos|listaAvisos/.test(oc)) ok=mus||esc;
+    else if(/trocarSecao\('escalas'\)/.test(oc)) ok=esc;
+    else if(/trocarSecao\('config'\)/.test(oc)) ok=lider;
+    b.classList.toggle('perm-oculto', !ok);
+  });
+  var hero=document.querySelector('.hero-card button'); if(hero) hero.classList.toggle('perm-oculto', !(mus||esc));
+  if(lider) eqCarregar();
+  /* se a seção atual ficou escondida, volta para o início */
+  var atual=document.querySelector('.secao.ativa');
+  if(atual && !lider){ var id=atual.id.replace('secao-',''); if((id==='musicas'&&!(mus||esc))||(id==='escalas'&&!esc)||(id==='config'&&!mt)) trocarSecao('inicio'); }
+}
+
+/* ── Equipe com acesso (líder) ── */
+var NOMES_PERM={musicas:'Músicas & Avisos', escalas:'Escalas', multitrack:'Multitrack'};
+var _eqLista=[];
+function eqMsg(t, tipo){ var m=document.getElementById('eqMsg'); if(!m) return; m.className='eq-msg '+(tipo||''); m.textContent=t||''; }
+function eqEsc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function eqCarregar(){
+  if(!ministerioId || permissoes) return;
+  refAcessos(ministerioId).get().then(function(q){
+    _eqLista=[]; q.forEach(function(d){ _eqLista.push(Object.assign({email:d.id}, d.data())); });
+    _eqLista.sort(function(a,b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email),'pt-BR'); });
+    eqRender();
+  }).catch(function(err){ eqMsg('Não consegui carregar a equipe: '+(err.code==='permission-denied'?'publique as novas regras do Firestore (veja o passo a passo).':err.message), 'erro'); });
+}
+function eqRender(){
+  var box=document.getElementById('eqLista'); if(!box) return;
+  if(!_eqLista.length){ box.innerHTML='<div class="eq-vazio">Ninguém além de você tem acesso ainda.</div>'; return; }
+  box.innerHTML=_eqLista.map(function(p,i){
+    var pm=p.permissoes||{};
+    return '<div class="eq-item"><div class="eq-topo"><div class="av">'+eqEsc((p.nome||p.email).trim().charAt(0).toUpperCase())+'</div><div class="nm"><b>'+eqEsc(p.nome||'(sem nome)')+'</b><small>'+eqEsc(p.email)+'</small></div></div>'+
+      '<div class="eq-perms">'+Object.keys(NOMES_PERM).map(function(k){ return '<label class="eq-perm"><input type="checkbox" '+(pm[k]?'checked':'')+' onchange="eqMudarPerm('+i+',\''+k+'\',this.checked)"> '+NOMES_PERM[k]+'</label>'; }).join('')+'</div>'+
+      '<div class="eq-acoes"><button onclick="eqConvite('+i+')"><i class="fa-brands fa-whatsapp"></i> Enviar convite</button><button onclick="eqConvite('+i+',true)"><i class="fa-solid fa-copy"></i> Copiar convite</button><button class="rem" onclick="eqRemover('+i+')"><i class="fa-solid fa-user-minus"></i> Remover</button></div></div>';
+  }).join('');
+}
+function eqAdicionar(){
+  var nome=document.getElementById('eqNome').value.trim(), email=document.getElementById('eqEmail').value.trim().toLowerCase();
+  var pm={}; document.querySelectorAll('#eqPermsNovo input').forEach(function(i){ pm[i.value]=i.checked; });
+  if(!nome||!email){ eqMsg('Preencha o nome e o e-mail.','erro'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ eqMsg('E-mail inválido.','erro'); return; }
+  if(auth.currentUser && (auth.currentUser.email||'').toLowerCase()===email){ eqMsg('Esse é o seu e-mail: você já tem acesso a tudo.','erro'); return; }
+  if(!pm.musicas&&!pm.escalas&&!pm.multitrack){ eqMsg('Marque pelo menos uma área.','erro'); return; }
+  eqMsg('Salvando...');
+  var lote=db.batch();
+  lote.set(refAcessos(ministerioId).doc(email), {nome:nome, email:email, permissoes:pm, atualizadoEm:Date.now()});
+  lote.set(colConvites.doc(email), {ministerioId:ministerioId, nome:nome});
+  lote.commit().then(function(){
+    document.getElementById('eqNome').value=''; document.getElementById('eqEmail').value='';
+    eqMsg(nome+' foi adicionado(a). Agora envie o convite para a pessoa.','ok');
+    eqCarregar();
+  }).catch(function(err){
+    eqMsg(err.code==='permission-denied' ? 'Não foi possível adicionar: este e-mail já faz parte da equipe de outro ministério (ou as novas regras do Firestore ainda não foram publicadas).' : 'Erro: '+err.message, 'erro');
+  });
+}
+function eqMudarPerm(i,k,v){
+  var p=_eqLista[i]; if(!p) return; var pm=Object.assign({}, p.permissoes||{}); pm[k]=v;
+  refAcessos(ministerioId).doc(p.email).update({permissoes:pm, atualizadoEm:Date.now()}).then(function(){ p.permissoes=pm; eqMsg('Permissões de '+(p.nome||p.email)+' atualizadas. Valem no próximo acesso dela.','ok'); })
+    .catch(function(err){ eqMsg('Erro: '+err.message,'erro'); eqRender(); });
+}
+function eqRemover(i){
+  var p=_eqLista[i]; if(!p) return;
+  if(!confirm('Remover o acesso de '+(p.nome||p.email)+'?')) return;
+  var lote=db.batch(); lote.delete(refAcessos(ministerioId).doc(p.email)); lote.delete(colConvites.doc(p.email));
+  lote.commit().then(function(){ eqMsg((p.nome||p.email)+' não tem mais acesso.','ok'); eqCarregar(); }).catch(function(err){ eqMsg('Erro: '+err.message,'erro'); });
+}
+function eqConvite(i, copiar){
+  var p=_eqLista[i]; if(!p) return; var pm=p.permissoes||{};
+  var areas=Object.keys(NOMES_PERM).filter(function(k){ return pm[k]; }).map(function(k){ return NOMES_PERM[k]; }).join(', ');
+  var url=window.location.origin+window.location.pathname;
+  var t='Olá, '+(p.nome||'')+'! Você recebeu acesso ao gerenciador do louvor ('+areas+').\n\n'+
+        '1) Abra: '+url+'\n2) Toque em "Fui adicionado à equipe · Primeiro acesso"\n3) Use este e-mail: '+p.email+' e crie sua senha\n4) Confirme pelo link que vai chegar no seu e-mail e entre.';
+  if(copiar){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ eqMsg('Convite copiado.','ok'); }, function(){ prompt('Copie o convite:', t); }); }
+  else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
+}
+
 function esqueciSenha(){
   var email=document.getElementById('campoEmail').value.trim().toLowerCase();
   var msg=document.getElementById('msgErro');
@@ -1733,10 +1949,12 @@ function abrirGerenciador(id,u){
   var base=window.location.origin+window.location.pathname.replace('gerenciador.html','');
   document.getElementById('urlFrontTexto').textContent=base+'front.html?id='+id;
   carregarDados(); renderizarMeses(); mostrarHoje();
+  aplicarPermissoes();
 }
 
 function logout(){
-  localStorage.removeItem(CHAVE_LOGIN); ministerioId=null;
+  localStorage.removeItem(CHAVE_LOGIN); ministerioId=null; permissoes=null; _eqLista=[];
+  document.querySelectorAll('.perm-oculto,.perm-leitura').forEach(function(el){ el.classList.remove('perm-oculto','perm-leitura'); });
   if(auth.currentUser) auth.signOut();
   document.getElementById('gerenciador').classList.add('oculto');
   ['btnLogout','syncBadge','validadeChip'].forEach(function(i){ var el=document.getElementById(i); if(el) el.classList.add('oculto'); });
@@ -2473,7 +2691,7 @@ function publicar(){
   var dadosAtual=programacoesPorSemana[chaveS(semanaSelecionada)]||coletarDados();
   var _lote=db.batch();
   _lote.update(col.doc(ministerioId),{programacoes:programacoesPorSemana,programacao:dadosAtual,avulsos:avulsosPayload,cifras:cifrasMap});
-  _lote.set(refEquipe(ministerioId),{contatos:contatosPayload,grupoWaLink:grupoLinkPayload});
+  if(pode('escalas')) _lote.set(refEquipe(ministerioId),{contatos:contatosPayload,grupoWaLink:grupoLinkPayload});
   _lote.commit()
   .then(function(){
     setSyncBadge('ok');
@@ -3711,8 +3929,17 @@ var SCRIPT_MT="/**\n * Um Só Corpo — Multitracks no Google Drive\n * --------
 function abrirSeparador(){
   if(!mtEhDrive(mtCfg)){ alert('Conecte o Google Drive primeiro.'); return; }
   var musicas=[]; document.querySelectorAll('#linhasRepertorio .nomeMusica').forEach(function(i){ var v=i.value.trim(); if(v) musicas.push(v); });
-  try{ localStorage.setItem('usc_separador_ctx', JSON.stringify({pastaId:mtCfg.pastaId, ministerioId:ministerioId, musicas:musicas, pastas:_mtPastas||[], em:Date.now()})); }catch(e){}
+  var ctx={pastaId:mtCfg.pastaId, ministerioId:ministerioId, musicas:musicas, pastas:_mtPastas||[], em:Date.now()};
+  function gravar(){ try{ localStorage.setItem('usc_separador_ctx', JSON.stringify(ctx)); }catch(e){} }
+  gravar();
   window.open('separador.html','_blank');
+  /* login do líder para a separação na nuvem (renovado a cada 40 min enquanto o gerenciador estiver aberto) */
+  function renovar(){
+    if(!(typeof auth!=='undefined' && auth.currentUser)) return;
+    auth.currentUser.getIdToken(true).then(function(t){ ctx.idToken=t; ctx.idTokenEm=Date.now(); gravar(); }).catch(function(){});
+  }
+  renovar();
+  if(!window._sepRenova) window._sepRenova=setInterval(renovar, 40*60*1000);
 }
 function mtNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
 function mtStatus(t,tipo){ var s=document.getElementById('mtStatus'); if(!s) return; s.textContent=t||''; s.className='mt-status'+(tipo?' '+tipo:''); }
