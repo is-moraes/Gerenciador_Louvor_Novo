@@ -466,7 +466,7 @@ function pedirToken(){
       client_id: CLIENT_ID, scope: SCOPE, include_granted_scopes: false,
       callback: function(r){ if (r && r.access_token) { token = r.access_token; tokenEm = Date.now(); ok(token); } else falha(new Error((r && (r.error_description||r.error)) || 'login cancelado')); },
       error_callback: function(e){ falha(new Error(e && e.type==='popup_closed' ? 'janela do Google fechada' : (e && e.message) || 'não foi possível abrir o login do Google')); }
-    }).requestAccessToken();
+    }).requestAccessToken({prompt: 'select_account'});
   });
 }
 function tokenValido(){ return token && (Date.now()-tokenEm) < 50*60*1000; }
@@ -731,6 +731,12 @@ function separarNaNuvem(){
   var tok = tokenValido() ? Promise.resolve() : pedirToken();
   etapa('ler','ativa','');
   tok.then(function(){
+    /* confere se esta conta Google enxerga a pasta Multitracks (precisa ser a mesma conectada no gerenciador) */
+    return api('GET', DRIVE+'files/'+ctx.pastaId+'?fields=id').catch(function(e){
+      token = null;   /* na próxima tentativa o Google pergunta a conta de novo */
+      throw new Error(e.status===404||e.status===403 ? 'esta conta Google não é a que foi conectada no Multitrack do gerenciador. Tente de novo e, na janela do Google, escolha a conta que conectou o Drive.' : e.message);
+    });
+  }).then(function(){
     /* MP3 vai direto; outros formatos (vídeo, WAV…) viram MP3 aqui antes de subir */
     if (/\.mp3$/i.test(arquivo.name) && arquivo.size < 40*1048576) return arquivo;
     return decodificar(arquivo).then(function(a){ etapa('ler','ativa','convertendo…'); return codificarMp3(a.l, a.r); });
