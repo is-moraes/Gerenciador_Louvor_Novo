@@ -51,6 +51,20 @@ jobs:
       - name: Copiar a pasta www para dentro do Android
         run: npx cap sync android
 
+      # Deixa o botão "Meu Retorno" do portal dos membros abrir o app (endereço meuretorno://)
+      - name: Permitir abrir o app pelo portal
+        run: |
+          node -e "
+          const fs=require('fs'); const p='android/app/src/main/AndroidManifest.xml';
+          let x=fs.readFileSync(p,'utf8');
+          if(!x.includes('android:scheme=\"meuretorno\"')){
+            const filtro='<intent-filter><action android:name=\"android.intent.action.VIEW\"/><category android:name=\"android.intent.category.DEFAULT\"/><category android:name=\"android.intent.category.BROWSABLE\"/><data android:scheme=\"meuretorno\"/></intent-filter>';
+            x=x.replace(/(<activity[\s\S]*?)(<\/activity>)/, (m,a,b)=>a+filtro+b);
+            fs.writeFileSync(p,x);
+          }
+          console.log(x.includes('meuretorno')?'ok: meuretorno://':'FALHOU');
+          "
+
       # Sempre a MESMA chave de assinatura, para cada APK novo instalar por cima do antigo
       - name: Usar chave de assinatura fixa
         run: mkdir -p ~/.android && base64 -d ferramentas/debug.keystore.b64 > ~/.android/debug.keystore
