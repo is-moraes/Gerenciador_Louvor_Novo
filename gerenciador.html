@@ -728,6 +728,19 @@
   .eq-msg.erro{ color:#ef4444; } .eq-msg.ok{ color:#22c55e; }
   .eq-vazio{ color:var(--fg2); font-size:.85rem; padding:.4rem 0; }
   @media (max-width:560px){ .eq-form{ grid-template-columns:1fr; } }
+  .rm-form{ display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin:.7rem 0; }
+  .rm-form input[type=text], .rm-form input[type=email], .rm-form select{ width:100%; padding:.6rem .75rem; background:var(--bg); border:1.5px solid var(--border); border-radius:9px; color:var(--fg); font-family:var(--font); font-size:.88rem; outline:none; min-width:0; }
+  .rm-form input:focus, .rm-form select:focus{ border-color:var(--accent); }
+  .rm-form input:disabled{ opacity:.6; }
+  .rm-l{ display:flex; flex-direction:column; gap:.3rem; font-size:.78rem; font-weight:600; color:var(--fg2); }
+  .rm-master{ align-self:end; justify-self:start; }
+  .rm-canais-tit{ grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; font-size:.78rem; font-weight:600; color:var(--fg2); margin-top:.2rem; }
+  .rm-mini{ background:none; border:1px solid var(--border); color:var(--fg2); border-radius:999px; padding:.15rem .6rem; margin-left:.3rem; font-family:var(--font); font-size:.72rem; cursor:pointer; }
+  .rm-canais{ grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.35rem; max-height:15rem; overflow:auto; padding:.2rem 0; }
+  .rm-form .eq-acoes{ grid-column:1/-1; }
+  .rm-resumo{ font-size:.8rem; color:var(--fg2); line-height:1.4; }
+  .rm-ajuda{ margin:.5rem 0 0 1.1rem; font-size:.82rem; color:var(--fg2); display:flex; flex-direction:column; gap:.35rem; }
+  @media (max-width:560px){ .rm-form{ grid-template-columns:1fr; } }
   .msg-erro.ok{ color:#34d399; }
   .msg-erro{ color:#ff6b6b; font-size:.83rem; margin-top:.7rem; text-align:center; min-height:1.1rem; font-weight:600; }
   .login-brand{ text-align:center; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--glass-b); }
@@ -993,6 +1006,37 @@
   .lock-msg div{ display:flex; align-items:center; gap:.7rem; max-width:420px; padding:.8rem 1rem; border-radius:14px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-lg); font-size:.84rem; line-height:1.45; color:var(--fg); }
   .lock-msg i{ width:36px; height:36px; border-radius:11px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--grad); color:#fff; }
   .lock-msg small{ display:block; color:var(--fg2); font-size:.76rem; }
+  /* ── Configuração: abas + painéis recolhíveis ── */
+  .cfg-abas{ display:flex; gap:.4rem; margin:-.2rem 0 1.1rem; padding:.3rem; border-radius:14px; background:var(--surface); border:1px solid var(--border); overflow-x:auto; scrollbar-width:none; }
+  .cfg-abas::-webkit-scrollbar{ display:none; }
+  .cfg-aba{ flex:1 0 auto; display:flex; align-items:center; justify-content:center; gap:.45rem; padding:.6rem .95rem; border:none; border-radius:10px; background:transparent; color:var(--fg2); font-family:var(--font); font-size:.84rem; font-weight:700; cursor:pointer; white-space:nowrap; transition:background .2s,color .2s; }
+  .cfg-aba:hover{ color:var(--fg); }
+  .cfg-aba.ativa{ background:var(--grad); color:#fff; box-shadow:0 3px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .cfg-aba-n{ font-size:.68rem; font-weight:800; padding:.05rem .42rem; border-radius:99px; background:rgba(127,127,127,.18); }
+  .cfg-aba.ativa .cfg-aba-n{ background:rgba(255,255,255,.25); }
+  .cfg-acc.cfg-fora{ display:none !important; }
+  .cfg-acc{ padding:0 !important; margin-bottom:.75rem !important; overflow:hidden; animation:none !important; }
+  .cfg-acc-head{ display:flex; align-items:center; gap:.7rem; padding:.95rem 1.15rem; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .cfg-acc-head:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; border-radius:var(--radius); }
+  .cfg-acc-head h2{ flex:1; min-width:0; margin:0; font-size:.95rem; font-weight:700; color:var(--fg); display:flex; align-items:center; gap:.55rem; }
+  .cfg-acc-head h2 i{ width:30px; height:30px; flex-shrink:0; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:.85rem; background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
+  .cfg-chip{ flex-shrink:0; display:inline-flex; align-items:center; gap:.35rem; max-width:46%; padding:.22rem .6rem; border-radius:99px; font-size:.7rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:rgba(127,127,127,.14); color:var(--fg2); }
+  .cfg-chip::before{ content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex-shrink:0; }
+  .cfg-chip.ok{ background:rgba(34,170,90,.14); color:#1f9d55; }
+  .cfg-chip.pend{ background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
+  .cfg-chip.bloq{ background:rgba(127,127,127,.14); color:var(--fg2); }
+  .cfg-seta{ flex-shrink:0; color:var(--fg2); font-size:.8rem; transition:transform .25s; }
+  .cfg-acc.aberto .cfg-seta{ transform:rotate(180deg); }
+  .cfg-acc-corpo{ display:none; padding:.2rem 1.4rem 1.4rem; border-top:1px solid var(--border); }
+  .cfg-acc.aberto .cfg-acc-corpo{ display:block; animation:fadeUp .25s ease; }
+  .cfg-acc-corpo > .card-header:empty{ display:none; }
+  .cfg-acc-corpo > .sp-card-header, .cfg-acc-corpo > .yt-card-header, .cfg-acc-corpo > .wa-card-header{ border-bottom:none; margin-bottom:.4rem; padding-bottom:0; justify-content:flex-end; }
+  .cfg-acc-corpo > .yt-card-header:empty, .cfg-acc-corpo > .wa-card-header:empty{ display:none; }
+  .cfg-acc-corpo > :first-child{ margin-top:.9rem; }
+  .cfg-acc.bloqueado > .cfg-acc-head{ opacity:1; filter:none; pointer-events:auto; }
+  .cfg-acc.bloqueado:not(.aberto) > .lock-msg{ display:none; }
+  .cfg-acc.bloqueado.aberto > .lock-msg{ top:60px; }
+  @media (max-width:560px){ .cfg-aba{ flex:1 1 0; padding:.55rem .35rem; font-size:.78rem; } .cfg-aba i, .cfg-aba-n{ display:none; } .cfg-chip{ max-width:40%; } .cfg-acc-corpo{ padding:.2rem 1rem 1.1rem; } }
   body.sem-separador .mt-row{ display:none !important; }
   .link-row-icon.mt{ background:rgba(139,92,246,.12); color:#8b5cf6; border:1.5px solid rgba(139,92,246,.3); }
   .btn-buscar.mtb{ background:rgba(139,92,246,.1); color:#8b5cf6; border-color:rgba(139,92,246,.3); }
@@ -1287,6 +1331,7 @@
         <label class="eq-perm"><input type="checkbox" value="musicas" checked> <i class="fa-solid fa-list-ul"></i> Músicas &amp; Avisos</label>
         <label class="eq-perm"><input type="checkbox" value="escalas"> <i class="fa-solid fa-users"></i> Escalas</label>
         <label class="eq-perm"><input type="checkbox" value="multitrack"> <i class="fa-solid fa-sliders"></i> Multitrack</label>
+        <label class="eq-perm"><input type="checkbox" value="mesa"> <i class="fa-solid fa-headphones"></i> Mesa de som</label>
       </div>
       <button class="btn-add" onclick="eqAdicionar()"><i class="fa-solid fa-user-plus"></i> Adicionar à equipe</button>
     </div>
@@ -1363,31 +1408,36 @@
     <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span>Fica salvo só neste navegador, por segurança. <span id="cifraProxyMsg" style="color:var(--accent);font-weight:700;"></span></span></p>
   </div>
 
-  <!-- App Meu Retorno (controle de retorno na mesa) -->
+  <!-- Retorno (mesa de som): o que cada músico pode mexer no app Meu Retorno -->
   <div class="wa-card" id="retornoCfgCard">
-    <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> App Meu Retorno (mesa de som)</h2></div>
-    <p class="wa-desc">No app Meu Retorno cada músico controla o próprio retorno (fone ou monitor) na mesa Soundcraft Ui24R pelo celular. Para configurar um celular, o técnico precisa do <b>código do ministério</b> e do <b>PIN</b> que você cria aqui.</p>
-    <div class="url-box" style="margin-top:.6rem;">
-      <span style="font-size:.78rem;color:var(--fg2);white-space:nowrap;">Código do ministério:</span>
-      <input type="text" id="rtCodigo" readonly style="flex:1;background:transparent;border:none;color:var(--fg);outline:none;font-family:var(--font);font-size:.82rem;min-width:0;font-weight:700;">
-      <button class="btn-copy" onclick="rtCopiarCodigo(this)"><i class="fa-solid fa-copy"></i> Copiar</button>
-    </div>
-    <div class="bn-grid" style="margin-top:.8rem;">
-      <div class="bn-campo">
-        <label for="rtPin">Novo PIN do técnico (4 a 12 números)</label>
-        <input type="password" id="rtPin" class="bn-input" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="ex.: 482915">
+    <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> Retorno (mesa de som)</h2></div>
+    <p class="wa-desc">Cada músico controla o próprio retorno (fone ou monitor) na mesa Soundcraft Ui24R pelo app <b>Meu Retorno</b>, entrando com o <b>e-mail dele</b>. Aqui você escolhe qual retorno (AUX) e quais canais cada um pode mexer.</p>
+    <p class="wa-contatos-hint" id="rmCanaisStatus"><i class="fa-solid fa-circle-info"></i> <span>Carregando…</span></p>
+    <div class="rm-form">
+      <input type="text" id="rmNome" placeholder="Nome do músico (ex.: João – bateria)" autocomplete="off">
+      <input type="email" id="rmEmail" placeholder="E-mail do músico" autocomplete="off">
+      <label class="rm-l">Retorno (AUX) que ele controla
+        <select id="rmAux"></select>
+      </label>
+      <label class="eq-perm rm-master"><input type="checkbox" id="rmMaster" checked> Pode mexer no volume geral do retorno</label>
+      <div class="rm-canais-tit"><span>Canais que ele pode mexer</span><span><button type="button" class="rm-mini" onclick="rmMarcar(true)">Todos</button><button type="button" class="rm-mini" onclick="rmMarcar(false)">Nenhum</button></span></div>
+      <div class="rm-canais" id="rmCanais"></div>
+      <div class="eq-acoes">
+        <button class="btn-add" id="rmSalvar" onclick="rmSalvar()"><i class="fa-solid fa-floppy-disk"></i> Salvar músico</button>
+        <button id="rmLimpar" onclick="rmLimpar()">Limpar</button>
       </div>
-      <div class="bn-campo">
-        <label for="rtPin2">Repita o PIN</label>
-        <input type="password" id="rtPin2" class="bn-input" inputmode="numeric" maxlength="12" autocomplete="new-password">
-      </div>
     </div>
-    <div class="bn-acoes">
-      <button class="btn-add" id="rtSalvar" onclick="rtSalvarPin()"><i class="fa-solid fa-key"></i> Salvar PIN</button>
-      <span class="bn-msg" id="rtMsg"></span>
-    </div>
-    <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span id="rtStatus">Nenhum PIN criado ainda.</span></p>
-    <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span>O PIN não fica salvo em texto: guardamos só um resumo criptográfico dele. Ao trocar o PIN, os celulares passam a pedir o novo assim que tiverem internet. Prefira 6 números ou mais.</span></p>
+    <p class="eq-msg" id="rmMsg"></p>
+    <div class="eq-lista" id="rmLista"></div>
+    <details class="cfg-det" style="margin-top:.8rem;">
+      <summary>Como funciona o app Meu Retorno</summary>
+      <ul class="rm-ajuda">
+        <li><b>Técnico:</b> peça ao líder a área <b>Mesa de som</b> (Configuração → Equipe com acesso). No app, entre com o seu e-mail, conecte na mesa e toque em <b>⚙️ Técnico → Enviar canais e retornos</b>. Assim os nomes reais dos canais aparecem aqui.</li>
+        <li><b>Músico:</b> instala o app pelo botão <b>Meu Retorno</b> do portal dos membros, toca em <b>Primeiro acesso</b>, cria a senha com o e-mail cadastrado aqui e confirma pelo link que chega no e-mail.</li>
+        <li>Na primeira vez o app precisa de internet. Depois funciona só com o Wi-Fi da mesa e pega as mudanças feitas aqui quando tiver internet de novo.</li>
+        <li>O app só deixa mexer no retorno e nos canais liberados. Mas quem tiver a senha do Wi-Fi da mesa consegue abrir o painel da própria Ui24R: guarde essa senha com o técnico.</li>
+      </ul>
+    </details>
   </div>
 
   <div class="wa-card" id="contatosCard">
@@ -1820,7 +1870,7 @@ function entrarComoEquipe(user, recusar){
           if(!u.ativo) return recusar('Acesso bloqueado. Fale com o líder do ministério.');
           if(Date.now()>u.expiracao) return recusar('O plano deste ministério venceu. Fale com o líder.');
           permissoes=a.permissoes||{};
-          if(!permissoes.musicas && !permissoes.escalas && !permissoes.multitrack) return recusar('O líder ainda não liberou nenhuma área para você.');
+          if(!permissoes.musicas && !permissoes.escalas && !permissoes.multitrack && !permissoes.mesa) return recusar('O líder ainda não liberou nenhuma área para você.');
           _recemCriado=false; if(modoPrimeiro) alternarPrimeiroAcesso();
           resetBtnEntrar();
           abrirGerenciador(doc.id, Object.assign({}, u, {liderNome:a.nome||email, liderEmail:email}));
@@ -1832,14 +1882,16 @@ function entrarComoEquipe(user, recusar){
 
 /* Mostra só o que a pessoa da equipe pode usar. As regras do Firestore também bloqueiam o resto. */
 function aplicarPermissoes(){
-  var lider=!permissoes, mus=pode('musicas'), esc=pode('escalas'), mt=pode('multitrack');
+  var lider=!permissoes, mus=pode('musicas'), esc=pode('escalas'), mt=pode('multitrack'), mesaP=pode('mesa');
   function vis(sel, ok){ document.querySelectorAll(sel).forEach(function(el){ el.classList.toggle('perm-oculto', !ok); }); }
   vis('[data-secao="musicas"]', mus||esc);
   vis('[data-secao="escalas"]', esc);
-  vis('[data-secao="config"]', lider||mt);
-  ['equipeCard','bannerCfgCard','cifraCfgCard','spotifyCard','youtubeCard','retornoCfgCard'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('perm-oculto', !lider); });
+  vis('[data-secao="config"]', lider||mt||mesaP);
+  ['equipeCard','bannerCfgCard','cifraCfgCard','spotifyCard','youtubeCard'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('perm-oculto', !lider); });
   var mc=document.getElementById('multitrackCard'); if(mc && !lider) mc.classList.toggle('perm-oculto', !mt);
   var cc=document.getElementById('contatosCard'); if(cc) cc.classList.toggle('perm-oculto', !esc);
+  var rc=document.getElementById('retornoCfgCard'); if(rc) rc.classList.toggle('perm-oculto', !mesaP);
+  if(mesaP) rmCarregar();
   vis('#btnSalvar, #btnSalvarSide', mus||esc);
   /* quem só cuida da escala vê o repertório e os avisos, mas não edita */
   var rep=document.getElementById('cardRepertorio'); if(rep) rep.classList.toggle('perm-leitura', !mus);
@@ -1854,13 +1906,14 @@ function aplicarPermissoes(){
   });
   var hero=document.querySelector('.hero-card button'); if(hero) hero.classList.toggle('perm-oculto', !(mus||esc));
   if(lider) eqCarregar();
+  if(typeof cfgAtualizar==='function'){ cfgAtualizar(); if(_cfgAba) cfgMostrarAba(_cfgAba); }
   /* se a seção atual ficou escondida, volta para o início */
   var atual=document.querySelector('.secao.ativa');
-  if(atual && !lider){ var id=atual.id.replace('secao-',''); if((id==='musicas'&&!(mus||esc))||(id==='escalas'&&!esc)||(id==='config'&&!mt)) trocarSecao('inicio'); }
+  if(atual && !lider){ var id=atual.id.replace('secao-',''); if((id==='musicas'&&!(mus||esc))||(id==='escalas'&&!esc)||(id==='config'&&!(mt||mesaP))) trocarSecao('inicio'); }
 }
 
 /* ── Equipe com acesso (líder) ── */
-var NOMES_PERM={musicas:'Músicas & Avisos', escalas:'Escalas', multitrack:'Multitrack'};
+var NOMES_PERM={musicas:'Músicas & Avisos', escalas:'Escalas', multitrack:'Multitrack', mesa:'Mesa de som'};
 var _eqLista=[];
 function eqMsg(t, tipo){ var m=document.getElementById('eqMsg'); if(!m) return; m.className='eq-msg '+(tipo||''); m.textContent=t||''; }
 function eqEsc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -1888,7 +1941,7 @@ function eqAdicionar(){
   if(!nome||!email){ eqMsg('Preencha o nome e o e-mail.','erro'); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ eqMsg('E-mail inválido.','erro'); return; }
   if(auth.currentUser && (auth.currentUser.email||'').toLowerCase()===email){ eqMsg('Esse é o seu e-mail: você já tem acesso a tudo.','erro'); return; }
-  if(!pm.musicas&&!pm.escalas&&!pm.multitrack){ eqMsg('Marque pelo menos uma área.','erro'); return; }
+  if(!pm.musicas&&!pm.escalas&&!pm.multitrack&&!pm.mesa){ eqMsg('Marque pelo menos uma área.','erro'); return; }
   eqMsg('Salvando...');
   var lote=db.batch();
   lote.set(refAcessos(ministerioId).doc(email), {nome:nome, email:email, permissoes:pm, atualizadoEm:Date.now()});
@@ -1953,7 +2006,7 @@ function abrirGerenciador(id,u){
 }
 
 function logout(){
-  localStorage.removeItem(CHAVE_LOGIN); ministerioId=null; permissoes=null; _eqLista=[];
+  localStorage.removeItem(CHAVE_LOGIN); ministerioId=null; permissoes=null; _eqLista=[]; _rmLista=[]; _rmCanais=null;
   document.querySelectorAll('.perm-oculto,.perm-leitura').forEach(function(el){ el.classList.remove('perm-oculto','perm-leitura'); });
   if(auth.currentUser) auth.signOut();
   document.getElementById('gerenciador').classList.add('oculto');
@@ -3403,6 +3456,7 @@ function trocarSecao(secao){
   /* scroll ao topo ao trocar */
   var content = document.querySelector('.app-content');
   if(content) window.scrollTo({top:0, behavior:'smooth'});
+  if(secao==='config' && typeof cfgAtualizar==='function') cfgAtualizar();
 }
 
 /* ── Init ── */
@@ -3792,6 +3846,103 @@ var NOMES_RECURSO={separador:'Multitrack (Separador)',playlistYt:'Lista YouTube'
 var recursosMin={};
 function recursosDe(u){ var r=(u&&u.recursos)?u.recursos:RECURSOS_LEGADO; return {separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp}; }
 function temRecurso(k){ return !!recursosMin[k]; }
+/* ── Configuração em abas + painéis recolhíveis ── */
+var CFG_ABAS=[
+  {id:'geral', nome:'Geral', ico:'fa-sliders', cards:['bannerCfgCard','cifraCfgCard']},
+  {id:'equipe', nome:'Equipe', ico:'fa-users', cards:['equipeCard','contatosCard']},
+  {id:'integ', nome:'Integrações', ico:'fa-plug', cards:['multitrackCard','retornoCfgCard']},
+  {id:'play', nome:'Playlists', ico:'fa-list', cards:['spotifyCard','youtubeCard']}
+];
+var _cfgAba=null, _cfgMontado=false;
+function montarAbasConfig(){
+  if(_cfgMontado) return; var sec=document.getElementById('secao-config'); if(!sec) return;
+  _cfgMontado=true;
+  var tit=sec.querySelector('.secao-titulo');
+  var bar=document.createElement('div'); bar.className='cfg-abas'; bar.id='cfgAbas'; bar.setAttribute('role','tablist');
+  CFG_ABAS.forEach(function(a){
+    var b=document.createElement('button'); b.type='button'; b.className='cfg-aba'; b.setAttribute('data-aba',a.id); b.setAttribute('role','tab');
+    b.innerHTML='<i class="fa-solid '+a.ico+'"></i> '+a.nome+' <span class="cfg-aba-n"></span>';
+    b.onclick=function(){ cfgMostrarAba(a.id); };
+    bar.appendChild(b);
+    a.cards.forEach(function(id){
+      var card=document.getElementById(id); if(!card) return;
+      card.classList.add('cfg-acc'); card.setAttribute('data-aba',a.id);
+      var head=card.querySelector(':scope > .card-header, :scope > .wa-card-header, :scope > .sp-card-header, :scope > .yt-card-header');
+      var h2=head?head.querySelector('h2'):null;
+      var corpo=document.createElement('div'); corpo.className='cfg-acc-corpo';
+      while(card.firstChild) corpo.appendChild(card.firstChild);
+      var nh=document.createElement('div'); nh.className='cfg-acc-head'; nh.tabIndex=0; nh.setAttribute('role','button');
+      if(h2) nh.appendChild(h2);
+      var chip=document.createElement('span'); chip.className='cfg-chip'; nh.appendChild(chip);
+      var seta=document.createElement('i'); seta.className='fa-solid fa-chevron-down cfg-seta'; nh.appendChild(seta);
+      nh.onclick=function(){ cfgAlternar(card); };
+      nh.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cfgAlternar(card); } };
+      if(head && !head.querySelector('*')) head.remove();
+      card.appendChild(nh); card.appendChild(corpo);
+      /* a mensagem de "fora do plano" fica por cima do card */
+      var lk=corpo.querySelector(':scope > .lock-msg'); if(lk) card.appendChild(lk);
+    });
+  });
+  tit.parentNode.insertBefore(bar, tit.nextSibling);
+  var salva=null; try{ salva=localStorage.getItem('mlCfgAba'); }catch(e){}
+  cfgAtualizar(); cfgMostrarAba(salva||'geral');
+  setInterval(function(){ if(sec.classList.contains('ativa')) cfgAtualizar(); }, 1500);
+}
+function cfgAlternar(card){
+  var abrir=!card.classList.contains('aberto');
+  document.querySelectorAll('#secao-config .cfg-acc.aberto').forEach(function(c){ c.classList.remove('aberto'); c.querySelector('.cfg-acc-head').setAttribute('aria-expanded','false'); });
+  card.classList.toggle('aberto', abrir);
+  card.querySelector('.cfg-acc-head').setAttribute('aria-expanded', abrir?'true':'false');
+  if(abrir) setTimeout(function(){ var r=card.getBoundingClientRect(); if(r.top<70||r.top>window.innerHeight*.6) window.scrollTo({top:window.scrollY+r.top-80, behavior:'smooth'}); }, 30);
+}
+function cfgAbasVisiveis(){
+  return CFG_ABAS.filter(function(a){ return a.cards.some(function(id){ var c=document.getElementById(id); return c && !c.classList.contains('perm-oculto'); }); });
+}
+function cfgMostrarAba(id){
+  var vis=cfgAbasVisiveis(); if(!vis.length) return;
+  if(!vis.some(function(a){ return a.id===id; })) id=vis[0].id;
+  _cfgAba=id; try{ localStorage.setItem('mlCfgAba', id); }catch(e){}
+  document.querySelectorAll('#cfgAbas .cfg-aba').forEach(function(b){ var on=b.getAttribute('data-aba')===id; b.classList.toggle('ativa',on); b.setAttribute('aria-selected',on?'true':'false'); });
+  CFG_ABAS.forEach(function(a){ a.cards.forEach(function(cid){ var c=document.getElementById(cid); if(c){ c.classList.toggle('cfg-fora', a.id!==id); if(a.id!==id) c.classList.remove('aberto'); } }); });
+  /* aba com um só item: já abre */
+  var cards=CFG_ABAS.filter(function(a){return a.id===id;})[0].cards.map(function(x){return document.getElementById(x);}).filter(function(c){ return c && !c.classList.contains('perm-oculto'); });
+  if(cards.length===1 && !cards[0].classList.contains('aberto')) cfgAlternar(cards[0]);
+}
+function cfgStatus(id, card){
+  if(card.classList.contains('bloqueado')) return ['Fora do plano','bloq'];
+  function txt(eid){ var e=document.getElementById(eid); return e?e.textContent.trim():''; }
+  switch(id){
+    case 'bannerCfgCard': return (bannerCfg&&(bannerCfg.img||bannerCfg.titulo||bannerCfg.msg)) ? ['Personalizado','ok'] : ['Padrão',''];
+    case 'cifraCfgCard': return proxyCifra() ? ['Conectado','ok'] : ['Não configurado','pend'];
+    case 'equipeCard': var n=(_eqLista||[]).length; return n ? [n+(n>1?' pessoas':' pessoa'),'ok'] : ['Só você',''];
+    case 'contatosCard': var c=coletarContatos().length; return c ? [c+(c>1?' contatos':' contato'),'ok'] : ['Nenhum contato','pend'];
+    case 'multitrackCard': return mtEhDrive(mtCfg) ? ['Drive conectado','ok'] : ['Drive não conectado','pend'];
+    case 'retornoCfgCard': var m=(window._rmLista||[]).length; return m ? [m+(m>1?' músicos':' músico'),'ok'] : ['Nenhum músico','pend'];
+    case 'spotifyCard': var sc=document.getElementById('spStatusChip'); return [txt('spStatusTxt')||'Não configurado', sc&&/conectado|pronto|ok/.test(sc.className)&&!/nao-config|aguardando/.test(sc.className)?'ok':'pend'];
+    case 'youtubeCard': var yc=document.getElementById('ytStatusChip'); return [txt('ytStatusTxt')||'Não conectado', yc&&!/aguardando|nao-config|erro/.test(yc.className)?'ok':'pend'];
+  }
+  return ['',''];
+}
+function cfgAtualizar(){
+  if(!_cfgMontado) return;
+  CFG_ABAS.forEach(function(a){
+    var vis=0;
+    a.cards.forEach(function(id){
+      var card=document.getElementById(id); if(!card) return;
+      if(!card.classList.contains('perm-oculto')) vis++;
+      var chip=card.querySelector('.cfg-chip'); if(!chip) return;
+      var st; try{ st=cfgStatus(id,card); }catch(e){ st=['','']; }
+      chip.textContent=st[0]; chip.className='cfg-chip '+st[1]; chip.style.display=st[0]?'':'none';
+    });
+    var b=document.querySelector('#cfgAbas .cfg-aba[data-aba="'+a.id+'"]');
+    if(b){ b.style.display=vis?'':'none'; b.querySelector('.cfg-aba-n').textContent=vis; }
+  });
+  var bar=document.getElementById('cfgAbas'), nv=cfgAbasVisiveis();
+  if(bar) bar.style.display=nv.length>1?'':'none';
+  if(_cfgAba && !nv.some(function(a){return a.id===_cfgAba;})) cfgMostrarAba(_cfgAba);
+}
+document.addEventListener('DOMContentLoaded', montarAbasConfig);
+
 function aplicarRecursos(){
   document.body.classList.toggle('sem-separador',!temRecurso('separador'));
   document.querySelectorAll('[data-recurso]').forEach(function(card){
@@ -4011,55 +4162,106 @@ function sugerirPastaMt(btn){
   if(achou){ inp.value=achou; inp.style.borderColor='#8b5cf6'; setTimeout(function(){inp.style.borderColor='';},1200); }
   else { inp.focus(); alert('Não achei uma pasta com o nome "'+cont.querySelector('.nomeMusica').value+'". Escolha na lista.'); }
 }
-/* ══ APP MEU RETORNO: PIN do técnico ══
-   Guarda em ministerios/{id}.retorno só o resumo SHA-256 do PIN.
-   A receita do resumo precisa ser igual à do app (app-android/www/ministerio.js). */
-var rtCfg=null;
-function rtHash(id,pin){
-  var dados=new TextEncoder().encode('umsocorpo-retorno:'+id+':'+pin);
-  return crypto.subtle.digest('SHA-256',dados).then(function(buf){
-    return Array.prototype.map.call(new Uint8Array(buf),function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+/* ══ RETORNO (mesa de som): músicos do app Meu Retorno ══
+   ministerios/{id}/retorno/canais          → nomes dos canais/AUX enviados pelo app do técnico
+   ministerios/{id}/retorno_musicos/{email} → { nome, email, aux, canais:["i.1",...], master }
+   retorno_convites/{email}                 → { ministerioId } (o app descobre o ministério pelo e-mail)
+   ministerios/{id}.retorno.ativo           → mostra o botão "Meu Retorno" no portal dos membros */
+var APP_RETORNO_APK='https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/latest/download/meu-retorno.apk';
+var _rmCanais=null, _rmLista=[], _rmEditando=null;
+function rmRefCanais(){ return col.doc(ministerioId).collection('retorno').doc('canais'); }
+function rmRefMusicos(){ return col.doc(ministerioId).collection('retorno_musicos'); }
+function rmMsg(t,tipo){ var m=document.getElementById('rmMsg'); if(m){ m.className='eq-msg '+(tipo||''); m.textContent=t||''; } }
+function rmAuxesPadrao(){ var l=[]; for(var a=1;a<=10;a++) l.push({n:a,nome:'AUX '+a,par:0}); return l; }
+function rmCanaisPadrao(){ var l=[]; for(var c=1;c<=24;c++) l.push({id:'i.'+c,nome:'CH '+c}); l.push({id:'l.1',nome:'LINE 1'},{id:'p.1',nome:'PLAYER 1'}); return l; }
+function rmAuxes(){ return (_rmCanais&&_rmCanais.auxes&&_rmCanais.auxes.length)?_rmCanais.auxes:rmAuxesPadrao(); }
+function rmListaCanais(){ return (_rmCanais&&_rmCanais.canais&&_rmCanais.canais.length)?_rmCanais.canais:rmCanaisPadrao(); }
+function rmNomeAux(n){ var a=rmAuxes().filter(function(x){ return Number(x.n)===Number(n); })[0]; return a?('AUX '+a.n+(a.par?'+'+a.par:'')+(a.nome&&a.nome!=='AUX '+a.n?' — '+a.nome:'')):('AUX '+n); }
+function rmNomeCanal(id){ var c=rmListaCanais().filter(function(x){ return x.id===id; })[0]; return c?c.nome:id; }
+
+function rmCarregar(){
+  if(!ministerioId) return;
+  Promise.all([
+    rmRefCanais().get().then(function(d){ return d.exists?d.data():null; }).catch(function(){ return null; }),
+    rmRefMusicos().get().then(function(q){ var l=[]; q.forEach(function(d){ l.push(Object.assign({email:d.id}, d.data())); }); return l; })
+  ]).then(function(r){
+    _rmCanais=r[0]; _rmLista=r[1].sort(function(a,b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email),'pt-BR'); });
+    var st=document.querySelector('#rmCanaisStatus span');
+    if(st) st.innerHTML=_rmCanais
+      ? 'Canais da mesa '+eqEsc(String(_rmCanais.modelo||'').toUpperCase())+' enviados em '+new Date(_rmCanais.em).toLocaleDateString('pt-BR')+'. Se renomear canais na mesa, envie de novo pelo app (⚙️ Técnico).'
+      : 'Os nomes dos canais ainda não foram enviados pela mesa: por enquanto aparecem CH 1 a CH 24. No app, o técnico toca em <b>⚙️ Técnico → Enviar canais e retornos</b>.';
+    rmMontarForm(); rmRender();
+  }).catch(function(err){ rmMsg('Não consegui carregar: '+(err.code==='permission-denied'?'publique as novas regras do Firestore.':err.message),'erro'); });
+}
+function rmMontarForm(sel){
+  var marc={}; ((sel&&sel.canais)||[]).forEach(function(c){ marc[c]=1; });
+  var auxSel=document.getElementById('rmAux');
+  auxSel.innerHTML=rmAuxes().map(function(a){ return '<option value="'+a.n+'">'+eqEsc(rmNomeAux(a.n))+'</option>'; }).join('');
+  if(sel&&sel.aux) auxSel.value=sel.aux;
+  document.getElementById('rmCanais').innerHTML=rmListaCanais().map(function(c){
+    return '<label class="eq-perm"><input type="checkbox" value="'+eqEsc(c.id)+'" '+(marc[c.id]?'checked':'')+'> '+eqEsc(c.nome)+'</label>';
+  }).join('');
+}
+function rmMarcar(v){ document.querySelectorAll('#rmCanais input').forEach(function(i){ i.checked=v; }); }
+function rmLimpar(){
+  _rmEditando=null; document.getElementById('rmNome').value=''; var e=document.getElementById('rmEmail'); e.value=''; e.disabled=false;
+  document.getElementById('rmMaster').checked=true; rmMontarForm(); document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar músico'; rmMsg('');
+}
+function rmRender(){
+  var box=document.getElementById('rmLista'); if(!box) return;
+  if(!_rmLista.length){ box.innerHTML='<div class="eq-vazio">Nenhum músico cadastrado no retorno ainda.</div>'; return; }
+  box.innerHTML=_rmLista.map(function(m,i){
+    var canais=(m.canais||[]).map(rmNomeCanal);
+    return '<div class="eq-item"><div class="eq-topo"><div class="av"><i class="fa-solid fa-headphones"></i></div><div class="nm"><b>'+eqEsc(m.nome||'(sem nome)')+'</b><small>'+eqEsc(m.email)+'</small></div></div>'+
+      '<div class="rm-resumo"><b>'+eqEsc(m.aux?rmNomeAux(m.aux):'sem AUX')+'</b> · '+(canais.length?eqEsc(canais.join(', ')):'nenhum canal')+(m.master===false?' · sem volume geral':'')+'</div>'+
+      '<div class="eq-acoes"><button onclick="rmEditar('+i+')"><i class="fa-solid fa-pen"></i> Editar</button><button onclick="rmConvite('+i+')"><i class="fa-brands fa-whatsapp"></i> Enviar convite</button><button onclick="rmConvite('+i+',true)"><i class="fa-solid fa-copy"></i> Copiar convite</button><button class="rem" onclick="rmRemover('+i+')"><i class="fa-solid fa-user-minus"></i> Remover</button></div></div>';
+  }).join('');
+}
+function rmEditar(i){
+  var m=_rmLista[i]; if(!m) return; _rmEditando=m.email;
+  document.getElementById('rmNome').value=m.nome||''; var e=document.getElementById('rmEmail'); e.value=m.email; e.disabled=true;
+  document.getElementById('rmMaster').checked=m.master!==false; rmMontarForm(m);
+  document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar alterações';
+  rmMsg('Editando '+(m.nome||m.email)+'. Mude o que precisar e salve.');
+  document.getElementById('retornoCfgCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function rmSalvar(){
+  var nome=document.getElementById('rmNome').value.trim(), email=document.getElementById('rmEmail').value.trim().toLowerCase();
+  var aux=Number(document.getElementById('rmAux').value)||null, master=document.getElementById('rmMaster').checked;
+  var canais=[].map.call(document.querySelectorAll('#rmCanais input:checked'),function(i){ return i.value; });
+  if(!nome||!email){ rmMsg('Preencha o nome e o e-mail do músico.','erro'); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ rmMsg('E-mail inválido.','erro'); return; }
+  if(!aux){ rmMsg('Escolha o retorno (AUX) dele.','erro'); return; }
+  if(!canais.length && !confirm('Nenhum canal marcado: ele só vai ver o volume geral. Salvar assim mesmo?')) return;
+  rmMsg('Salvando...');
+  var lote=db.batch();
+  lote.set(rmRefMusicos().doc(email), {nome:nome, email:email, aux:aux, canais:canais, master:master, atualizadoEm:Date.now()});
+  lote.set(db.collection('retorno_convites').doc(email), {ministerioId:ministerioId, nome:nome});
+  lote.commit().then(function(){
+    col.doc(ministerioId).update({'retorno.ativo':true, 'retorno.em':Date.now()}).catch(function(){});
+    var novo=!_rmEditando; rmLimpar();
+    rmMsg(nome+(novo?' foi cadastrado(a). Agora envie o convite.':' foi atualizado(a). O app pega a mudança quando tiver internet.'),'ok');
+    rmCarregar();
+  }).catch(function(err){
+    rmMsg(err.code==='permission-denied'?'Não foi possível salvar: este e-mail já está no retorno de outro ministério (ou as novas regras do Firestore ainda não foram publicadas).':'Erro: '+err.message,'erro');
   });
 }
-function rtPreencher(){
-  var c=document.getElementById('rtCodigo'); if(c) c.value=ministerioId||'';
-  var s=document.getElementById('rtStatus'); if(!s) return;
-  s.textContent=(rtCfg&&rtCfg.pinHash)
-    ? 'PIN criado'+(rtCfg.em?' em '+new Date(rtCfg.em).toLocaleDateString('pt-BR'):'')+'. Para trocar, digite um novo PIN acima.'
-    : 'Nenhum PIN criado ainda. Sem PIN, o app Meu Retorno não pode ser configurado.';
+function rmRemover(i){
+  var m=_rmLista[i]; if(!m) return;
+  if(!confirm('Tirar '+(m.nome||m.email)+' do retorno? O app dele para de funcionar.')) return;
+  var lote=db.batch(); lote.delete(rmRefMusicos().doc(m.email)); lote.delete(db.collection('retorno_convites').doc(m.email));
+  lote.commit().then(function(){ rmMsg((m.nome||m.email)+' saiu do retorno.','ok'); rmCarregar(); }).catch(function(err){ rmMsg('Erro: '+err.message,'erro'); });
 }
-function rtMsg(t,erro){ var m=document.getElementById('rtMsg'); if(!m) return; m.textContent=t; m.style.color=erro?'#ef4444':'var(--accent)'; }
-function rtCopiarCodigo(btn){
-  var v=ministerioId||''; if(!v) return;
-  function ok(){ var t=btn.innerHTML; btn.innerHTML='<i class="fa-solid fa-check"></i> Copiado'; setTimeout(function(){ btn.innerHTML=t; },1600); }
-  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok).catch(function(){ prompt('Copie o código:',v); });
-  else prompt('Copie o código:',v);
+function rmConvite(i, copiar){
+  var m=_rmLista[i]; if(!m) return;
+  var t='Olá, '+(m.nome||'')+'! Agora você controla o seu retorno pelo celular, no app Meu Retorno ('+rmNomeAux(m.aux)+').\n\n'+
+        '1) Baixe e instale o app (Android): '+APP_RETORNO_APK+'\n   (ou pelo botão "Meu Retorno" no portal dos membros)\n'+
+        '2) Abra o app e toque em "Primeiro acesso: criar senha"\n3) Use este e-mail: '+m.email+'\n'+
+        '4) Confirme pelo link que vai chegar no e-mail e entre.\n5) No culto, conecte o celular no Wi-Fi da mesa e toque em "Procurar mesa na rede".\n\nNa primeira vez o app precisa de internet.';
+  if(copiar){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ rmMsg('Convite copiado.','ok'); }, function(){ prompt('Copie o convite:', t); }); }
+  else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
-function rtSalvarPin(){
-  if(!ministerioId){ rtMsg('Faça login novamente.',true); return; }
-  var p1=document.getElementById('rtPin').value.trim(), p2=document.getElementById('rtPin2').value.trim();
-  if(!/^\d{4,12}$/.test(p1)){ rtMsg('O PIN precisa ter de 4 a 12 números.',true); return; }
-  if(p1!==p2){ rtMsg('Os dois PINs não são iguais.',true); return; }
-  if(!(window.crypto&&crypto.subtle)){ rtMsg('Este navegador não consegue gerar o PIN. Use o Chrome atualizado.',true); return; }
-  var b=document.getElementById('rtSalvar'); b.disabled=true; rtMsg('Salvando…');
-  rtHash(ministerioId,p1).then(function(h){
-    var valor={pinHash:h, em:Date.now()};
-    return col.doc(ministerioId).update({retorno:valor}).then(function(){
-      rtCfg=valor; rtPreencher();
-      document.getElementById('rtPin').value=''; document.getElementById('rtPin2').value='';
-      rtMsg('PIN salvo! Passe o código e o PIN para o técnico.');
-    });
-  }).catch(function(e){ rtMsg('Erro ao salvar: '+(e&&e.message?e.message:e),true); })
-    .then(function(){ b.disabled=false; });
-}
-(function(){
-  var _ab=abrirGerenciador;
-  abrirGerenciador=function(id,u){
-    rtCfg=(u&&u.retorno)||null;
-    _ab.apply(this,arguments);
-    rtPreencher();
-  };
-})();
+
 
 </script>
 
