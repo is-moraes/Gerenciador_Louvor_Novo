@@ -61,7 +61,7 @@ class MesaUi {
           const d = this.diag || {};
           this.desconectar();
           let motivo;
-          if (d.abriu && d.msgs) motivo = 'a mesa respondeu, mas em formato diferente: "' + d.primeira + '"';
+          if (d.abriu && d.msgs) motivo = 'a mesa respondeu, mas sem os dados esperados. Recebido (' + d.msgs + '): ' + d.amostras.join(' | ');
           else if (d.abriu) motivo = 'a conexão abriu, mas a mesa não mandou dados (talvez limite de 10 aparelhos conectados)';
           else motivo = 'a mesa não respondeu — o celular não alcançou ' + this.endereco;
           reject(new Error(motivo));
@@ -72,23 +72,32 @@ class MesaUi {
 
   _abrir(aoReceberEstado, aoFalhar) {
     this._mudarStatus('conectando');
-    this.diag = { abriu: false, msgs: 0, primeira: '' };
+    this.diag = { abriu: false, msgs: 0, primeira: '', amostras: [] };
     let ws;
     try { ws = new WebSocket('ws://' + this.endereco); }
     catch (e) { if (aoFalhar) aoFalhar(new Error('endereço inválido ou bloqueado (' + e.message + ')')); return; }
     this.ws = ws;
+    ws.binaryType = 'arraybuffer';   // se a mesa mandar em binário, convertemos para texto
 
     ws.onopen = () => {
       this.diag.abriu = true;
       this._mudarStatus('conectado');
       // Mantém a conexão viva: a tela oficial manda ALIVE a cada 1 segundo.
+      this._enviarBruto('ALIVE');
       this.timerAlive = setInterval(() => this._enviarBruto('ALIVE'), 1000);
     };
 
     ws.onmessage = (evento) => {
-      const dados = String(evento.data);
+      let dados = evento.data;
+      if (typeof dados !== 'string') {
+        try { dados = new TextDecoder().decode(dados); } catch (e) { dados = '[binário]'; }
+      }
       this.diag.msgs++;
       if (!this.diag.primeira) this.diag.primeira = dados.slice(0, 40);
+      const amostra = dados.slice(0, 30);
+      if (this.diag.amostras.length < 4 && !this.diag.amostras.includes(amostra)) this.diag.amostras.push(amostra);
+      // Batimento do protocolo (socket.io antigo): responde igual, senão a mesa pode parar de mandar.
+      if (dados === '2::') { try { ws.send('2::'); } catch (e) {} return; }
       // Normalmente toda mensagem vem com "3:::" na frente; aceita sem também.
       const corpo = dados.startsWith('3:::') ? dados.slice(4) : dados;
       if (!corpo.includes('^')) return;   // batimentos ("2::", "1::") e afins
