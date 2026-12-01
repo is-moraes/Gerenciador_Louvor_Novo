@@ -51,7 +51,7 @@ jobs:
       - name: Copiar a pasta www para dentro do Android
         run: npx cap sync android
 
-      # Deixa o botão "Meu Retorno" do portal dos membros abrir o app (endereço meuretorno://)
+      # Deixa o botão "Meu Retorno" do portal abrir o app (meuretorno://) e libera a conexão sem criptografia com a mesa (ws://)
       - name: Permitir abrir o app pelo portal
         run: |
           node -e "
@@ -62,7 +62,12 @@ jobs:
             x=x.replace(/(<activity[\s\S]*?)(<\/activity>)/, (m,a,b)=>a+filtro+b);
             fs.writeFileSync(p,x);
           }
+          if(!x.includes('usesCleartextTraffic')){
+            x=x.replace('<application','<application android:usesCleartextTraffic=\"true\"');
+            fs.writeFileSync(p,x);
+          }
           console.log(x.includes('meuretorno')?'ok: meuretorno://':'FALHOU');
+          console.log(x.includes('usesCleartextTraffic')?'ok: conexao local (ws://) liberada':'FALHOU cleartext');
           "
 
       # Sempre a MESMA chave de assinatura, para cada APK novo instalar por cima do antigo
