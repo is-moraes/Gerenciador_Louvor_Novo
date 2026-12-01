@@ -29,10 +29,17 @@ function testarEndereco(ip, tempoMs = 1500) {
 
     const timer = setTimeout(() => terminar(ehMesa ? { ip, modelo } : null), tempoMs);
 
-    try { ws = new WebSocket('ws://' + ip); } catch (e) { return terminar(null); }
+    try { ws = new WebSocket('ws://' + ip); ws.binaryType = 'arraybuffer'; } catch (e) { return terminar(null); }
 
     ws.onmessage = (evento) => {
-      let dados = String(evento.data);
+      let dados = evento.data;
+      if (typeof dados !== 'string') { try { dados = new TextDecoder().decode(dados); } catch (e) { dados = ''; } }
+      if (dados === '2::') { try { ws.send('2::'); } catch (e) {} return; }
+      if (dados.startsWith('1::')) {   // saudação típica da Ui (protocolo socket.io antigo)
+        try { ws.send('3:::ALIVE'); } catch (e) {}
+        if (!ehMesa) { ehMesa = true; setTimeout(() => terminar({ ip, modelo }), 700); }
+        return;
+      }
       if (dados.startsWith('3:::')) dados = dados.slice(4);
       if (/(^|\n)(SETD|SETS)\^/.test(dados)) {
         const achouModelo = dados.match(/SETS\^model\^([a-z0-9]+)/i);
