@@ -1057,6 +1057,7 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
         <button class="q nav-cultos" onclick="irPara('cultos')"><span class="q-i"><i class="fa-regular fa-calendar"></i></span>Cultos</button>
         <button class="q" onclick="irPara('config')"><span class="q-i"><i class="fa-solid fa-gear"></i></span>Configurações</button>
         <button class="q" onclick="irPara('ajuda')"><span class="q-i"><i class="fa-solid fa-circle-question"></i></span>Ajuda</button>
+        <button class="q ret-link" style="display:none" onclick="abrirMeuRetorno()"><span class="q-i"><i class="fa-solid fa-headphones"></i></span>Meu Retorno</button>
       </div>
     </div>
   </section>
@@ -1092,6 +1093,7 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
     <div class="panel">
       <div class="sec-h"><h2><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent)"></i> Ferramentas</h2></div>
       <button class="opt-row" onclick="abrirMetronomo('Metrônomo livre',100)"><span class="o-i"><i class="fa-solid fa-drum"></i></span><span><b>Metrônomo livre</b><small>Abra o metrônomo com ajuste de BPM e tap tempo</small></span></button>
+      <button class="opt-row ret-link" style="display:none" onclick="abrirMeuRetorno()"><span class="o-i"><i class="fa-solid fa-headphones"></i></span><span><b>Meu Retorno (mesa de som)</b><small>Controle o seu fone/monitor pelo celular. Abre o app (Android) ou baixa na primeira vez</small></span></button>
       <button class="opt-row" onclick="tocarRepertorio()"><span class="o-i"><i class="fa-solid fa-play"></i></span><span><b>Tocar repertório completo</b><small>Reproduz os vídeos em sequência</small></span></button>
       <button class="opt-row" id="btnCopiarLink" onclick="copiarLinkAtual()"><span class="o-i"><i class="fa-solid fa-link"></i></span><span><b>Copiar link desta página</b><small>Compartilhe esta programação com a equipe</small></span></button>
     </div>
@@ -3035,6 +3037,17 @@ function setRecursos(d){
   if(JSON.stringify(cfg||null)!==JSON.stringify(_mtCfg||null)){ _mtFonte=null; _mtLista=null; }
   _mtCfg=cfg||null;
   var f=el('faqMt'); if(f) f.style.display=mtAtivo()?'':'none';
+  var ret=!!(d&&d.retorno&&d.retorno.ativo);
+  document.querySelectorAll('.ret-link').forEach(function(b){ b.style.display=ret?'':'none'; });
+}
+/* ══ APP MEU RETORNO (mesa de som) ══ abre o app; se não estiver instalado, baixa o APK */
+var APP_RETORNO_APK='https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/latest/download/meu-retorno.apk';
+function abrirMeuRetorno(){
+  if(/Android/i.test(navigator.userAgent)){
+    location.href='intent://abrir#Intent;scheme=meuretorno;package=br.app.umsocorpo.retorno;S.browser_fallback_url='+encodeURIComponent(APP_RETORNO_APK)+';end';
+    return;
+  }
+  if(confirm('O app Meu Retorno é para celulares Android. Quer baixar o instalador (APK) mesmo assim?')) window.open(APP_RETORNO_APK,'_blank');
 }
 function mtAtivo(){ return !!(_recursos.separador&&_mtCfg&&(_mtCfg.url||_mtCfg.pastaId)); }
 function mtNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
