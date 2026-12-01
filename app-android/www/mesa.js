@@ -41,9 +41,12 @@ class MesaUi {
       let resolvido = false;
       let timerSilencio = null;
 
+      let timerMaximo = null;
       const aoReceberEstado = () => {
         // A mesa manda o estado inicial em rajada. Quando ela "fica quieta"
         // por 400 ms, consideramos que o estado inicial terminou.
+        // (Garantia: no máximo 3 s depois do primeiro dado, segue em frente.)
+        if (!timerMaximo) timerMaximo = setTimeout(() => { if (!resolvido) { resolvido = true; resolve(); } }, 3000);
         clearTimeout(timerSilencio);
         timerSilencio = setTimeout(() => {
           if (!resolvido) { resolvido = true; resolve(); }
@@ -102,8 +105,10 @@ class MesaUi {
       const corpo = dados.startsWith('3:::') ? dados.slice(4) : dados;
       if (!corpo.includes('^')) return;   // batimentos ("2::", "1::") e afins
       // Às vezes várias mensagens chegam juntas, separadas por quebra de linha.
-      for (const linha of corpo.split('\n')) this._processarLinha(linha);
-      if (aoReceberEstado) aoReceberEstado();
+      let temEstado = false;
+      for (const linha of corpo.split('\n')) { if (this._processarLinha(linha)) temEstado = true; }
+      // Só conta como "estado" o que é SETD/SETS: medidores (VU/RTA) chegam sem parar.
+      if (temEstado && aoReceberEstado) aoReceberEstado();
     };
 
     ws.onerror = () => {
@@ -134,15 +139,16 @@ class MesaUi {
 
   _processarLinha(linha) {
     // Formato: SETD^chave^valor  ou  SETS^chave^valor
-    if (!linha.startsWith('SETD^') && !linha.startsWith('SETS^')) return; // ignora VU, etc.
+    if (!linha.startsWith('SETD^') && !linha.startsWith('SETS^')) return false; // ignora VU, etc.
     const separador = linha.indexOf('^', 5);
-    if (separador < 0) return;
+    if (separador < 0) return false;
     const tipo  = linha.slice(0, 4);
     const chave = linha.slice(5, separador);
     const bruto = linha.slice(separador + 1);
     const valor = tipo === 'SETD' ? Number(bruto) : bruto;
     this.estado[chave] = valor;
     this._avisar(chave, valor);
+    return true;
   }
 
   // Registra uma função que será chamada com (chave, valor) a cada mudança.
