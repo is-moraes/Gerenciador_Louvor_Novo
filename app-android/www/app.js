@@ -1,19 +1,15 @@
 /* =====================================================================
-   app.js — a parte da TELA (botões, sliders, navegação)
+   app.js — a parte da TELA (login, botões, sliders, navegação)
    ---------------------------------------------------------------------
-   Usa:  MesaUi (mesa.js)  e  procurarMesas (descoberta.js)
+   Usa:  MesaUi (mesa.js), procurarMesas (descoberta.js) e Conta (ministerio.js)
 
-   Configuração salva no aparelho (localStorage):
-     ultimoIp        -> IP da última mesa que funcionou
-     nome            -> nome do músico (só para exibir)
-     aux             -> número do AUX que ele controla (1 a 10)
-     canais          -> lista de canais visíveis, ex. ["i.1","i.5","l.1"]
-                        (null = escolher automaticamente)
-     permitirMaster  -> se ele pode mexer no volume geral do retorno
-     ministerioId    -> código do ministério no Um Só Corpo
-     pinHash         -> cópia do resumo do PIN (para funcionar sem internet)
-   O PIN é criado pelo líder no gerenciador (ver ministerio.js).
-   Ele serve para evitar que alguém mude a configuração sem querer.
+   Quem configura o que cada músico pode mexer é o responsável pela mesa,
+   no GERENCIADOR (Configuração → Retorno). O músico só entra com o e-mail
+   dele e o app mostra o retorno (AUX) e os canais que foram liberados.
+
+   Guardado no aparelho:
+     meuRetorno.config -> { ultimoIp }  (IP da última mesa que funcionou)
+     + sessão e perfil (ver ministerio.js)
    ===================================================================== */
 
 const CHAVE_CONFIG = 'meuRetorno.config';
@@ -21,6 +17,9 @@ let config = carregarConfig();
 let mesa = null;                 // conexão atual (MesaUi)
 let faixasPorChave = {};         // "i.0.aux.2.value" -> funções para atualizar a tela
 let buscaCancelada = false;
+let perfil = Conta.perfil;       // { ministerioId, musico, tecnico, musicos }
+let retornoAtual = null;         // { nome, aux, canais, master } que está na tela
+let modoTeste = false;           // técnico testando o retorno de outro músico
 
 /* ---------- Atalhos ---------- */
 const $ = (id) => document.getElementById(id);
@@ -32,12 +31,105 @@ function mostrarTela(id) {
 }
 
 function carregarConfig() {
-  const padrao = { ultimoIp: null, nome: '', aux: null, canais: null, permitirMaster: true, ministerioId: null, pinHash: null };
-  try { return Object.assign(padrao, JSON.parse(localStorage.getItem(CHAVE_CONFIG) || '{}')); }
-  catch (e) { return padrao; }
+  try { return Object.assign({ ultimoIp: null }, JSON.parse(localStorage.getItem(CHAVE_CONFIG) || '{}')); }
+  catch (e) { return { ultimoIp: null }; }
+}
+function salvarConfig() { try { localStorage.setItem(CHAVE_CONFIG, JSON.stringify({ ultimoIp: config.ultimoIp })); } catch (e) {} }
+
+/* =====================================================================
+   TELA 0 — ENTRAR
+   ===================================================================== */
+
+let modoCriar = false;
+function msgLogin(t, ok) { $('login-msg').textContent = t || ''; $('login-msg').style.color = ok ? 'var(--destaque)' : ''; }
+
+function alternarCriar(criar) {
+  modoCriar = criar;
+  $('login-titulo').textContent = criar ? 'Primeiro acesso' : 'Entrar';
+  $('login-explica').textContent = criar
+    ? 'Use o e-mail que o responsável pela mesa cadastrou para você e crie a sua senha.'
+    : 'Use o e-mail que o responsável pela mesa cadastrou para você.';
+  $('login-bloco-senha2').classList.toggle('escondido', !criar);
+  $('login-ok').textContent = criar ? 'Criar minha senha' : 'Entrar';
+  $('login-alternar').textContent = criar ? 'Já tenho senha: entrar' : 'Primeiro acesso: criar senha';
+  $('login-esqueci').classList.toggle('escondido', criar);
+  $('login-senha').setAttribute('autocomplete', criar ? 'new-password' : 'current-password');
+  msgLogin('');
+}
+$('login-alternar').onclick = () => alternarCriar(!modoCriar);
+
+$('login-ok').onclick = async () => {
+  const email = $('login-email').value.trim().toLowerCase();
+  const senha = $('login-senha').value;
+  if (!email || !senha) return msgLogin('Preencha o e-mail e a senha.');
+  if (modoCriar) {
+    if (senha.length < 6) return msgLogin('A senha precisa ter pelo menos 6 caracteres.');
+    if (senha !== $('login-senha2').value) return msgLogin('As duas senhas não são iguais.');
+  }
+  $('login-ok').disabled = true; msgLogin(modoCriar ? 'Criando…' : 'Entrando…', true);
+  try {
+    if (modoCriar) {
+      await Conta.criar(email, senha);
+      alternarCriar(false);
+      $('login-email').value = email;
+      msgLogin('Senha criada! Enviamos um link para ' + email + ' (veja também o spam). Toque no link para confirmar o e-mail e depois entre aqui.', true);
+      return;
+    }
+    const r = await Conta.entrar(email, senha);
+    if (r.naoVerificado) {
+      msgLogin('Falta confirmar o seu e-mail: enviamos um link para ' + email + ' (veja também o spam). Depois de tocar no link, entre de novo.', true);
+      return;
+    }
+    $('login-senha').value = '';
+    await carregarPerfil(true);
+  } catch (e) {
+    msgLogin(e instanceof SemInternet ? 'Sem internet. Para entrar na primeira vez, use o Wi-Fi da igreja ou os dados móveis.' : e.message);
+  } finally { $('login-ok').disabled = false; }
+};
+
+$('login-esqueci').onclick = async () => {
+  const email = $('login-email').value.trim().toLowerCase();
+  if (!email) return msgLogin('Digite o seu e-mail acima e toque de novo em "Esqueci a senha".');
+  try { await Conta.esqueci(email); msgLogin('Se este e-mail estiver cadastrado, você vai receber um link para criar uma nova senha (veja também o spam).', true); }
+  catch (e) { msgLogin(e instanceof SemInternet ? 'Sem internet.' : e.message); }
+};
+
+$('btn-sair').onclick = () => {
+  if (!confirm('Sair desta conta neste celular?')) return;
+  if (mesa) mesa.desconectar();
+  mesa = null; perfil = null; Conta.sair();
+  alternarCriar(false);
+  mostrarTela('tela-login');
+};
+
+// Busca o perfil (o que esta conta pode mexer). Sem internet, usa o guardado.
+async function carregarPerfil(irParaConectar) {
+  try {
+    const r = await Conta.atualizarPerfil();
+    perfil = r.perfil;
+    $('perfil-aviso').textContent = r.online ? '' : 'Sem internet: usando a última configuração baixada.';
+  } catch (e) {
+    if (e.status === 401) { Conta.sair(); perfil = null; mostrarTela('tela-login'); msgLogin(e.message); return false; }
+    if (irParaConectar) { msgLogin(e.message); mostrarTela('tela-login'); return false; }
+    $('perfil-aviso').textContent = e.message;
+    return false;
+  }
+  mostrarQuem();
+  if (irParaConectar) mostrarTela('tela-conectar');
+  // Se a tela do retorno está aberta e o responsável mudou algo, redesenha.
+  if (mesa && $('tela-mix').classList.contains('ativa') && !modoTeste && perfil.musico) abrirMix(perfil.musico);
+  return true;
 }
 
-function salvarConfig() { localStorage.setItem(CHAVE_CONFIG, JSON.stringify(config)); }
+function mostrarQuem() {
+  const s = Conta.sessao;
+  const partes = [];
+  if (perfil && perfil.musico && perfil.musico.nome) partes.push(perfil.musico.nome);
+  else if (s && s.email) partes.push(s.email);
+  if (perfil && perfil.tecnico) partes.push('técnico');
+  $('conectar-quem').textContent = partes.join(' · ') || 'Controle do seu fone/monitor na Ui24R';
+  $('btn-tecnico').classList.toggle('escondido', !(perfil && perfil.tecnico));
+}
 
 /* =====================================================================
    TELA 1 — CONECTAR
@@ -104,19 +196,19 @@ async function conectarEm(ip) {
   $('erro-conexao').textContent = '';
   config.ultimoIp = ip;
   salvarConfig();
+  irParaInicio();
+}
 
-  if (!config.aux) {
-    // 1ª vez: o técnico precisa do PIN (criado pelo líder no gerenciador) para configurar
-    const ok = await pedirPin();
-    if (ok) abrirConfig();
-    else $('erro-conexao').textContent = 'Conectado. Para configurar este aparelho, toque em Conectar de novo e digite o PIN do técnico.';
-  } else {
-    abrirMix();
-  }
+// Depois de conectar: músico vai direto para o retorno dele; técnico sem retorno vai para a área do técnico.
+function irParaInicio() {
+  modoTeste = false;
+  if (perfil && perfil.musico && perfil.musico.aux) return abrirMix(perfil.musico);
+  if (perfil && perfil.tecnico) return abrirTecnico();
+  $('erro-conexao').textContent = 'Conectado, mas o seu retorno ainda não foi configurado. Peça ao responsável pela mesa para escolher o seu AUX no gerenciador.';
 }
 
 /* =====================================================================
-   TELA 2 — CONFIGURAÇÃO (técnico)
+   TELA 2 — ÁREA DO TÉCNICO
    ===================================================================== */
 
 // Lista de canais que fazem sentido mandar para um retorno.
@@ -132,123 +224,124 @@ function listarCanais() {
   return canais;
 }
 
+function listarAuxes() {
+  const lista = [];
+  for (let a = 1; a <= mesa.capacidades.a; a++) {
+    if (mesa.auxEhMatrix(a) || mesa.ehLadoDireitoDeUmPar('a', a)) continue;
+    lista.push({ n: a, nome: mesa.nomeDoCanal('a', a), par: mesa.parEstereo('a', a) || 0 });
+  }
+  return lista;
+}
+
 function rotuloCanal(tipo, n) {
   const nome = mesa.nomeDoCanal(tipo, n);
   return mesa.parEstereo(tipo, n) ? nome + ' (st)' : nome;
 }
 
-// Sem escolha salva: mostra os canais que o técnico batizou na mesa.
-// Se nenhum tiver nome, mostra as 24 entradas.
-function canaisAutomaticos() {
-  const todos = listarCanais();
-  const comNome = todos.filter((c) => mesa.temNomePersonalizado(c.tipo, c.numero));
-  return (comNome.length ? comNome : todos.filter((c) => c.tipo === 'i')).map((c) => c.id);
+function abrirTecnico() {
+  if (!mesa) return mostrarTela('tela-conectar');
+  modoTeste = false;
+  $('tec-sub').textContent = 'Mesa ' + (mesa.modelo || '').toUpperCase() + ' em ' + mesa.endereco;
+  $('tec-msg').textContent = '';
+  $('tec-meu').classList.toggle('escondido', !(perfil && perfil.musico && perfil.musico.aux));
+  preencherMusicos();
+  mostrarTela('tela-tecnico');
 }
 
-function abrirConfig() {
-  const cap = mesa.capacidades;
-
-  // Lista de AUX
-  const select = $('cfg-aux');
-  select.innerHTML = '';
-  for (let a = 1; a <= cap.a; a++) {
-    if (mesa.auxEhMatrix(a) || mesa.ehLadoDireitoDeUmPar('a', a)) continue;
-    const opcao = document.createElement('option');
-    opcao.value = a;
-    const par = mesa.parEstereo('a', a);
-    opcao.textContent = `AUX ${a}${par ? '+' + par : ''} — ${mesa.nomeDoCanal('a', a)}`;
-    select.appendChild(opcao);
-  }
-  if (config.aux) select.value = config.aux;
-
-  // Canais (caixinhas)
-  const marcados = new Set(config.canais || canaisAutomaticos());
-  const grade = $('cfg-canais');
-  grade.innerHTML = '';
-  for (const canal of listarCanais()) {
-    const label = document.createElement('label');
-    const caixa = document.createElement('input');
-    caixa.type = 'checkbox';
-    caixa.value = canal.id;
-    caixa.checked = marcados.has(canal.id);
-    label.append(caixa, document.createTextNode(canal.nome));
-    grade.appendChild(label);
-  }
-
-  $('cfg-nome').value = config.nome;
-  $('cfg-master').checked = config.permitirMaster;
-  $('cfg-ministerio').textContent = 'Ministério vinculado: ' + config.ministerioId;
-  mostrarTela('tela-config');
+function preencherMusicos() {
+  const lista = (perfil && perfil.musicos) || [];
+  const sel = $('tec-musico');
+  sel.innerHTML = '';
+  lista.forEach((m, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = (m.nome || m.email) + (m.aux ? ' — AUX ' + m.aux : ' — sem AUX');
+    sel.appendChild(o);
+  });
+  $('tec-vazio').classList.toggle('escondido', lista.length > 0);
+  sel.classList.toggle('escondido', !lista.length);
+  $('tec-abrir').classList.toggle('escondido', !lista.length);
 }
 
-$('cfg-marcar-todos').onclick = () => {
-  document.querySelectorAll('#cfg-canais input').forEach((c) => { c.checked = true; });
+$('tec-enviar').onclick = async () => {
+  if (!mesa) return;
+  $('tec-enviar').disabled = true;
+  $('tec-msg').textContent = 'Enviando…';
+  try {
+    const canais = listarCanais().map((c) => ({ id: c.id, nome: c.nome }));
+    const auxes = listarAuxes();
+    await Conta.enviarCanais({ modelo: mesa.modelo, canais, auxes });
+    $('tec-msg').textContent = `Pronto! ${canais.length} canais e ${auxes.length} retornos enviados. Agora, no gerenciador (Configuração → Retorno), escolha o que cada músico pode mexer.`;
+  } catch (e) {
+    $('tec-msg').textContent = e instanceof SemInternet
+      ? 'Sem internet. O Wi-Fi da mesa normalmente não tem internet: troque para o Wi-Fi da igreja ou ligue os dados móveis, envie, e depois volte para o Wi-Fi da mesa.'
+      : e.message;
+  } finally { $('tec-enviar').disabled = false; }
 };
 
-$('cfg-salvar').onclick = () => {
-  config.nome = $('cfg-nome').value.trim();
-  config.aux = Number($('cfg-aux').value);
-  config.permitirMaster = $('cfg-master').checked;
-  config.canais = [...document.querySelectorAll('#cfg-canais input:checked')].map((c) => c.value);
-  salvarConfig();
-  abrirMix();
+$('tec-atualizar').onclick = async () => {
+  $('tec-msg').textContent = 'Atualizando…';
+  const ok = await carregarPerfil(false);
+  $('tec-msg').textContent = ok ? 'Lista atualizada.' : ($('perfil-aviso').textContent || 'Não consegui atualizar.');
+  preencherMusicos();
 };
 
-$('cfg-desvincular').onclick = () => {
-  if (!confirm('Desvincular este aparelho do ministério? Vai ser preciso digitar o código e o PIN de novo.')) return;
-  config.ministerioId = null;
-  config.pinHash = null;
-  config.aux = null;
-  salvarConfig();
-  if (mesa) mesa.desconectar();
-  mesa = null;
-  mostrarTela('tela-conectar');
+$('tec-abrir').onclick = () => {
+  const m = ((perfil && perfil.musicos) || [])[Number($('tec-musico').value)];
+  if (!m) return;
+  if (!m.aux) { $('tec-msg').textContent = 'Este músico ainda não tem AUX escolhido no gerenciador.'; return; }
+  modoTeste = true;
+  abrirMix(m);
 };
-
-$('cfg-cancelar').onclick = () => {
-  if (config.aux) abrirMix();
-  else mostrarTela('tela-conectar');
-};
+$('tec-meu').onclick = () => { if (perfil && perfil.musico) { modoTeste = false; abrirMix(perfil.musico); } };
+$('tec-trocar').onclick = () => { if (mesa) mesa.desconectar(); mesa = null; mostrarTela('tela-conectar'); };
 
 /* =====================================================================
    TELA 3 — O RETORNO
    ===================================================================== */
 
-function abrirMix() {
+function abrirMix(retorno) {
+  if (!mesa) return mostrarTela('tela-conectar');
+  retornoAtual = retorno;
   // A TRAVA: a partir daqui, esta conexão só consegue mexer neste AUX.
-  mesa.travarNoAux(config.aux);
+  mesa.travarNoAux(Number(retorno.aux));
   montarMix();
   atualizarStatus(mesa.status);
+  $('aviso-teste').classList.toggle('escondido', !modoTeste);
+  if (modoTeste) $('aviso-teste').textContent = 'Modo teste do técnico: você está vendo o retorno de ' + (retorno.nome || retorno.email);
   mostrarTela('tela-mix');
   manterTelaLigada();
 }
 
 function montarMix() {
   faixasPorChave = {};
-  const aux = config.aux;
+  const r = retornoAtual;
+  const aux = Number(r.aux);
   const par = mesa.parEstereo('a', aux);
 
-  $('mix-titulo').textContent = config.nome ? `Retorno de ${config.nome}` : 'Meu retorno';
+  $('mix-titulo').textContent = r.nome ? `Retorno de ${r.nome}` : 'Meu retorno';
   $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par : ''} — ${mesa.nomeDoCanal('a', aux)}`;
 
   // Volume geral do retorno
   const master = $('mix-master');
   master.innerHTML = '';
   master.className = 'faixa master';
-  if (config.permitirMaster) {
+  if (r.master !== false) {
     criarFaixa(master, 'GERAL DO RETORNO',
       mesa.chavesDoMasterAux(aux, 'mix'), mesa.chavesDoMasterAux(aux, 'mute'));
   } else {
     master.classList.add('escondido');
   }
 
-  // Um por canal
+  // Só os canais liberados pelo responsável pela mesa
   const lista = $('mix-canais');
   lista.innerHTML = '';
-  const ids = config.canais || canaisAutomaticos();
+  const ids = Array.isArray(r.canais) ? r.canais : [];
+  let mostrados = 0;
   for (const id of ids) {
-    const [tipo, numeroTexto] = id.split('.');
+    const [tipo, numeroTexto] = String(id).split('.');
     const numero = Number(numeroTexto);
+    if (!mesa.capacidades[tipo] || numero < 1 || numero > mesa.capacidades[tipo]) continue;
     if (mesa.ehLadoDireitoDeUmPar(tipo, numero)) continue;
     const div = document.createElement('div');
     div.className = 'faixa';
@@ -256,8 +349,9 @@ function montarMix() {
     criarFaixa(div, rotuloCanal(tipo, numero),
       mesa.chavesDoEnvio(tipo, numero, aux, 'value'),
       mesa.chavesDoEnvio(tipo, numero, aux, 'mute'));
+    mostrados++;
   }
-  if (!ids.length) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao técnico para configurar.</p>';
+  if (!mostrados) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao responsável pela mesa para escolher os seus canais no gerenciador.</p>';
 }
 
 // Cria uma faixa (nome + dB + slider + botão M) e liga ela à mesa.
@@ -345,69 +439,7 @@ $('btn-trocar-mesa').onclick = () => {
   mostrarTela('tela-conectar');
 };
 
-$('btn-tecnico').onclick = () => pedirPin().then((ok) => { if (ok) abrirConfig(); });
-
-/* ---------- PIN (criado pelo líder no gerenciador) ---------- */
-
-// Pega o resumo do PIN: tenta a internet (pega PIN novo, se o líder trocou);
-// sem internet, usa a cópia guardada no aparelho.
-async function obterPinHash(ministerioId) {
-  try {
-    const r = await buscarPinDoMinisterio(ministerioId);
-    if (r.naoEncontrado) return { erro: 'Código do ministério não encontrado.' };
-    if (!r.pinHash) return { erro: 'O líder ainda não criou o PIN. No gerenciador: Configuração → App Meu Retorno.' };
-    return { pinHash: r.pinHash, online: true };
-  } catch (e) {
-    if (ministerioId === config.ministerioId && config.pinHash) return { pinHash: config.pinHash, online: false };
-    return { erro: 'Sem internet. Na primeira vez o app precisa de internet (use os dados móveis) para buscar o PIN.' };
-  }
-}
-
-function pedirPin() {
-  return new Promise((resolve) => {
-    const jaVinculado = !!config.ministerioId;
-    $('pin-bloco-ministerio').classList.toggle('escondido', jaVinculado);
-    $('pin-ministerio').value = '';
-    $('pin-digitado').value = '';
-    $('pin-erro').textContent = '';
-    $('pin-dica').textContent = jaVinculado ? 'Ministério: ' + config.ministerioId : 'Peça o código e o PIN ao líder do ministério.';
-    $('modal-pin').classList.remove('escondido');
-    (jaVinculado ? $('pin-digitado') : $('pin-ministerio')).focus();
-
-    const fechar = (resultado) => { $('modal-pin').classList.add('escondido'); resolve(resultado); };
-
-    $('pin-ok').onclick = async () => {
-      const ministerioId = jaVinculado ? config.ministerioId : extrairCodigoMinisterio($('pin-ministerio').value);
-      const pin = $('pin-digitado').value.trim();
-      if (!ministerioId || !pin) { $('pin-erro').textContent = 'Preencha o código do ministério e o PIN.'; return; }
-
-      $('pin-ok').disabled = true;
-      $('pin-erro').textContent = 'Verificando…';
-      const r = await obterPinHash(ministerioId);
-      $('pin-ok').disabled = false;
-      if (r.erro) { $('pin-erro').textContent = r.erro; return; }
-
-      if ((await hashDoPin(ministerioId, pin)) !== r.pinHash) {
-        $('pin-erro').textContent = 'PIN incorreto';
-        return;
-      }
-      config.ministerioId = ministerioId;
-      config.pinHash = r.pinHash;     // guarda para funcionar sem internet
-      salvarConfig();
-      fechar(true);
-    };
-    $('pin-cancelar').onclick = () => fechar(false);
-  });
-}
-
-// Ao abrir o app, atualiza em silêncio a cópia do PIN (se o líder trocou).
-async function atualizarPinEmSegundoPlano() {
-  if (!config.ministerioId) return;
-  try {
-    const r = await buscarPinDoMinisterio(config.ministerioId);
-    if (r.pinHash && r.pinHash !== config.pinHash) { config.pinHash = r.pinHash; salvarConfig(); }
-  } catch (e) { /* sem internet: segue com a cópia */ }
-}
+$('btn-tecnico').onclick = () => abrirTecnico();
 
 /* ---------- Não deixar a tela apagar durante o culto ---------- */
 
@@ -416,14 +448,21 @@ async function manterTelaLigada() {
   try { if ('wakeLock' in navigator) travaTela = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && $('tela-mix').classList.contains('ativa')) manterTelaLigada();
+  if (document.visibilityState !== 'visible') return;
+  if ($('tela-mix').classList.contains('ativa')) manterTelaLigada();
+  if (Conta.logado()) carregarPerfil(false);   // pega mudanças feitas no gerenciador (se tiver internet)
 });
 
 /* ---------- Ao abrir o app ---------- */
 
 (function iniciar() {
   if (config.ultimoIp) $('ip-manual').value = config.ultimoIp;
-  // Já configurado antes? Tenta reconectar sozinho na última mesa.
-  if (config.ultimoIp && config.aux) conectarEm(config.ultimoIp);
-  atualizarPinEmSegundoPlano();
+  if (!Conta.logado()) { mostrarTela('tela-login'); return; }
+  mostrarQuem();
+  mostrarTela('tela-conectar');
+  // Atualiza o perfil em segundo plano (sem internet, segue com o guardado).
+  carregarPerfil(false).then(() => {
+    // Já tem mesa salva? Tenta reconectar sozinho.
+    if (config.ultimoIp && perfil && (perfil.musico || perfil.tecnico)) conectarEm(config.ultimoIp);
+  });
 })();

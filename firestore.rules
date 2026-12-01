@@ -1,0 +1,147 @@
+rules_version = '2';
+
+// Um Só Corpo — regras do Firestore (login do líder pelo Firebase Authentication)
+// Cole em: Console do Firebase → Firestore Database → Regras → Publicar.
+// SÓ publique depois de migrar todos os líderes no admin.html (botão "Migrar todos").
+//
+// Estrutura:
+//   ministerios/{id}                  → público para LEITURA POR LINK (o portal dos membros)
+//   ministerios/{id}/privado/equipe   → contatos e WhatsApp da equipe (só líder e admin)
+//   lideres/{uid}                     → e-mail, nome e ministério de cada líder (só ele e o admin)
+//   ministerios/{id}/acessos/{email}  → pessoas da equipe e o que cada uma pode mexer (o líder edita)
+//   convites/{email}                  → em qual ministério cada pessoa da equipe entra (o líder cria)
+//   ministerios/{id}/retorno/canais          → nomes dos canais/AUX da mesa (enviados pelo app do técnico)
+//   ministerios/{id}/retorno_musicos/{email} → AUX e canais que cada músico pode mexer no app Meu Retorno
+//   retorno_convites/{email}                 → em qual ministério o músico do app Meu Retorno entra
+//
+// O que estas regras garantem:
+//  • Ninguém consegue listar todos os ministérios (só abrir um pelo link) — exceto o admin.
+//  • Só o administrador cria/exclui ministérios e muda plano, recursos, validade, bloqueio e líder.
+//  • Cada líder só altera o PRÓPRIO ministério, e só enquanto estiver ativo e dentro da validade.
+//  • A configuração do Multitrack só pode ser gravada por quem tem o recurso Separador.
+//  • Senhas não ficam mais no banco: quem guarda é o Firebase Authentication.
+//  • A equipe (com e-mail confirmado) só altera a área que o líder liberou:
+//      músicas/escalas → programação da semana · escalas → contatos · multitrack → configuração do multitrack
+//      · mesa de som → músicos e canais do app Meu Retorno.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ehAdmin() {
+      // e-mail do administrador (o mesmo do ADMIN_EMAILS no admin.html)
+      return request.auth != null
+        && request.auth.token.email in ['zeisrael@gmail.com'];
+    }
+
+    function ehLiderDe(dados) {
+      return request.auth != null && dados.get('liderUid', '') == request.auth.uid;
+    }
+
+    function emDia(dados) {
+      return dados.get('ativo', false) == true
+        && dados.get('expiracao', 0) > request.time.toMillis();
+    }
+
+    // ── Equipe (pessoas que o líder adicionou) ──
+    function emailUsuario() {
+      return request.auth.token.email.lower();
+    }
+    function ehEquipe(id) {
+      return request.auth != null
+        && request.auth.token.get('email', '') != ''
+        && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/ministerios/$(id)/acessos/$(emailUsuario()));
+    }
+    function podeEquipe(id, area) {
+      return ehEquipe(id)
+        && get(/databases/$(database)/documents/ministerios/$(id)/acessos/$(emailUsuario())).data
+             .get('permissoes', {}).get(area, false) == true;
+    }
+    function liderDoMinisterio(id) {
+      return ehLiderDe(get(/databases/$(database)/documents/ministerios/$(id)).data);
+    }
+
+    function camposDoAdmin() {
+      return ['liderUid', 'liderNome', 'liderEmail', 'liderSenha', 'ativo', 'expiracao',
+              'criadoEm', 'plano', 'recursos'];
+    }
+
+    match /ministerios/{id} {
+      allow get: if true;
+      allow list: if ehAdmin();
+      allow create, delete: if ehAdmin();
+      allow update: if ehAdmin()
+        || ( ehLiderDe(resource.data)
+             && emDia(resource.data)
+             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(camposDoAdmin())
+             && ( !request.resource.data.diff(resource.data).affectedKeys().hasAny(['multitrack'])
+                  || resource.data.get('recursos', {}).get('separador', false) == true ) )
+        || ( emDia(resource.data)
+             && ( ( (podeEquipe(id, 'musicas') || podeEquipe(id, 'escalas'))
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['programacoes', 'programacao', 'avulsos', 'cifras']) )
+               || ( podeEquipe(id, 'multitrack')
+                    && resource.data.get('recursos', {}).get('separador', false) == true
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['multitrack']) )
+               || ( podeEquipe(id, 'mesa')
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['retorno']) ) ) );
+
+      match /privado/{doc} {
+        allow read, write: if ehAdmin()
+          || ehLiderDe(get(/databases/$(database)/documents/ministerios/$(id)).data)
+          || podeEquipe(id, 'escalas');
+      }
+
+      // ── App Meu Retorno (mesa de som) ──
+      match /retorno/{doc} {
+        allow read, write: if ehAdmin() || liderDoMinisterio(id) || podeEquipe(id, 'mesa');
+      }
+      match /retorno_musicos/{email} {
+        allow read: if ehAdmin() || liderDoMinisterio(id) || podeEquipe(id, 'mesa')
+          || ( request.auth != null && request.auth.token.get('email_verified', false) == true
+               && request.auth.token.get('email', '') != '' && emailUsuario() == email );
+        allow write: if ehAdmin() || liderDoMinisterio(id) || podeEquipe(id, 'mesa');
+      }
+
+      match /acessos/{email} {
+        allow read: if ehAdmin() || liderDoMinisterio(id)
+          || (request.auth != null && request.auth.token.get('email', '') != '' && emailUsuario() == email);
+        allow write: if ehAdmin() || liderDoMinisterio(id);
+      }
+    }
+
+    match /convites/{email} {
+      // a própria pessoa lê o convite dela (mesmo antes de confirmar o e-mail, para o app avisar)
+      allow get: if request.auth != null
+        && ( (request.auth.token.get('email', '') != '' && emailUsuario() == email)
+             || ehAdmin()
+             || liderDoMinisterio(resource.data.ministerioId) );
+      allow create: if ehAdmin() || liderDoMinisterio(request.resource.data.ministerioId);
+      // um líder não pode "puxar" alguém que já está na equipe de outro ministério
+      allow update: if (ehAdmin() || liderDoMinisterio(request.resource.data.ministerioId))
+        && resource.data.ministerioId == request.resource.data.ministerioId;
+      allow delete: if ehAdmin() || liderDoMinisterio(resource.data.ministerioId);
+    }
+
+    match /retorno_convites/{email} {
+      allow get: if request.auth != null
+        && ( (request.auth.token.get('email', '') != '' && emailUsuario() == email)
+             || ehAdmin()
+             || liderDoMinisterio(resource.data.ministerioId)
+             || podeEquipe(resource.data.ministerioId, 'mesa') );
+      allow create: if ehAdmin() || liderDoMinisterio(request.resource.data.ministerioId)
+        || podeEquipe(request.resource.data.ministerioId, 'mesa');
+      // um ministério não pode "puxar" um músico que já está no retorno de outro
+      allow update: if (ehAdmin() || liderDoMinisterio(request.resource.data.ministerioId)
+                        || podeEquipe(request.resource.data.ministerioId, 'mesa'))
+        && resource.data.ministerioId == request.resource.data.ministerioId;
+      allow delete: if ehAdmin() || liderDoMinisterio(resource.data.ministerioId)
+        || podeEquipe(resource.data.ministerioId, 'mesa');
+    }
+
+    match /lideres/{uid} {
+      allow read: if ehAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow write: if ehAdmin();
+    }
+  }
+}
