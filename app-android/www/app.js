@@ -270,19 +270,28 @@ $('tec-enviar').onclick = async () => {
   try {
     const canais = listarCanais().map((c) => ({ id: c.id, nome: c.nome }));
     const auxes = listarAuxes();
-    await Conta.enviarCanais({ modelo: mesa.modelo, canais, auxes });
-    $('tec-msg').textContent = `Pronto! ${canais.length} canais e ${auxes.length} retornos enviados. Agora, no gerenciador (Configuração → Retorno), escolha o que cada músico pode mexer.`;
+    const dados = { modelo: mesa.modelo, canais, auxes };
+    try {
+      await Conta.enviarCanais(dados);
+      guardarPendente(null);
+      $('tec-msg').textContent = `Pronto! ${canais.length} canais e ${auxes.length} retornos enviados. Agora, no gerenciador (Configuração → Retorno), escolha o que cada músico pode mexer.`;
+    } catch (e) {
+      if (!(e instanceof SemInternet)) throw e;
+      guardarPendente(dados);
+      $('tec-msg').textContent = `Li ${canais.length} canais e ${auxes.length} retornos da mesa, mas o celular está sem internet (o Wi-Fi da mesa não tem). Guardei: envio sozinho assim que houver internet — por exemplo, ao sair do Wi-Fi da mesa.`;
+    }
   } catch (e) {
-    $('tec-msg').textContent = e instanceof SemInternet
-      ? 'Sem internet. O Wi-Fi da mesa normalmente não tem internet: troque para o Wi-Fi da igreja ou ligue os dados móveis, envie, e depois volte para o Wi-Fi da mesa.'
-      : e.message;
+    $('tec-msg').textContent = e.message;
   } finally { $('tec-enviar').disabled = false; }
 };
 
 $('tec-atualizar').onclick = async () => {
   $('tec-msg').textContent = 'Atualizando…';
   const ok = await carregarPerfil(false);
-  $('tec-msg').textContent = ok ? 'Lista atualizada.' : ($('perfil-aviso').textContent || 'Não consegui atualizar.');
+  const semNet = $('perfil-aviso').textContent;
+  $('tec-msg').textContent = !ok ? (semNet || 'Não consegui atualizar.')
+    : semNet ? 'Sem internet: mostrando a última lista baixada. O Wi-Fi da mesa não tem internet — para atualizar, saia dele um instante (ou deixe os dados móveis assumirem) e toque de novo.'
+    : 'Lista atualizada.';
   preencherMusicos();
 };
 
@@ -453,6 +462,28 @@ document.addEventListener('visibilitychange', () => {
   if (Conta.logado()) carregarPerfil(false);   // pega mudanças feitas no gerenciador (se tiver internet)
 });
 
+/* ---------- Envio pendente dos canais (quando não havia internet) ---------- */
+const CHAVE_PENDENTE = 'meuRetorno.canaisPendentes';
+function guardarPendente(d) {
+  try { if (d) localStorage.setItem(CHAVE_PENDENTE, JSON.stringify(d)); else localStorage.removeItem(CHAVE_PENDENTE); } catch (e) {}
+}
+let enviandoPendente = false;
+async function tentarEnviarPendente() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(CHAVE_PENDENTE) || 'null'); } catch (e) {}
+  if (!d || enviandoPendente || !Conta.logado()) return;
+  enviandoPendente = true;
+  try {
+    await Conta.enviarCanais(d);
+    guardarPendente(null);
+    if ($('tela-tecnico').classList.contains('ativa')) $('tec-msg').textContent = `Pronto! Os ${d.canais.length} canais e ${d.auxes.length} retornos guardados foram enviados ao gerenciador.`;
+  } catch (e) {
+    if (!(e instanceof SemInternet)) guardarPendente(null);
+  } finally { enviandoPendente = false; }
+}
+setInterval(tentarEnviarPendente, 20000);
+window.addEventListener('online', tentarEnviarPendente);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tentarEnviarPendente(); });
+
 /* ---------- Ao abrir o app ---------- */
 
 (function iniciar() {
@@ -461,6 +492,7 @@ document.addEventListener('visibilitychange', () => {
   mostrarQuem();
   mostrarTela('tela-conectar');
   // Atualiza o perfil em segundo plano (sem internet, segue com o guardado).
+  tentarEnviarPendente();
   carregarPerfil(false).then(() => {
     // Já tem mesa salva? Tenta reconectar sozinho.
     if (config.ultimoIp && perfil && (perfil.musico || perfil.tecnico)) conectarEm(config.ultimoIp);
