@@ -8,7 +8,7 @@
      1. O último IP que funcionou (salvo no aparelho)
      2. 10.10.1.1 = IP padrão do Wi-Fi próprio (hotspot) da Ui24R
      3. A faixa da rede do celular (se der pra descobrir) e faixas comuns
-        de roteador: 192.168.0.x, 192.168.1.x ...
+        de roteador: 192.168.0.x a 192.168.5.x, .10, .15, .88, .100, 10.0.0.x ...
    ===================================================================== */
 
 // Testa um endereço. Resolve com { ip, modelo } se for uma mesa Ui, ou null.
@@ -32,9 +32,9 @@ function testarEndereco(ip, tempoMs = 1500) {
     try { ws = new WebSocket('ws://' + ip); } catch (e) { return terminar(null); }
 
     ws.onmessage = (evento) => {
-      const dados = String(evento.data);
-      if (!dados.startsWith('3:::')) return;
-      if (dados.includes('SETD^') || dados.includes('SETS^')) {
+      let dados = String(evento.data);
+      if (dados.startsWith('3:::')) dados = dados.slice(4);
+      if (/(^|\n)(SETD|SETS)\^/.test(dados)) {
         const achouModelo = dados.match(/SETS\^model\^([a-z0-9]+)/i);
         if (achouModelo) modelo = achouModelo[1];
         if (!ehMesa) {
@@ -95,7 +95,7 @@ async function procurarMesas(opcoes) {
   const faixas = [];
   const ipLocal = await descobrirIpLocal();
   if (ipLocal) faixas.push(ipLocal.split('.').slice(0, 3).join('.'));
-  faixas.push(...faixasExtras, '192.168.0', '192.168.1', '192.168.2', '10.0.0');
+  faixas.push(...faixasExtras, '192.168.0', '192.168.1', '192.168.2', '192.168.3', '192.168.4', '192.168.5', '192.168.10', '192.168.15', '192.168.88', '192.168.100', '10.0.0', '10.0.1', '10.1.1');
   const faixasUnicas = [...new Set(faixas.filter((f) => /^\d+\.\d+\.\d+$/.test(f)))];
 
   const total = faixasUnicas.length * 254;
