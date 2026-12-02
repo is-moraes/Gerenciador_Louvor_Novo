@@ -168,7 +168,13 @@ export default async (req) => {
       const lid = await ler(`lideres/${uid}`, tok);
       if (!u.emailVerified && !lid) throw [403, 'Confirme o seu e-mail antes de entrar (veja o link que enviamos).'];
       let mid = null;
-      const conv = u.emailVerified ? await ler(`retorno_convites/${encodeURIComponent(meuEmail)}`, tok) : null;
+      const conv = await ler(`retorno_convites/${encodeURIComponent(meuEmail)}`, tok);
+      if (conv && conv.ministerioId && !u.emailVerified) {
+        /* Foi cadastrado como músico, mas o e-mail ainda não foi confirmado: sem isso a mesa
+           não libera o retorno dele. Manda o link de confirmação e explica. */
+        await auth('accounts:sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: tok }).catch(() => {});
+        throw [403, 'Você foi cadastrado no retorno, mas precisa confirmar o seu e-mail. Enviamos um link para ' + meuEmail + ' (veja também o spam). Depois de confirmar, toque em Sair e entre de novo.'];
+      }
       if (conv && conv.ministerioId) mid = conv.ministerioId;
       if (!mid && lid && lid.ministerioId) mid = lid.ministerioId;
       if (!mid) { const ce = await ler(`convites/${encodeURIComponent(meuEmail)}`, tok); if (ce && ce.ministerioId) mid = ce.ministerioId; }
