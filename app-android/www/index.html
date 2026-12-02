@@ -107,24 +107,25 @@
 
   <!-- ============ TELA 3: O RETORNO DO MÚSICO ============ -->
   <section id="tela-mix" class="tela">
-    <header class="topo topo-mix">
-      <div>
+    <header class="mix-topo">
+      <span id="status-bolinha" class="bolinha" title="status"></span>
+      <div class="mix-titulos">
         <h1 id="mix-titulo">Meu retorno</h1>
         <p id="mix-sub" class="sub"></p>
       </div>
-      <span id="status-bolinha" class="bolinha" title="status"></span>
+      <button id="btn-girar" class="btn mini" title="Girar a tela">⟳ Girar</button>
+      <button id="btn-tecnico" class="btn mini escondido">⚙️ Técnico</button>
+      <button id="btn-trocar-mesa" class="btn mini">Trocar mesa</button>
     </header>
 
     <div id="aviso-reconectando" class="aviso escondido">Conexão caiu… tentando de novo</div>
     <div id="aviso-teste" class="aviso escondido">Modo teste do técnico</div>
 
-    <div id="mix-master" class="faixa master"></div>
-    <div id="mix-canais"></div>
-
-    <footer class="rodape">
-      <button id="btn-trocar-mesa" class="btn link">Trocar mesa</button>
-      <button id="btn-tecnico" class="btn link escondido">⚙️ Técnico</button>
-    </footer>
+    <!-- Igual à Ui24R: canais lado a lado (arraste para o lado para ver mais) e o geral fixo à direita -->
+    <div class="mesa-area">
+      <div id="mix-canais" class="mesa-canais"></div>
+      <div id="mix-master" class="mesa-master"></div>
+    </div>
   </section>
 
   <!-- A ordem importa: primeiro o motor, depois a busca, a conta e por último a tela -->
