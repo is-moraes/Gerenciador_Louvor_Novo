@@ -54,6 +54,12 @@
   .modo b{font-size:.88rem}
   .modo small{color:var(--fg2);line-height:1.3}
   .modo:has(input:checked){border-color:var(--accent);background:rgba(232,97,10,.08)}
+  .opcoes-nuvem{display:flex;flex-direction:column;gap:.45rem;margin-top:.7rem}
+  .opcao{display:flex;gap:.6rem;align-items:flex-start;border:1.5px dashed var(--border);border-radius:10px;padding:.6rem .7rem;cursor:pointer;font-size:.82rem}
+  .opcao input{margin-top:.15rem;accent-color:var(--accent);width:17px;height:17px;flex-shrink:0}
+  .opcao b{font-size:.86rem;display:block}
+  .opcao small{color:var(--fg2);line-height:1.3}
+  .opcao:has(input:checked){border-style:solid;border-color:var(--accent);background:rgba(232,97,10,.08)}
   @media (max-width:560px){.modos{grid-template-columns:1fr}}
   .linha{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.2rem;border-radius:999px;border:none;background:var(--grad);color:#fff;font:inherit;font-weight:700;cursor:pointer}
@@ -123,6 +129,10 @@
       <label class="modo"><input type="radio" name="modo" value="6"><b>6 faixas</b><small>Voz, bateria, baixo, guitarra, piano e outros</small></label>
     </div>
     <p class="dica" id="dicaModo"></p>
+    <div class="opcoes-nuvem" id="opcoesNuvem" hidden>
+      <label class="opcao" id="opAlta"><input type="checkbox" id="optAlta"><span><b><i class="fa-solid fa-gem" style="color:var(--accent)"></i> Alta qualidade (na nuvem)</b><small>IA mais caprichada: separa melhor voz, bateria e baixo, com menos "vazamento". Demora um pouco mais e conta como <span id="custoAlta">3</span> na cota.</small></span></label>
+      <label class="opcao" id="opViolao" hidden><input type="checkbox" id="optViolao"><span><b><i class="fa-solid fa-guitar" style="color:var(--accent)"></i> Separar o violão da guitarra (na nuvem)</b><small>Cria a faixa "violão" e deixa só a guitarra elétrica na faixa "guitarra". Conta +1 na cota.</small></span></label>
+    </div>
   </section>
 
   <section class="card" id="cardOnde" hidden>
@@ -328,11 +338,11 @@ var GOOGLE_API_KEY = 'AIzaSyCXHD3ZViDVWXNrIyy28QT0f9ZdVe_jXhA';
 var SCOPE = 'https://www.googleapis.com/auth/drive.file';
 var DRIVE = 'https://www.googleapis.com/drive/v3/';
 var UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
-var KBPS = 192;
+var KBPS = 320;
 var NOMES = { vocals:'voz', drums:'bateria', bass:'baixo', other:'outros' };
 var API_NUVEM = '/api/nuvem';
 var nuvemOk = false, cota = null, arquivoTemp = null;
-var ICONES = { voz:'fa-microphone', bateria:'fa-drum', baixo:'fa-guitar', guitarra:'fa-guitar', piano:'fa-music', outros:'fa-sliders', instrumental:'fa-music' };
+var ICONES = { voz:'fa-microphone', bateria:'fa-drum', baixo:'fa-guitar', guitarra:'fa-guitar', 'violão':'fa-guitar', piano:'fa-music', outros:'fa-sliders', instrumental:'fa-music' };
 
 var $ = function(id){ return document.getElementById(id); };
 var ctx = {};
@@ -408,8 +418,23 @@ function dicaModo(){
   var seis = modo()==='6';
   $('dicaModo').innerHTML = seis ? '<i class="fa-solid fa-circle-info"></i> O modo de 6 faixas usa outra IA (cerca de 285 MB na 1ª vez). A guitarra sai bem; o piano às vezes vaza um pouco para "outros".' : '';
   if (arquivo && !ocupado && onde() === 'local') aquecerMotor();
+  opcoesNuvem();
 }
 document.querySelectorAll('input[name=modo]').forEach(function(i){ i.addEventListener('change', dicaModo); });
+/* Opções que só existem na nuvem: alta qualidade (4 faixas / voz) e violão separado (6 faixas) */
+function opcoesNuvem(){
+  var naNuvem = onde() === 'nuvem', seis = modo() === '6';
+  $('opcoesNuvem').hidden = !naNuvem;
+  $('opAlta').hidden = seis;
+  $('opViolao').hidden = !(seis && cota && cota.violao);
+  if (cota && cota.custoAlta) $('custoAlta').textContent = cota.custoAlta;
+  mostrarCota();
+}
+function custoAtual(){
+  var seis = modo() === '6';
+  return (!seis && $('optAlta').checked ? ((cota && cota.custoAlta) || 3) : 1) + (seis && $('optViolao').checked && cota && cota.violao ? 1 : 0);
+}
+['optAlta','optViolao'].forEach(function(id){ $(id).addEventListener('change', mostrarCota); });
 
 var t0 = 0, tSep = 0, ultimo = {feito:0,total:0};
 function ouvirMotor(e){
@@ -669,7 +694,8 @@ function chamarNuvem(corpo, bruto){
 }
 function mostrarCota(){
   if (!cota) return;
-  $('cotaTxt').textContent = cota.restantes + ' de ' + cota.limite + ' restantes este mês.';
+  var c = (typeof custoAtual === 'function') ? custoAtual() : 1;
+  $('cotaTxt').textContent = cota.restantes + ' de ' + cota.limite + ' restantes este mês.' + (c > 1 ? ' Esta conta como ' + c + '.' : '');
   if (cota.restantes <= 0) { $('cotaTxt').textContent = 'Cota do mês esgotada.'; document.querySelector('input[name=onde][value=local]').checked = true; }
 }
 (function iniciarNuvem(){
@@ -678,11 +704,11 @@ function mostrarCota(){
   (function tentar(){
     var c = lerCtx();
     if (!c.idToken) { if (++tentativas < 10) setTimeout(tentar, 800); return; }   /* o gerenciador grava o login logo depois de abrir */
-    chamarNuvem({acao:'cota'}).then(function(d){ nuvemOk = true; cota = d; $('cardOnde').hidden = false; mostrarCota(); })
+    chamarNuvem({acao:'cota'}).then(function(d){ nuvemOk = true; cota = d; $('cardOnde').hidden = false; opcoesNuvem(); })
       .catch(function(e){ nuvemOk = false; $('cardOnde').hidden = true; if (e.status !== 503 && e.status !== 404) console.warn('nuvem:', e.message); });
   })();
 })();
-document.querySelectorAll('input[name=onde]').forEach(function(i){ i.addEventListener('change', function(){ if (arquivo && !ocupado && onde()==='local') aquecerMotor(); }); });
+document.querySelectorAll('input[name=onde]').forEach(function(i){ i.addEventListener('change', function(){ opcoesNuvem(); if (arquivo && !ocupado && onde()==='local') aquecerMotor(); }); });
 
 function codificarMp3(l, r){
   var codigo = URL.createObjectURL(new Blob([$('codigoMp3').textContent], {type:'text/javascript'}));
@@ -746,7 +772,8 @@ function separarNaNuvem(){
   }).then(function(id){
     arquivoTemp = id;
     etapa('modelo','ativa','iniciando…');
-    return chamarNuvem({acao:'iniciar', audioUrl:'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&confirm=t', modelo: m==='6'?'6':'4', musica:musica});
+    return chamarNuvem({acao:'iniciar', audioUrl:'https://drive.usercontent.google.com/download?id='+encodeURIComponent(id)+'&export=download&confirm=t', modelo: m==='6'?'6':'4', musica:musica,
+      alta: m!=='6' && $('optAlta').checked, violao: m==='6' && $('optViolao').checked && !!(cota && cota.violao)});
   }).then(function(d){
     idPred = d.id; if (cota) { cota.restantes = d.restantes; mostrarCota(); }
     etapa('modelo','feita',''); etapa('separar','ativa','na fila…'); tIni = performance.now();
@@ -758,14 +785,15 @@ function separarNaNuvem(){
         if (st.status === 'succeeded') return st;
         if (st.status === 'failed' || st.status === 'canceled') throw new Error('a nuvem não conseguiu separar ('+(st.erro||st.status)+'). Esta tentativa não contou na cota.');
         if (Date.now() > limite) throw new Error('a nuvem está demorando demais. Tente de novo mais tarde.');
-        etapa('separar','ativa', st.status==='starting' ? 'ligando a máquina… ('+fmt(seg)+')' : 'separando… ('+fmt(seg)+')');
+        etapa('separar','ativa', st.etapa==='violao' ? 'separando o violão da guitarra… ('+fmt(seg)+')' : st.status==='starting' ? 'ligando a máquina… ('+fmt(seg)+')' : 'separando… ('+fmt(seg)+')');
         barra(0.15 + Math.min(0.6, seg/150*0.6));
         return verificar();
       });
     })();
   }).then(function(st){
     etapa('separar','feita', fmt((performance.now()-tIni)/1000)); barra(0.78);
-    var ordem = m==='6' ? ['voz','bateria','baixo','guitarra','piano','outros'] : ['voz','bateria','baixo','outros'];
+    if (st.aviso) $('motor').innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--accent)"></i> ' + st.aviso;
+    var ordem = m==='6' ? ['voz','bateria','baixo','guitarra','violão','piano','outros'] : ['voz','bateria','baixo','outros'];
     var nomes = ordem.filter(function(n){ return st.faixas[n]; });
     if (!nomes.length) throw new Error('a nuvem não devolveu faixas.');
     var feitas = 0; etapa('mp3','ativa','0 de '+nomes.length);
