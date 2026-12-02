@@ -4004,11 +4004,16 @@ function mtListarDriveApi(pastaId, extras){
       .then(function(l){ return l.map(function(p){ p._raiz=i; return p; }); }, function(e){ if(i===0) throw e; return []; });
   })).then(function(listas){ return [].concat.apply([],listas); }).then(function(pastas){
     pastas=pastas.filter(function(p){ return MT_SISTEMA.indexOf(p.name)<0; });
-    var grupos=[]; for(var i=0;i<pastas.length;i+=30) grupos.push(pastas.slice(i,i+30));
-    return Promise.all(grupos.map(function(gr){
-      var q='('+gr.map(function(p){return "'"+p.id+"' in parents";}).join(' or ')+") and trashed=false and mimeType!='application/vnd.google-apps.folder'";
-      return consulta(q);
-    })).then(function(listas){
+    /* uma consulta por pasta de música: o Google recusa "pasta A ou pasta B" para quem não está logado
+       (dava "The user does not have sufficient permissions" quando havia 2+ músicas) */
+    var listas=[], fila=pastas.slice();
+    function trabalhador(){
+      var p=fila.shift(); if(!p) return Promise.resolve();
+      return consulta("'"+p.id+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'")
+        .then(function(l){ listas.push(l); }, function(){ listas.push([]); }).then(trabalhador);
+    }
+    var ts=[]; for(var t=0;t<6;t++) ts.push(trabalhador());
+    return Promise.all(ts).then(function(){
       var arqs=[].concat.apply([],listas);
       var porNome={};
       pastas.forEach(function(p){
