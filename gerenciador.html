@@ -3982,8 +3982,9 @@ var mtCfg=null, _mtPastas=[];
 function mtEhDrive(c){ return !!(c&&c.pastaId); }
 
 /* lista as músicas de uma pasta Multitracks visível por link (só com a chave de API) */
-function mtListarDriveApi(pastaId){
+function mtListarDriveApi(pastaId, extras){
   var base='https://www.googleapis.com/drive/v3/files';
+  var raizes=[pastaId].concat((extras||[]).filter(function(x){ return x && x!==pastaId; }));
   function consulta(q){
     var todos=[];
     function pagina(tok){
@@ -3997,7 +3998,11 @@ function mtListarDriveApi(pastaId){
     }
     return pagina('');
   }
-  return consulta("'"+pastaId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false").then(function(pastas){
+  /* procura as músicas na pasta principal e também em pastas "Multitracks" duplicadas (se houver) */
+  return Promise.all(raizes.map(function(r,i){
+    return consulta("'"+r+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false")
+      .then(function(l){ return l.map(function(p){ p._raiz=i; return p; }); }, function(e){ if(i===0) throw e; return []; });
+  })).then(function(listas){ return [].concat.apply([],listas); }).then(function(pastas){
     pastas=pastas.filter(function(p){ return MT_SISTEMA.indexOf(p.name)<0; });
     var grupos=[]; for(var i=0;i<pastas.length;i+=30) grupos.push(pastas.slice(i,i+30));
     return Promise.all(grupos.map(function(gr){
@@ -4005,17 +4010,22 @@ function mtListarDriveApi(pastaId){
       return consulta(q);
     })).then(function(listas){
       var arqs=[].concat.apply([],listas);
-      return pastas.map(function(p){
+      var porNome={};
+      pastas.forEach(function(p){
         var meus=arqs.filter(function(a){ return (a.parents||[]).indexOf(p.id)>-1; });
-        return { musica:p.name, pastaId:p.id,
+        var item={ musica:p.name, pastaId:p.id, raiz:p._raiz,
           processando: meus.some(function(a){ return a.name===MT_MARCADOR; }),
           faixas: meus.filter(function(a){ return /\.mp3$/i.test(a.name); }).length };
-      }).sort(function(a,b){ return a.musica.localeCompare(b.musica,'pt-BR'); });
+        /* mesma música em duas pastas: fica a que tem mais faixas (empate: a da pasta principal) */
+        var k=mtNorm(p.name), ja=porNome[k];
+        if(!ja || item.faixas>ja.faixas || (item.faixas===ja.faixas && item.raiz<ja.raiz)) porNome[k]=item;
+      });
+      return Object.keys(porNome).map(function(k){ return porNome[k]; }).sort(function(a,b){ return a.musica.localeCompare(b.musica,'pt-BR'); });
     });
   });
 }
 function mtListar(cfg){
-  return mtEhDrive(cfg) ? mtListarDriveApi(cfg.pastaId).then(function(m){ return {musicas:m}; })
+  return mtEhDrive(cfg) ? mtListarDriveApi(cfg.pastaId, cfg.pastasExtras).then(function(m){ return {musicas:m}; })
                         : mtChamar(cfg,{acao:'listar'});
 }
 
@@ -4039,10 +4049,28 @@ function mtCriarPasta(token,nome,pai){
   var corpo={name:nome,mimeType:'application/vnd.google-apps.folder'}; if(pai) corpo.parents=[pai];
   return mtApi(token,'POST','https://www.googleapis.com/drive/v3/files?fields=id,name',corpo);
 }
+/* pastas "Multitracks" dentro de "Um Só Corpo" que o sistema criou nesta conta, com o nº de músicas */
+function mtAcharPastasMt(token){
+  var D='https://www.googleapis.com/drive/v3/files?pageSize=100&fields=files(id,name,parents)&q=';
+  var Q=function(q){ return mtApi(token,'GET',D+encodeURIComponent(q)).then(function(r){ return r.files||[]; }); };
+  return Q("name='Um Só Corpo' and mimeType='application/vnd.google-apps.folder' and trashed=false").then(function(raizes){
+    if(!raizes.length) return [];
+    return Promise.all(raizes.map(function(r){
+      return Q("'"+r.id+"' in parents and name='Multitracks' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    })).then(function(l){
+      var mts=[].concat.apply([],l);
+      return Promise.all(mts.map(function(m){
+        return Q("'"+m.id+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false").then(function(f){
+          return {id:m.id, musicas:f.filter(function(x){ return MT_SISTEMA.indexOf(x.name)<0; }).length};
+        });
+      }));
+    });
+  }).catch(function(){ return []; });
+}
 function mtConectarDrive(){
   if(!temRecurso('separador')||!ministerioId) return;
   var btn=document.getElementById('btnMtDrive');
-  var token;
+  var token, extrasMt=[];
   btn.disabled=true; mtStatus('Abrindo o login do Google…');
   mtPedirToken().then(function(t){
     token=t;
@@ -4052,6 +4080,21 @@ function mtConectarDrive(){
         .then(function(f){ return f.trashed?null:mtCfg.pastaId; }, function(){ return null; });
     }
     return null;
+  }).then(function(existente){
+    /* procura pastas "Um Só Corpo/Multitracks" que o sistema já criou nesta conta (evita duplicar) */
+    mtStatus('Procurando a pasta no Drive…');
+    return mtAcharPastasMt(token).then(function(achadas){
+      var ids=achadas.map(function(a){ return a.id; });
+      if(existente && ids.indexOf(existente)<0) achadas.unshift({id:existente,musicas:-1});
+      if(existente){ extrasMt=achadas.filter(function(a){ return a.id!==existente; }).map(function(a){ return a.id; }); return existente; }
+      if(achadas.length){
+        /* fica a que tem mais músicas; as outras continuam sendo lidas como "extras" */
+        achadas.sort(function(a,b){ return b.musicas-a.musicas; });
+        extrasMt=achadas.slice(1).map(function(a){ return a.id; });
+        return achadas[0].id;
+      }
+      return null;
+    });
   }).then(function(existente){
     if(existente) return existente;
     if(mtEhDrive(mtCfg) && !confirm('Esta conta Google não enxerga a pasta conectada antes. Criar uma pasta nova nesta conta?')) throw new Error('cancelado');
@@ -4063,10 +4106,14 @@ function mtConectarDrive(){
     });
   }).then(function(pastaId){
     mtStatus('Liberando o acesso dos membros…');
-    return mtApi(token,'POST','https://www.googleapis.com/drive/v3/files/'+pastaId+'/permissions?fields=id',{role:'reader',type:'anyone'})
-      .then(function(){ return pastaId; });
+    var todas=[pastaId].concat(extrasMt);
+    return Promise.all(todas.map(function(id,i){
+      return mtApi(token,'POST','https://www.googleapis.com/drive/v3/files/'+id+'/permissions?fields=id',{role:'reader',type:'anyone'})
+        .catch(function(e){ if(i===0) throw e; });
+    })).then(function(){ return pastaId; });
   }).then(function(pastaId){
     var valor={tipo:'drive',pastaId:pastaId,pastaNome:'Um Só Corpo/Multitracks',conectadoEm:Date.now()};
+    if(extrasMt.length) valor.pastasExtras=extrasMt;
     return col.doc(ministerioId).update({multitrack:valor}).then(function(){ mtCfg=valor; });
   }).then(function(){
     mtPreencherForm(); mtStatus('Pronto! Pasta criada e conectada.','ok'); carregarPastasMt();
@@ -4080,7 +4127,7 @@ var SCRIPT_MT="/**\n * Um Só Corpo — Multitracks no Google Drive\n * --------
 function abrirSeparador(){
   if(!mtEhDrive(mtCfg)){ alert('Conecte o Google Drive primeiro.'); return; }
   var musicas=[]; document.querySelectorAll('#linhasRepertorio .nomeMusica').forEach(function(i){ var v=i.value.trim(); if(v) musicas.push(v); });
-  var ctx={pastaId:mtCfg.pastaId, ministerioId:ministerioId, musicas:musicas, pastas:_mtPastas||[], em:Date.now()};
+  var ctx={pastaId:mtCfg.pastaId, pastasExtras:mtCfg.pastasExtras||[], ministerioId:ministerioId, musicas:musicas, pastas:_mtPastas||[], em:Date.now()};
   function gravar(){ try{ localStorage.setItem('usc_separador_ctx', JSON.stringify(ctx)); }catch(e){} }
   gravar();
   window.open('separador.html','_blank');
