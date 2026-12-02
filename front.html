@@ -1232,6 +1232,8 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
   function driveApi(cfg) {
     const pastaId = String(cfg.pastaId || '').trim();
     const chave = String(cfg.chave || '').trim();
+    const raizes = [pastaId].concat((cfg.extras || []).filter((x) => x && x !== pastaId));   // pastas duplicadas também
+    const normal = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     if (!pastaId || !chave) throw new Error('Multitrack sem pasta do Drive configurada.');
     const BASE = 'https://www.googleapis.com/drive/v3/files';
     const SISTEMA = ['Entrada', 'Processados', 'Erros'];
@@ -1257,24 +1259,35 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
       tipo: 'drive',
       ping: async () => ({ ok: true }),
       listar: async function () {
-        const pastas = (await consulta("'" + pastaId + "' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false"))
-          .filter((p) => SISTEMA.indexOf(p.name) < 0);
+        let pastas = [];
+        for (let i = 0; i < raizes.length; i++) {
+          try {
+            const l = await consulta("'" + raizes[i] + "' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+            pastas = pastas.concat(l.map((p) => Object.assign(p, { _raiz: i })));
+          } catch (e) { if (i === 0) throw e; }
+        }
+        pastas = pastas.filter((p) => SISTEMA.indexOf(p.name) < 0);
         let arqs = [];
         for (let i = 0; i < pastas.length; i += 30) {
           const g = pastas.slice(i, i + 30);
           arqs = arqs.concat(await consulta('(' + g.map((p) => "'" + p.id + "' in parents").join(' or ') +
             ") and trashed=false and mimeType!='application/vnd.google-apps.folder'"));
         }
-        return pastas.map((p) => {
+        const porNome = {};
+        pastas.forEach((p) => {
           const meus = arqs.filter((a) => (a.parents || []).indexOf(p.id) > -1);
-          return {
-            musica: p.name, pastaId: p.id,
+          const item = {
+            musica: p.name, pastaId: p.id, _raiz: p._raiz,
             processando: meus.some((a) => a.name === MARCADOR),
             faixas: meus.filter((a) => /\.mp3$/i.test(a.name))
               .map((a) => ({ faixa: nomeFaixa(a.name), id: a.id, tamanho: Number(a.size || 0), atualizado: a.modifiedTime }))
               .sort((x, y) => ordem(x.faixa) - ordem(y.faixa))
           };
-        }).sort((a, b) => a.musica.localeCompare(b.musica, 'pt-BR'));
+          /* a mesma música em duas pastas: fica a que tem mais faixas (empate: a da pasta principal) */
+          const k = normal(p.name), ja = porNome[k];
+          if (!ja || item.faixas.length > ja.faixas.length || (item.faixas.length === ja.faixas.length && item._raiz < ja._raiz)) porNome[k] = item;
+        });
+        return Object.values(porNome).sort((a, b) => a.musica.localeCompare(b.musica, 'pt-BR'));
       },
       baixar: async function (faixa) {
         if (temCache()) {
@@ -3059,7 +3072,7 @@ function abrirMultitrack(m){
   el('mtOverlay').classList.add('aberto');
   document.body.style.overflow='hidden';
   if(!_mtPlayer) _mtPlayer=new MultitrackUSC.Player(el('mtPlayer'),{aoMudar:function(mix){ try{localStorage.setItem(mtChaveMix(),JSON.stringify(mix));}catch(e){} }});
-  if(!_mtFonte) _mtFonte=_mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:_mtCfg.pastaId,chave:GOOGLE_API_KEY})
+  if(!_mtFonte) _mtFonte=_mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:_mtCfg.pastaId,extras:_mtCfg.pastasExtras||[],chave:GOOGLE_API_KEY})
                                         : MultitrackUSC.drive({url:_mtCfg.url,token:_mtCfg.token||''});
   _mtPlayer.descarregar(); _mtPlayer._vazio('Procurando as faixas…');
   var pasta=_mtPasta;
