@@ -320,7 +320,39 @@ function abrirMix(retorno) {
   if (modoTeste) $('aviso-teste').textContent = 'Modo teste do técnico: você está vendo o retorno de ' + (retorno.nome || retorno.email);
   mostrarTela('tela-mix');
   manterTelaLigada();
+  girar(preferenciaGiro());
 }
+
+/* ---------- Tela deitada (como a Ui24R) ---------- */
+// Usa o plugin nativo de orientação; se não existir (ex.: no navegador), só ignora.
+function pluginOrientacao() {
+  try {
+    const C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return null;
+    return (C.Plugins && C.Plugins.ScreenOrientation) || (C.registerPlugin ? C.registerPlugin('ScreenOrientation') : null);
+  } catch (e) { return null; }
+}
+function preferenciaGiro() {
+  try { return localStorage.getItem('meuRetorno.giro') || 'landscape'; } catch (e) { return 'landscape'; }
+}
+async function girar(modo) {
+  const p = pluginOrientacao();
+  try {
+    if (p) { if (modo) await p.lock({ orientation: modo }); else await p.unlock(); }
+    else if (modo && screen.orientation && screen.orientation.lock) await screen.orientation.lock(modo);
+  } catch (e) {}
+}
+$('btn-girar').onclick = () => {
+  const novo = preferenciaGiro() === 'landscape' ? 'portrait' : 'landscape';
+  try { localStorage.setItem('meuRetorno.giro', novo); } catch (e) {}
+  girar(novo);
+};
+// Saiu da tela do retorno? Volta a deixar o celular girar livremente.
+const _mostrarTelaOriginal = mostrarTela;
+mostrarTela = function (id) {
+  if (id !== 'tela-mix' && $('tela-mix').classList.contains('ativa')) girar(null);
+  _mostrarTelaOriginal(id);
+};
 
 function montarMix() {
   faixasPorChave = {};
@@ -334,9 +366,12 @@ function montarMix() {
   // Volume geral do retorno
   const master = $('mix-master');
   master.innerHTML = '';
-  master.className = 'faixa master';
+  master.className = 'mesa-master';
   if (r.master !== false) {
-    criarFaixa(master, 'GERAL DO RETORNO',
+    const div = document.createElement('div');
+    div.className = 'faixa master';
+    master.appendChild(div);
+    criarFaixa(div, 'GERAL',
       mesa.chavesDoMasterAux(aux, 'mix'), mesa.chavesDoMasterAux(aux, 'mute'));
   } else {
     master.classList.add('escondido');
@@ -363,26 +398,58 @@ function montarMix() {
   if (!mostrados) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao responsável pela mesa para escolher os seus canais no gerenciador.</p>';
 }
 
-// Cria uma faixa (nome + dB + slider + botão M) e liga ela à mesa.
+// Converte dB → posição do fader (0..1), procurando pela curva da própria mesa.
+function dbParaFader(db) {
+  let a = 0, b = 1;
+  for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (faderParaDb(m) < db) a = m; else b = m; }
+  return (a + b) / 2;
+}
+const MARCAS_DB = [10, 5, 0, -5, -10, -20, -30, -40, -50];
+
+// Cria uma faixa no estilo da Ui24R (dB em cima, M, fader vertical, nome embaixo) e liga à mesa.
 //  chavesValor: chaves que mudam quando arrasta (1ª é a usada para ler)
 //  chavesMute:  chaves que mudam quando aperta M
+//
+// O fader SÓ se mexe quando você pega a "capa" (o botão do fader) e arrasta — e ele anda
+// junto com o dedo, sem pular. Encostar na trilha ou arrastar de lado não muda nada:
+// assim dá para rolar os canais para o lado sem mexer em volume sem querer.
 function criarFaixa(div, titulo, chavesValor, chavesMute) {
   div.innerHTML = '';
-  const nome = document.createElement('span'); nome.className = 'nome'; nome.textContent = titulo;
-  const db = document.createElement('span'); db.className = 'db';
-  const slider = document.createElement('input');
-  slider.type = 'range'; slider.min = 0; slider.max = 1; slider.step = 0.001;
-  const mute = document.createElement('button'); mute.className = 'mute'; mute.textContent = 'M';
-  div.append(nome, db, slider, mute);
+  const db = document.createElement('div'); db.className = 'db';
+  const mute = document.createElement('button'); mute.className = 'mute'; mute.textContent = 'MUTE';
+  const fader = document.createElement('div'); fader.className = 'fader';
+  const escala = document.createElement('div'); escala.className = 'escala';
+  const trilho = document.createElement('div'); trilho.className = 'trilho';
+  const capa = document.createElement('div'); capa.className = 'capa';
+  capa.innerHTML = '<i></i><i></i><i></i>';
+  const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = titulo;
+  fader.append(escala, trilho, capa);
+  div.append(db, mute, fader, nome);
 
-  let arrastando = false;
-  let timerSoltar = null;
-
-  const mostrarValor = (v) => { slider.value = v; db.textContent = textoDb(v); };
+  let valor = 0, arrastando = false;
+  const ALT_CAPA = 46;
+  const curso = () => Math.max(1, fader.clientHeight - ALT_CAPA);
+  const posicionar = () => { capa.style.transform = `translateY(${(1 - valor) * curso()}px)`; };
+  const desenharEscala = () => {
+    escala.innerHTML = '';
+    for (const d of MARCAS_DB) {
+      const y = ALT_CAPA / 2 + (1 - dbParaFader(d)) * curso();
+      const m = document.createElement('span');
+      m.style.top = y + 'px';
+      m.textContent = d > 0 ? '+' + d : String(d);
+      if (d === 0) m.className = 'zero';
+      escala.appendChild(m);
+    }
+  };
+  const mostrarValor = (v) => { valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(valor); posicionar(); };
   const mostrarMute = (m) => div.classList.toggle('mutado', !!m);
 
   mostrarValor(mesa.estado[chavesValor[0]] ?? 0);
   mostrarMute(mesa.estado[chavesMute[0]]);
+  // A altura só é conhecida depois de desenhar a tela (e muda ao girar o celular).
+  const redesenhar = () => { posicionar(); desenharEscala(); };
+  requestAnimationFrame(redesenhar);
+  if (window.ResizeObserver) new ResizeObserver(redesenhar).observe(fader);
 
   // Envia no máximo a cada 40 ms enquanto arrasta (não afoga o Wi-Fi da mesa).
   let pendente = null, agendado = false;
@@ -396,19 +463,31 @@ function criarFaixa(div, titulo, chavesValor, chavesMute) {
     }, 40);
   };
 
-  const comecou = () => { arrastando = true; clearTimeout(timerSoltar); };
-  const soltou = () => { clearTimeout(timerSoltar); timerSoltar = setTimeout(() => { arrastando = false; }, 300); };
-  slider.addEventListener('pointerdown', comecou);
-  slider.addEventListener('touchstart', comecou, { passive: true });
-  slider.addEventListener('pointerup', soltou);
-  slider.addEventListener('touchend', soltou);
-  slider.addEventListener('change', soltou);
-
-  slider.addEventListener('input', () => {
-    const v = Math.round(Number(slider.value) * 1000) / 1000;
-    db.textContent = textoDb(v);
+  let yInicio = 0, vInicio = 0, idToque = null, timerSoltar = null;
+  capa.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    idToque = e.pointerId;
+    try { capa.setPointerCapture(e.pointerId); } catch (x) {}
+    yInicio = e.clientY; vInicio = valor;
+    arrastando = true; clearTimeout(timerSoltar);
+    div.classList.add('mexendo');
+  });
+  capa.addEventListener('pointermove', (e) => {
+    if (!arrastando || e.pointerId !== idToque) return;
+    const v = Math.round(Math.min(1, Math.max(0, vInicio - (e.clientY - yInicio) / curso())) * 1000) / 1000;
+    if (v === valor) return;
+    valor = v; db.textContent = textoDb(v); posicionar();
     enviarSuave(v);
   });
+  const soltar = (e) => {
+    if (e.pointerId !== idToque) return;
+    idToque = null;
+    div.classList.remove('mexendo');
+    clearTimeout(timerSoltar);
+    timerSoltar = setTimeout(() => { arrastando = false; }, 300);
+  };
+  capa.addEventListener('pointerup', soltar);
+  capa.addEventListener('pointercancel', soltar);
 
   mute.onclick = () => {
     const novo = div.classList.contains('mutado') ? 0 : 1;
