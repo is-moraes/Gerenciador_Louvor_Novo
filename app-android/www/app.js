@@ -323,7 +323,7 @@ function abrirMix(retorno) {
   girar(preferenciaGiro());
 }
 
-/* ---------- Tela deitada (como a Ui24R) ---------- */
+/* ---------- Girar a tela (opcional; por padrão segue o celular) ---------- */
 // Usa o plugin nativo de orientação; se não existir (ex.: no navegador), só ignora.
 function pluginOrientacao() {
   try {
@@ -333,7 +333,7 @@ function pluginOrientacao() {
   } catch (e) { return null; }
 }
 function preferenciaGiro() {
-  try { return localStorage.getItem('meuRetorno.giro') || 'landscape'; } catch (e) { return 'landscape'; }
+  try { return localStorage.getItem('meuRetorno.giro') || null; } catch (e) { return null; }
 }
 async function girar(modo) {
   const p = pluginOrientacao();
@@ -343,8 +343,9 @@ async function girar(modo) {
   } catch (e) {}
 }
 $('btn-girar').onclick = () => {
-  const novo = preferenciaGiro() === 'landscape' ? 'portrait' : 'landscape';
-  try { localStorage.setItem('meuRetorno.giro', novo); } catch (e) {}
+  // Alterna entre "deitada" e "livre" (segue o celular).
+  const novo = preferenciaGiro() === 'landscape' ? null : 'landscape';
+  try { if (novo) localStorage.setItem('meuRetorno.giro', novo); else localStorage.removeItem('meuRetorno.giro'); } catch (e) {}
   girar(novo);
 };
 // Saiu da tela do retorno? Volta a deixar o celular girar livremente.
@@ -404,15 +405,15 @@ function dbParaFader(db) {
   for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (faderParaDb(m) < db) a = m; else b = m; }
   return (a + b) / 2;
 }
-const MARCAS_DB = [10, 5, 0, -5, -10, -20, -30, -40, -50];
+const MARCAS_DB = [10, 0, -10, -30];
 
-// Cria uma faixa no estilo da Ui24R (dB em cima, M, fader vertical, nome embaixo) e liga à mesa.
+// Cria uma faixa no estilo da Ui24R, deitada (nome, MUTE, fader horizontal, dB) e liga à mesa.
 //  chavesValor: chaves que mudam quando arrasta (1ª é a usada para ler)
 //  chavesMute:  chaves que mudam quando aperta M
 //
 // O fader SÓ se mexe quando você pega a "capa" (o botão do fader) e arrasta — e ele anda
-// junto com o dedo, sem pular. Encostar na trilha ou arrastar de lado não muda nada:
-// assim dá para rolar os canais para o lado sem mexer em volume sem querer.
+// junto com o dedo, sem pular. Encostar na trilha ou arrastar para cima/baixo não muda nada:
+// assim dá para rolar a lista de canais sem mexer em volume sem querer.
 function criarFaixa(div, titulo, chavesValor, chavesMute) {
   div.innerHTML = '';
   const db = document.createElement('div'); db.className = 'db';
@@ -424,18 +425,18 @@ function criarFaixa(div, titulo, chavesValor, chavesMute) {
   capa.innerHTML = '<i></i><i></i><i></i>';
   const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = titulo;
   fader.append(escala, trilho, capa);
-  div.append(db, mute, fader, nome);
+  div.append(nome, mute, fader, db);
 
   let valor = 0, arrastando = false;
-  const ALT_CAPA = 46;
-  const curso = () => Math.max(1, fader.clientHeight - ALT_CAPA);
-  const posicionar = () => { capa.style.transform = `translateY(${(1 - valor) * curso()}px)`; };
+  const LARG_CAPA = 30;
+  const curso = () => Math.max(1, fader.clientWidth - LARG_CAPA);
+  const posicionar = () => { capa.style.transform = `translateX(${valor * curso()}px)`; };
   const desenharEscala = () => {
     escala.innerHTML = '';
     for (const d of MARCAS_DB) {
-      const y = ALT_CAPA / 2 + (1 - dbParaFader(d)) * curso();
+      const x = LARG_CAPA / 2 + dbParaFader(d) * curso();
       const m = document.createElement('span');
-      m.style.top = y + 'px';
+      m.style.left = x + 'px';
       m.textContent = d > 0 ? '+' + d : String(d);
       if (d === 0) m.className = 'zero';
       escala.appendChild(m);
@@ -468,13 +469,13 @@ function criarFaixa(div, titulo, chavesValor, chavesMute) {
     e.preventDefault();
     idToque = e.pointerId;
     try { capa.setPointerCapture(e.pointerId); } catch (x) {}
-    yInicio = e.clientY; vInicio = valor;
+    yInicio = e.clientX; vInicio = valor;
     arrastando = true; clearTimeout(timerSoltar);
     div.classList.add('mexendo');
   });
   capa.addEventListener('pointermove', (e) => {
     if (!arrastando || e.pointerId !== idToque) return;
-    const v = Math.round(Math.min(1, Math.max(0, vInicio - (e.clientY - yInicio) / curso())) * 1000) / 1000;
+    const v = Math.round(Math.min(1, Math.max(0, vInicio + (e.clientX - yInicio) / curso())) * 1000) / 1000;
     if (v === valor) return;
     valor = v; db.textContent = textoDb(v); posicionar();
     enviarSuave(v);
