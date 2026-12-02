@@ -1267,12 +1267,16 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
           } catch (e) { if (i === 0) throw e; }
         }
         pastas = pastas.filter((p) => SISTEMA.indexOf(p.name) < 0);
+        /* uma consulta por pasta de música: o Google recusa "pasta A ou pasta B" para quem não está logado */
         let arqs = [];
-        for (let i = 0; i < pastas.length; i += 30) {
-          const g = pastas.slice(i, i + 30);
-          arqs = arqs.concat(await consulta('(' + g.map((p) => "'" + p.id + "' in parents").join(' or ') +
-            ") and trashed=false and mimeType!='application/vnd.google-apps.folder'"));
-        }
+        const fila = pastas.slice();
+        const trabalhador = async () => {
+          for (let p = fila.shift(); p; p = fila.shift()) {
+            try { arqs = arqs.concat(await consulta("'" + p.id + "' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'")); }
+            catch (e) { /* pula a pasta com problema */ }
+          }
+        };
+        await Promise.all([1, 2, 3, 4, 5, 6].map(trabalhador));
         const porNome = {};
         pastas.forEach((p) => {
           const meus = arqs.filter((a) => (a.parents || []).indexOf(p.id) > -1);
