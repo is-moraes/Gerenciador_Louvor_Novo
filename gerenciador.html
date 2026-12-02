@@ -4034,7 +4034,7 @@ function mtPedirToken(){
   return new Promise(function(ok,falha){
     if(!(window.google&&google.accounts&&google.accounts.oauth2)) return falha(new Error('o login do Google ainda está carregando. Tente de novo em alguns segundos.'));
     var cli=google.accounts.oauth2.initTokenClient({
-      client_id: YT_CLIENT_ID_PADRAO, scope: MT_SCOPE, include_granted_scopes: false,
+      client_id: YT_CLIENT_ID_PADRAO, scope: MT_SCOPE, include_granted_scopes: false, prompt: 'select_account',
       callback: function(r){ if(r&&r.access_token) ok(r.access_token); else falha(new Error((r&&(r.error_description||r.error))||'login cancelado')); },
       error_callback: function(e){ falha(new Error(e&&e.type==='popup_closed'?'janela do Google fechada':(e&&e.message)||'não foi possível abrir o login do Google')); }
     });
@@ -4067,10 +4067,21 @@ function mtAcharPastasMt(token){
     });
   }).catch(function(){ return []; });
 }
+/* a pasta continua visível por link? (para não perder a pasta de outra conta Google) */
+function mtPastaPublica(id){
+  if(!id) return Promise.resolve(false);
+  return fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?fields=id,trashed&key='+GOOGLE_API_KEY)
+    .then(function(r){ return r.ok?r.json():null; }).then(function(f){ return !!(f&&!f.trashed); }).catch(function(){ return false; });
+}
+/* mostra de qual conta Google é a pasta conectada (evita confusão entre contas) */
+function mtDonoDaPasta(id){
+  return fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?fields=owners(emailAddress)&key='+GOOGLE_API_KEY)
+    .then(function(r){ return r.ok?r.json():{}; }).then(function(f){ return (f.owners&&f.owners[0]&&f.owners[0].emailAddress)||''; }).catch(function(){ return ''; });
+}
 function mtConectarDrive(){
   if(!temRecurso('separador')||!ministerioId) return;
   var btn=document.getElementById('btnMtDrive');
-  var token, extrasMt=[];
+  var token, extrasMt=[], mantidaDeOutraConta=false;
   btn.disabled=true; mtStatus('Abrindo o login do Google…');
   mtPedirToken().then(function(t){
     token=t;
@@ -4083,14 +4094,26 @@ function mtConectarDrive(){
   }).then(function(existente){
     /* procura pastas "Um Só Corpo/Multitracks" que o sistema já criou nesta conta (evita duplicar) */
     mtStatus('Procurando a pasta no Drive…');
-    return mtAcharPastasMt(token).then(function(achadas){
-      var ids=achadas.map(function(a){ return a.id; });
-      if(existente && ids.indexOf(existente)<0) achadas.unshift({id:existente,musicas:-1});
-      if(existente){ extrasMt=achadas.filter(function(a){ return a.id!==existente; }).map(function(a){ return a.id; }); return existente; }
+    return Promise.all([mtAcharPastasMt(token), mtPastaPublica(mtCfg&&mtCfg.pastaId)]).then(function(res){
+      var achadas=res[0], antigaPublica=res[1];
+      var anteriores=((mtCfg&&mtCfg.pastasExtras)||[]).slice();
+      var juntar=function(lista){ lista.forEach(function(id){ if(id && extrasMt.indexOf(id)<0) extrasMt.push(id); }); };
+      if(existente){
+        juntar(achadas.map(function(a){ return a.id; }).concat(anteriores).filter(function(id){ return id!==existente; }));
+        return existente;
+      }
+      /* a pasta conectada antes é de OUTRA conta Google, mas continua acessível: mantém ela como principal
+         e junta as pastas desta conta como extras (nada é perdido) */
+      if(antigaPublica){
+        mantidaDeOutraConta=true;
+        juntar(achadas.map(function(a){ return a.id; }).concat(anteriores).filter(function(id){ return id!==mtCfg.pastaId; }));
+        return mtCfg.pastaId;
+      }
+      juntar(anteriores);
       if(achadas.length){
         /* fica a que tem mais músicas; as outras continuam sendo lidas como "extras" */
         achadas.sort(function(a,b){ return b.musicas-a.musicas; });
-        extrasMt=achadas.slice(1).map(function(a){ return a.id; });
+        juntar(achadas.slice(1).map(function(a){ return a.id; }));
         return achadas[0].id;
       }
       return null;
@@ -4109,14 +4132,15 @@ function mtConectarDrive(){
     var todas=[pastaId].concat(extrasMt);
     return Promise.all(todas.map(function(id,i){
       return mtApi(token,'POST','https://www.googleapis.com/drive/v3/files/'+id+'/permissions?fields=id',{role:'reader',type:'anyone'})
-        .catch(function(e){ if(i===0) throw e; });
+        .catch(function(e){ if(i===0 && !mantidaDeOutraConta) throw e; });   /* pastas de outra conta já estão liberadas */
     })).then(function(){ return pastaId; });
   }).then(function(pastaId){
     var valor={tipo:'drive',pastaId:pastaId,pastaNome:'Um Só Corpo/Multitracks',conectadoEm:Date.now()};
     if(extrasMt.length) valor.pastasExtras=extrasMt;
     return col.doc(ministerioId).update({multitrack:valor}).then(function(){ mtCfg=valor; });
   }).then(function(){
-    mtPreencherForm(); mtStatus('Pronto! Pasta criada e conectada.','ok'); carregarPastasMt();
+    mtPreencherForm(); carregarPastasMt();
+    mtStatus('Pronto! Pasta conectada'+(extrasMt.length?' (e mais '+extrasMt.length+' pasta(s) duplicada(s) sendo lidas junto)':'')+'.','ok');
     try{ google.accounts.oauth2.revoke(token,function(){}); }catch(e){}
   }).catch(function(e){
     mtStatus(e.message==='cancelado'?'':'Erro: '+e.message, e.message==='cancelado'?'':'erro');
@@ -4149,6 +4173,7 @@ function mtPreencherForm(){
   var drive=mtEhDrive(c), legado=!drive&&!!c.url;
   box.classList.toggle('ok',drive);
   document.getElementById('mtDriveTit').textContent = drive?'Google Drive conectado':(legado?'Usando a configuração antiga (Apps Script)':'Google Drive não conectado');
+  if(drive){ var idDono=c.pastaId; mtDonoDaPasta(idDono).then(function(em){ var el=document.getElementById('mtDriveSub'); if(el && em && mtCfg && mtCfg.pastaId===idDono) el.textContent='Pasta: Meu Drive › Um Só Corpo › Multitracks — conta '+em+((mtCfg.pastasExtras||[]).length?' (+ '+mtCfg.pastasExtras.length+' pasta(s) duplicada(s) lidas junto)':''); }); }
   document.getElementById('mtDriveSub').textContent = drive?'Pasta: Meu Drive › Um Só Corpo › Multitracks':(legado?'Funciona normalmente. Se quiser simplificar, conecte o Google Drive.':'Entre com a conta Google da igreja. O sistema cria a pasta e deixa tudo pronto.');
   document.getElementById('btnMtDrive').innerHTML = drive?'<i class="fa-brands fa-google"></i> Reconectar':'<i class="fa-brands fa-google"></i> Conectar Google Drive';
   var ab=document.getElementById('mtAbrirPasta'); ab.style.display=drive?'':'none'; if(drive) ab.href='https://drive.google.com/drive/folders/'+c.pastaId;
