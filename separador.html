@@ -629,9 +629,15 @@ function enviar(){
   return api('GET', DRIVE+'files/'+ctx.pastaId+'?fields=id,trashed').catch(function(e){
     throw new Error(e.status===404 ? 'esta conta Google não enxerga a pasta Multitracks. Entre com a mesma conta conectada no gerenciador.' : e.message);
   }).then(function(){
-    return api('GET', DRIVE+'files?pageSize=10&fields=files(id,name)&q='+encodeURIComponent("'"+ctx.pastaId+"' in parents and name='"+q(musica)+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"));
+    /* procura a pasta da música na pasta principal e também nas duplicadas (se houver) */
+    var raizes = [ctx.pastaId].concat((ctx.pastasExtras||[]).filter(function(x){ return x && x !== ctx.pastaId; }));
+    var pais = '(' + raizes.map(function(r){ return "'"+r+"' in parents"; }).join(' or ') + ')';
+    return api('GET', DRIVE+'files?pageSize=10&fields=files(id,name,parents)&q='+encodeURIComponent(pais+" and name='"+q(musica)+"' and mimeType='application/vnd.google-apps.folder' and trashed=false"));
   }).then(function(r){
-    if (r.files && r.files.length) return r.files[0].id;
+    if (r.files && r.files.length) {
+      var principal = r.files.filter(function(f){ return (f.parents||[]).indexOf(ctx.pastaId) > -1; })[0];
+      return (principal || r.files[0]).id;
+    }
     return api('POST', DRIVE+'files?fields=id', {name:musica, mimeType:'application/vnd.google-apps.folder', parents:[ctx.pastaId]}).then(function(p){ return p.id; });
   }).then(function(id){
     pastaMusica = id;
