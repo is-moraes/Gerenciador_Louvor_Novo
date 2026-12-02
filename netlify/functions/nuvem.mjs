@@ -6,10 +6,13 @@
  *   REPLICATE_API_TOKEN   (obrigatória) chave secreta do Replicate — só existe aqui, nunca no site
  *   LIMITE_NUVEM          (opcional) separações por igreja por mês. Padrão: 20
  *   REPLICATE_VERSAO      (opcional) versão do modelo ryan5453/demucs
+ *   MVSEP_API_TOKEN       (opcional) chave do MVSep — liga a opção "separar o violão da guitarra" (6 faixas)
+ *
+ * Custo na cota do mês: normal = 1 · alta qualidade = 3 · violão separado = +1
  *
  * Ações (POST JSON):
  *   { acao:'cota',    idToken, ministerioId }                       → { usados, limite, restantes }
- *   { acao:'iniciar', idToken, ministerioId, audioUrl, modelo }      → { id, restantes }
+ *   { acao:'iniciar', idToken, ministerioId, audioUrl, modelo, alta, violao } → { id, restantes }
  *   { acao:'status',  idToken, ministerioId, id }                    → { status, faixas:{nome:url}, erro }
  *   { acao:'baixar',  idToken, ministerioId, id, faixa }             → arquivo MP3 (se o navegador não puder baixar direto)
  */
@@ -21,6 +24,8 @@ const SITE = 'https://louvo-gerent.netlify.app/';
 const VERSAO = process.env.REPLICATE_VERSAO || '5a7041cc9b82e5a558fea6b3d7b12dea89625e89da33f0447bd727c2d0ab9e77';
 const LIMITE = parseInt(process.env.LIMITE_NUVEM || '20', 10);
 const MODELOS = { '4': 'htdemucs', '6': 'htdemucs_6s' };
+const CUSTO_ALTA = 3;      // htdemucs_ft + 2 passadas ≈ 3x o custo do normal
+const MVSEP = 'https://mvsep.com/api/separation/';
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (dados, status = 200) => new Response(JSON.stringify(dados), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
@@ -98,6 +103,57 @@ function faixasDaSaida(saida) {
   return out;
 }
 
+/* MVSep: violão (acoustic-guitar) × guitarra (o resto da faixa de guitarra) */
+async function etapaViolao(dono, id, urlGuitarra, store) {
+  if (dono.mvFaixas) return { pronto: true, faixas: dono.mvFaixas };
+  if (dono.mvFalhou) return { pronto: true, faixas: {}, aviso: dono.mvFalhou };
+  const salvar = () => store.setJSON(`pred/${id}`, dono);
+  const desistir = async (msg) => {
+    dono.mvFalhou = 'Não deu para separar o violão (' + msg + '). A guitarra veio junto com o violão.';
+    /* devolve o +1 do violão na cota */
+    if (dono.chaveUso && !dono.devolvidoViolao) {
+      const u2 = (await store.get(dono.chaveUso, { type: 'json' })) || { qtd: 0, itens: [] };
+      u2.qtd = Math.max(0, u2.qtd - 1); await store.setJSON(dono.chaveUso, u2); dono.devolvidoViolao = true;
+    }
+    await salvar(); return { pronto: true, faixas: {}, aviso: dono.mvFalhou };
+  };
+  try {
+    if (!dono.mvHash) {
+      const f = new FormData();
+      f.append('api_token', process.env.MVSEP_API_TOKEN);
+      f.append('url', urlGuitarra);
+      f.append('remote_type', 'direct');
+      f.append('sep_type', '66');          // MVSep Acoustic Guitar (acoustic-guitar, other)
+      f.append('add_opt2', '0');           // a entrada já é só a guitarra
+      f.append('output_format', '0');      // MP3 320 kbps
+      const r = await fetch(MVSEP + 'create', { method: 'POST', body: f });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.success || !d.data || !d.data.hash) return desistir((d.data && d.data.message) || ('HTTP ' + r.status));
+      dono.mvHash = d.data.hash; dono.mvEm = Date.now(); await salvar();
+      return { pronto: false };
+    }
+    const r = await fetch(MVSEP + 'get?hash=' + encodeURIComponent(dono.mvHash));
+    const d = await r.json().catch(() => ({}));
+    if (d.status === 'failed' || d.status === 'not_found') return desistir((d.data && d.data.message) || d.status);
+    if (d.status !== 'done') {
+      if (Date.now() - (dono.mvEm || 0) > 15 * 60 * 1000) return desistir('demorou demais');
+      return { pronto: false };
+    }
+    const arquivos = (d.data && d.data.files) || [];
+    const out = {};
+    for (const a of arquivos) {
+      const u = String(a.url || '').replace(/\\\//g, '/'), nome = String(a.download || a.type || u);
+      if (/acoustic/i.test(nome)) out['violão'] = u;
+      else if (/other|instrum/i.test(nome)) out.guitarra = u;
+    }
+    if (!out['violão']) return desistir('o serviço não devolveu o violão');
+    dono.mvFaixas = out; await salvar();
+    return { pronto: true, faixas: out };
+  } catch (e) {
+    return desistir('erro de conexão');
+  }
+}
+
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response('', { headers: CORS });
   if (req.method !== 'POST') return erro('Use POST.', 405);
@@ -112,10 +168,15 @@ export default async (req) => {
     const chaveUso = `uso/${p.ministerioId}/${mesAtual()}`;
     const uso = (await store.get(chaveUso, { type: 'json' })) || { qtd: 0, itens: [] };
 
-    if (p.acao === 'cota') return json({ usados: uso.qtd, limite, restantes: Math.max(0, limite - uso.qtd) });
+    if (p.acao === 'cota') return json({ usados: uso.qtd, limite, restantes: Math.max(0, limite - uso.qtd), alta: true, custoAlta: CUSTO_ALTA, violao: !!process.env.MVSEP_API_TOKEN });
 
     if (p.acao === 'iniciar') {
+      const seis = p.modelo === '6';
+      const alta = !seis && p.alta === true;                       // não existe versão "ft" do modelo de 6 faixas
+      const violao = seis && p.violao === true && !!process.env.MVSEP_API_TOKEN;
+      const custo = (alta ? CUSTO_ALTA : 1) + (violao ? 1 : 0);
       if (uso.qtd >= limite) throw [429, `Vocês já usaram as ${limite} separações na nuvem deste mês. Use a opção "No meu computador" ou aguarde o próximo mês.`];
+      if (uso.qtd + custo > limite) throw [429, `Esta separação conta como ${custo} e restam só ${limite - uso.qtd} este mês. Desmarque "Alta qualidade"/"violão" ou use "No meu computador".`];
       const url = String(p.audioUrl || '');
       if (!/^https:\/\/(drive\.usercontent\.google\.com|drive\.google\.com)\//.test(url)) throw [400, 'Endereço do áudio inválido.'];
       /* confere se o Google entrega o arquivo para quem não está logado (senão a nuvem não consegue ler) */
@@ -126,11 +187,15 @@ export default async (req) => {
 
       const pred = await replicate('predictions', {
         method: 'POST',
-        body: JSON.stringify({ version: VERSAO, input: { audio: url, model: MODELOS[p.modelo] || 'htdemucs', output_format: 'mp3', mp3_bitrate: 192, clip_mode: 'rescale' } })
+        body: JSON.stringify({ version: VERSAO, input: {
+          audio: url, model: alta ? 'htdemucs_ft' : (MODELOS[p.modelo] || 'htdemucs'),
+          output_format: 'mp3', mp3_bitrate: 320, clip_mode: 'rescale',
+          ...(alta ? { shifts: 2, overlap: 0.25 } : {})
+        } })
       });
-      uso.qtd += 1; uso.itens.push({ id: pred.id, em: Date.now(), modelo: p.modelo, musica: String(p.musica || '').slice(0, 120) });
+      uso.qtd += custo; uso.itens.push({ id: pred.id, em: Date.now(), modelo: p.modelo, alta, violao, custo, musica: String(p.musica || '').slice(0, 120) });
       await store.setJSON(chaveUso, uso);
-      await store.setJSON(`pred/${pred.id}`, { ministerioId: p.ministerioId, em: Date.now(), chaveUso });
+      await store.setJSON(`pred/${pred.id}`, { ministerioId: p.ministerioId, em: Date.now(), chaveUso, custo, violao });
       return json({ id: pred.id, restantes: Math.max(0, limite - uso.qtd) });
     }
 
@@ -139,16 +204,25 @@ export default async (req) => {
       const dono = await store.get(`pred/${p.id}`, { type: 'json' });
       if (!dono || dono.ministerioId !== p.ministerioId) throw [403, 'Esta separação não pertence ao seu ministério.'];
       const pred = await replicate('predictions/' + p.id);
-      const faixas = faixasDaSaida(pred.output);
+      let faixas = faixasDaSaida(pred.output);
+      let status = pred.status, etapa = null, aviso = null;
 
       /* se a nuvem falhar, a separação não conta na cota */
       if ((pred.status === 'failed' || pred.status === 'canceled') && !dono.devolvido && dono.chaveUso) {
         const u2 = (await store.get(dono.chaveUso, { type: 'json' })) || { qtd: 0, itens: [] };
-        u2.qtd = Math.max(0, u2.qtd - 1); await store.setJSON(dono.chaveUso, u2);
+        u2.qtd = Math.max(0, u2.qtd - (dono.custo || 1)); await store.setJSON(dono.chaveUso, u2);
         dono.devolvido = true; await store.setJSON(`pred/${p.id}`, dono);
       }
+
+      /* 2ª etapa (opcional): separar o violão da guitarra no MVSep, usando a faixa "guitarra" do Demucs */
+      if (pred.status === 'succeeded' && dono.violao && faixas.guitarra) {
+        const r = await etapaViolao(dono, p.id, faixas.guitarra, store);
+        if (r.pronto) { faixas = { ...faixas, ...r.faixas }; aviso = r.aviso || null; }
+        else { status = 'processing'; etapa = 'violao'; }
+      }
+
       if (p.acao === 'status') {
-        return json({ status: pred.status, faixas, erro: pred.status === 'failed' ? String(pred.error || 'falhou').slice(0, 300) : null, tempo: pred.metrics && pred.metrics.predict_time });
+        return json({ status, etapa, aviso, faixas, erro: pred.status === 'failed' ? String(pred.error || 'falhou').slice(0, 300) : null, tempo: pred.metrics && pred.metrics.predict_time });
       }
       const u = faixas[p.faixa];
       if (!u) throw [404, 'Faixa não encontrada.'];
