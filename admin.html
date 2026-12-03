@@ -127,6 +127,39 @@
   .rec-ic.on.separador { background:#7c3aed; color:#fff; border-color:#7c3aed; }
   .rec-ic.on.playlistYt { background:#ff0000; color:#fff; border-color:#ff0000; }
   .rec-ic.on.playlistSp { background:#1db954; color:#fff; border-color:#1db954; }
+  .rec-ic.on.equipe { background:#0ea5e9; color:#fff; border-color:#0ea5e9; }
+  .rec-ic.on.banner { background:#f59e0b; color:#fff; border-color:#f59e0b; }
+  .rec-ic.on.nuvem { background:#6366f1; color:#fff; border-color:#6366f1; }
+  .rec-ic.on.retorno { background:#10b981; color:#fff; border-color:#10b981; }
+  .rec-icons { flex-wrap:wrap; }
+  .plano-outro { background:#0d948818; color:#0f766e; border-color:#0d948845; }
+  /* ── Editor de planos ── */
+  .planos-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:.8rem; margin-top:.4rem; }
+  .pl-card { border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:1rem; display:flex; flex-direction:column; gap:.45rem; background:var(--bg); }
+  .pl-card.destaque { border-color:var(--accent); box-shadow:0 0 0 3px rgba(79,70,229,.08); }
+  .pl-card .pl-top { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+  .pl-card .pl-nome { font-weight:800; font-size:1rem; }
+  .pl-card .pl-preco { font-size:1.35rem; font-weight:800; color:var(--accent); }
+  .pl-card .pl-preco small { font-size:.75rem; color:var(--fg2); font-weight:600; }
+  .pl-card .pl-desc { font-size:.78rem; color:var(--fg2); line-height:1.45; }
+  .pl-card .pl-meta { font-size:.74rem; color:var(--fg2); display:flex; gap:.6rem; flex-wrap:wrap; }
+  .pl-tag { font-size:.62rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:.12rem .45rem; border-radius:6px; background:var(--accent); color:#fff; white-space:nowrap; }
+  .pl-tag.cinza { background:var(--border); color:var(--fg2); }
+  .pl-card .pl-acoes { display:flex; gap:.4rem; margin-top:auto; padding-top:.3rem; }
+  .pl-novo { border-style:dashed; align-items:center; justify-content:center; cursor:pointer; color:var(--fg2); font-weight:700; min-height:150px; }
+  .pl-novo:hover { border-color:var(--accent); color:var(--accent); }
+  .contato-linha { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); font-size:.85rem; }
+  .contato-linha input { flex:1; min-width:200px; padding:.55rem .8rem; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); color:var(--fg); font-family:var(--font); font-size:.88rem; outline:none; }
+  .fld { display:flex; flex-direction:column; gap:.3rem; margin-bottom:.7rem; }
+  .fld label, .lbl-up { font-size:.72rem; font-weight:700; color:var(--fg2); text-transform:uppercase; letter-spacing:.05em; }
+  .fld input, .fld textarea, .fld select { padding:.6rem .8rem; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); color:var(--fg); font-family:var(--font); font-size:.9rem; outline:none; width:100%; }
+  .fld textarea { min-height:64px; resize:vertical; }
+  .fld-linha { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+  .chk-linha { display:flex; gap:1.2rem; flex-wrap:wrap; margin:.2rem 0 .8rem; font-size:.86rem; }
+  .chk-linha label { display:flex; align-items:center; gap:.4rem; cursor:pointer; }
+  .nuvem-lim { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:.82rem; color:var(--fg2); padding:.5rem .85rem; margin-top:.55rem; border:1.5px dashed var(--border); border-radius:var(--radius-sm); }
+  .nuvem-lim input { width:80px; padding:.4rem .5rem; background:var(--bg); border:1.5px solid var(--border); border-radius:8px; color:var(--fg); font-family:var(--font); }
+  .modal-scroll { max-height:calc(100vh - 2rem); overflow-y:auto; }
   .btn-recursos { color:#7c3aed; border-color:#7c3aed; background:transparent; }
   .btn-recursos:hover { background:#7c3aed; color:#fff; }
   .rec-lista { display:flex; flex-direction:column; gap:.55rem; margin-top:.4rem; }
@@ -205,6 +238,20 @@
     <p class="msg-feedback" id="msgNovoUser"></p>
   </div>
 
+  <div class="card">
+    <div class="card-header">
+      <h2><i class="fa-solid fa-tags"></i> Planos e preços</h2>
+      <span style="font-size:.78rem;color:var(--fg2);">É o que os líderes veem em <b>Meu plano</b>, no gerenciador.</span>
+    </div>
+    <div class="planos-grid" id="planosGrid"><div class="loading"><i class="fa-solid fa-spinner"></i> Carregando…</div></div>
+    <div class="contato-linha">
+      <span><i class="fa-brands fa-whatsapp" style="color:#25d366;"></i> <b>WhatsApp para contratar</b> (com DDI e DDD):</span>
+      <input type="tel" id="cfgWhats" placeholder="Ex.: 5516999999999">
+      <button class="btn-add" id="btnSalvarContato" style="padding:.55rem 1rem;"><i class="fa-solid fa-check"></i> Salvar</button>
+    </div>
+    <p class="msg-feedback" id="msgPlanos"></p>
+  </div>
+
   <div class="card migra-card oculto" id="cardMigrar">
     <span class="mi-ic"><i class="fa-solid fa-shield-halved"></i></span>
     <div class="mi-txt"><b id="migraQtd">—</b> ainda usa(m) o login antigo, com a senha gravada junto dos dados públicos.
@@ -256,10 +303,38 @@
     <label style="display:block;font-size:.78rem;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem;">Plano</label>
     <select id="recPlano" class="sel-plano" onchange="recEscolherPlano(this.value)"></select>
     <div class="rec-lista" id="recLista"></div>
+    <div class="nuvem-lim" id="recNuvemBox"><i class="fa-solid fa-cloud"></i> Separações na nuvem por mês: <input type="number" id="recNuvemLim" min="0" max="500" value="20"></div>
     <p style="font-size:.75rem;color:var(--fg2);margin-top:.8rem;line-height:1.5;"><i class="fa-solid fa-circle-info" style="color:var(--accent);"></i> Ligar ou desligar um recurso fora do pacote transforma o plano em <b>Personalizado</b>. A mudança vale na próxima vez que o líder abrir o gerenciador e para os membros na hora.</p>
     <div class="modal-footer">
       <button class="btn-cancel" onclick="fecharModal('modalRecursos')">Cancelar</button>
       <button class="btn-confirm" id="btnSalvarRecursos"><i class="fa-solid fa-check"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR PLANO -->
+<div class="overlay oculto" id="modalPlano">
+  <div class="modal modal-scroll" style="max-width:520px;">
+    <h3><i class="fa-solid fa-tags"></i> <span id="mpTitulo">Editar plano</span></h3>
+    <div class="fld"><label>Nome do plano</label><input type="text" id="mpNome" maxlength="40" placeholder="Ex.: Completo"></div>
+    <div class="fld-linha">
+      <div class="fld"><label>Preço (R$)</label><input type="number" id="mpPreco" min="0" step="0.01" placeholder="0,00"></div>
+      <div class="fld"><label>Cobrança</label><select id="mpPeriodo"><option value="mês">por mês</option><option value="ano">por ano</option><option value="único">pagamento único</option></select></div>
+    </div>
+    <div class="fld"><label>Descrição (aparece para o líder)</label><textarea id="mpDesc" maxlength="240" placeholder="Para quem é este plano…"></textarea></div>
+    <div class="chk-linha">
+      <label><input type="checkbox" id="mpDestaque"> Destacar (“Mais escolhido”)</label>
+      <label><input type="checkbox" id="mpVisivel" checked> Mostrar para os líderes</label>
+    </div>
+    <span class="lbl-up">Recursos incluídos <small style="text-transform:none;letter-spacing:0;font-weight:500;">(repertório, cultos, avisos, escalas, cifras e portal dos membros estão em todos)</small></span>
+    <div class="rec-lista" id="mpRecursos"></div>
+    <div class="nuvem-lim" id="mpNuvemBox"><i class="fa-solid fa-cloud"></i> Separações na nuvem por mês: <input type="number" id="mpNuvemLim" min="0" max="500" value="20"></div>
+    <div class="chk-linha" id="mpAplicarBox" style="margin-top:.9rem;"><label><input type="checkbox" id="mpAplicar" checked> Atualizar também os <b id="mpQtd">0</b> ministério(s) que já estão neste plano</label></div>
+    <p class="msg-feedback" id="msgPlano"></p>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="mpExcluir" style="margin-right:auto;color:var(--danger);border-color:var(--danger);"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button class="btn-cancel" onclick="fecharModal('modalPlano')">Cancelar</button>
+      <button class="btn-confirm" id="mpSalvar"><i class="fa-solid fa-check"></i> Salvar plano</button>
     </div>
   </div>
 </div>
@@ -328,33 +403,60 @@
   /* ============================================================
      PLANOS E RECURSOS — edite nomes e pacotes aqui
   ============================================================ */
+  /* Recursos que podem ser ligados/desligados por plano.
+     Repertório, cultos, avisos, escalas, cifras e o portal dos membros fazem parte de todos. */
   var RECURSOS = [
-    { k:'separador',  nome:'Separador (Multitrack)', icone:'fa-solid fa-sliders',   cor:'#7c3aed', desc:'Faixas separadas (voz, bateria, baixo…) no portal dos membros' },
-    { k:'playlistYt', nome:'Lista YouTube',          icone:'fa-brands fa-youtube',  cor:'#ff0000', desc:'Gerar playlist da semana no YouTube' },
-    { k:'playlistSp', nome:'Lista Spotify',          icone:'fa-brands fa-spotify',  cor:'#1db954', desc:'Gerar playlist da semana no Spotify' }
+    { k:'equipe',     nome:'Equipe com acesso',        icone:'fa-solid fa-user-shield', cor:'#0ea5e9', desc:'Outras pessoas ajudam no gerenciador, cada uma com suas permissões' },
+    { k:'banner',     nome:'Banner personalizado',     icone:'fa-solid fa-image',       cor:'#f59e0b', desc:'Foto e mensagem próprias no topo do portal dos membros' },
+    { k:'separador',  nome:'Multitrack',               icone:'fa-solid fa-sliders',     cor:'#7c3aed', desc:'Faixas separadas (voz, bateria, baixo…) no portal + separador no computador' },
+    { k:'nuvem',      nome:'Separação na nuvem',       icone:'fa-solid fa-cloud',       cor:'#6366f1', desc:'Separa as faixas em servidor (rápido, alta qualidade, violão). Precisa do Multitrack', requer:'separador' },
+    { k:'retorno',    nome:'Meu Retorno (Ui24R)',      icone:'fa-solid fa-headphones',  cor:'#10b981', desc:'App para cada músico controlar o próprio retorno na mesa Soundcraft Ui24R' },
+    { k:'playlistYt', nome:'Lista YouTube',            icone:'fa-brands fa-youtube',    cor:'#ff0000', desc:'Gerar a playlist da semana no YouTube' },
+    { k:'playlistSp', nome:'Lista Spotify',            icone:'fa-brands fa-spotify',    cor:'#1db954', desc:'Gerar a playlist da semana no Spotify' }
   ];
-  var PLANOS = {
-    essencial: { nome:'Essencial', recursos:{} },
-    playlists: { nome:'Playlists', recursos:{ playlistYt:true, playlistSp:true } },
-    completo:  { nome:'Completo',  recursos:{ separador:true, playlistYt:true, playlistSp:true } }
+  var LIMITE_NUVEM_PADRAO = 20;
+  /* Planos iniciais (sugestão). Depois de salvos, passam a vir do Firestore: config/planos */
+  var PLANOS_INICIAIS = {
+    essencial: { nome:'Essencial', preco:29.9, periodo:'mês', ordem:1, visivel:true, destaque:false,
+      descricao:'Organização do ministério: repertório, cultos, escalas, avisos e portal dos membros.',
+      recursos:{ equipe:true, banner:true } },
+    playlists: { nome:'Ministério', preco:49.9, periodo:'mês', ordem:2, visivel:true, destaque:true,
+      descricao:'Tudo do Essencial + playlists da semana e o app Meu Retorno para a mesa de som.',
+      recursos:{ equipe:true, banner:true, playlistYt:true, playlistSp:true, retorno:true } },
+    completo:  { nome:'Completo', preco:79.9, periodo:'mês', ordem:3, visivel:true, destaque:false,
+      descricao:'Tudo liberado: Multitrack com faixas separadas, separação na nuvem e todos os recursos.',
+      recursos:{ equipe:true, banner:true, separador:true, nuvem:true, playlistYt:true, playlistSp:true, retorno:true }, nuvemLimite:20 }
   };
+  var PLANOS = JSON.parse(JSON.stringify(PLANOS_INICIAIS));
+  var CONTATO = { whatsapp:'' };
+  var _planosSalvos = false;
   var PLANO_PADRAO = 'essencial';
+  var cfgPlanosRef = db.collection('config').doc('planos');
   /* Ministérios cadastrados antes dos planos: mantêm as playlists que já usavam */
   var RECURSOS_LEGADO = { separador:false, playlistYt:true, playlistSp:true };
+  /* Recursos criados depois: quem já tinha plano continua com eles (não perde nada) */
+  function padraoNovo(k, r){ return k==='nuvem' ? !!r.separador : (k==='equipe' || k==='banner' || k==='retorno'); }
 
   function recursosDe(u){
     var r = u && u.recursos ? u.recursos : RECURSOS_LEGADO, o = {};
-    RECURSOS.forEach(function(x){ o[x.k] = !!r[x.k]; });
+    RECURSOS.forEach(function(x){ o[x.k] = (x.k in r) ? !!r[x.k] : padraoNovo(x.k, r); });
+    if (!o.separador) o.nuvem = false;
+    o.nuvemLimite = Number.isFinite(r.nuvemLimite) ? r.nuvemLimite : LIMITE_NUVEM_PADRAO;
     return o;
   }
   function recursosDoPlano(p){
-    var o = {}, r = (PLANOS[p] || {}).recursos || {};
+    var pl = PLANOS[p] || {}, o = {}, r = pl.recursos || {};
     RECURSOS.forEach(function(x){ o[x.k] = !!r[x.k]; });
+    if (!o.separador) o.nuvem = false;
+    o.nuvemLimite = Number.isFinite(pl.nuvemLimite) ? pl.nuvemLimite : LIMITE_NUVEM_PADRAO;
     return o;
+  }
+  function idsPlanos(){
+    return Object.keys(PLANOS).sort(function(a,b){ return (PLANOS[a].ordem||99)-(PLANOS[b].ordem||99); });
   }
   function planoQueBate(rec){
     var achou = 'personalizado';
-    Object.keys(PLANOS).forEach(function(p){
+    idsPlanos().forEach(function(p){
       var pr = recursosDoPlano(p);
       if (RECURSOS.every(function(x){ return pr[x.k] === !!rec[x.k]; })) achou = p;
     });
@@ -363,13 +465,13 @@
   function planoDe(u){ return (u && u.recursos) ? (u.plano || planoQueBate(u.recursos)) : 'legado'; }
   function nomePlano(p){ return p==='personalizado' ? 'Personalizado' : p==='legado' ? 'Sem plano' : ((PLANOS[p]||{}).nome || p); }
   function opcoesPlano(sel, comPersonalizado){
-    var h = Object.keys(PLANOS).map(function(p){ return '<option value="'+p+'"'+(p===sel?' selected':'')+'>'+PLANOS[p].nome+'</option>'; }).join('');
+    var h = idsPlanos().map(function(p){ return '<option value="'+p+'"'+(p===sel?' selected':'')+'>'+PLANOS[p].nome+'</option>'; }).join('');
     if (comPersonalizado) h += '<option value="personalizado"'+(sel==='personalizado'?' selected':'')+'>Personalizado</option>';
     return h;
   }
   function badgePlano(u){
     var p = planoDe(u), rec = recursosDe(u);
-    var cls = PLANOS[p] ? 'plano-'+p : (p==='legado' ? 'plano-legado' : 'plano-personalizado');
+    var cls = PLANOS[p] ? (/^(essencial|playlists|completo)$/.test(p) ? 'plano-'+p : 'plano-outro') : (p==='legado' ? 'plano-legado' : 'plano-personalizado');
     var ics = RECURSOS.map(function(x){
       return '<span class="rec-ic '+x.k+(rec[x.k]?' on':'')+'" title="'+x.nome+(rec[x.k]?' — ativo':' — não incluído')+'"><i class="'+x.icone+'"></i></span>';
     }).join('');
@@ -451,7 +553,7 @@
     document.getElementById('telaLoginAdm').classList.add('oculto');
     document.getElementById('painelAdm').classList.remove('oculto');
     document.getElementById('btnLogoutAdm').classList.remove('oculto');
-    if (!_painelAberto) { _painelAberto = true; carregarMinisterios(); }
+    if (!_painelAberto) { _painelAberto = true; carregarMinisterios(); carregarPlanos(); }
   }
 
   function logoutAdm() { auth.signOut().then(function(){ location.reload(); }); }
@@ -725,6 +827,8 @@
     document.getElementById('modalRecursos').classList.remove('oculto');
   }
   function recRender(){
+    document.getElementById('recNuvemBox').style.display = _recEdit.nuvem ? '' : 'none';
+    document.getElementById('recNuvemLim').value = _recEdit.nuvemLimite;
     document.getElementById('recLista').innerHTML = RECURSOS.map(function(x){
       var on = !!_recEdit[x.k];
       return '<label class="rec-item'+(on?' on':'')+'">'+
@@ -739,13 +843,18 @@
     _recEdit = recursosDoPlano(p); recRender();
   }
   function recAlternar(inp){
-    _recEdit[inp.getAttribute('data-rec')] = inp.checked;
-    inp.closest('.rec-item').classList.toggle('on', inp.checked);
+    var k = inp.getAttribute('data-rec');
+    _recEdit[k] = inp.checked;
+    if (k==='nuvem' && inp.checked) _recEdit.separador = true;      // nuvem precisa do Multitrack
+    if (k==='separador' && !inp.checked) _recEdit.nuvem = false;
+    recRender();
     document.getElementById('recPlano').value = planoQueBate(_recEdit);
   }
   document.getElementById('btnSalvarRecursos').addEventListener('click', function(){
     if (!UID_ATIVO) return;
     var btn = this, plano = document.getElementById('recPlano').value;
+    var lim = parseInt(document.getElementById('recNuvemLim').value, 10);
+    _recEdit.nuvemLimite = Number.isFinite(lim) && lim >= 0 ? lim : LIMITE_NUVEM_PADRAO;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
     col.doc(UID_ATIVO).update({ plano: plano, recursos: _recEdit }).then(function(){
       btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvar';
@@ -754,6 +863,149 @@
       btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvar';
       alert('Erro ao salvar: ' + msgAuth(err));
     });
+  });
+
+  /* ===== Planos e preços (config/planos) ===== */
+  function fmtPreco(v){ return (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+  function qtdNoPlano(id){ return listaCache.filter(function(u){ return planoDe(u)===id; }).length; }
+  function carregarPlanos(){
+    cfgPlanosRef.onSnapshot(function(doc){
+      var d = doc.exists ? doc.data() : null;
+      _planosSalvos = !!(d && d.planos && Object.keys(d.planos).length);
+      PLANOS = _planosSalvos ? d.planos : JSON.parse(JSON.stringify(PLANOS_INICIAIS));
+      CONTATO = (d && d.contato) || { whatsapp:'' };
+      document.getElementById('cfgWhats').value = CONTATO.whatsapp || '';
+      document.getElementById('novoPlano').innerHTML = opcoesPlano(PLANOS[PLANO_PADRAO] ? PLANO_PADRAO : idsPlanos()[0], false);
+      renderPlanos(); redesenhar();
+    }, function(err){
+      document.getElementById('planosGrid').innerHTML = '<p style="color:var(--danger);font-size:.85rem;">Não consegui ler os planos: '+escH(msgAuth(err))+' — publique as regras novas do Firestore.</p>';
+    });
+  }
+  function renderPlanos(){
+    var h = idsPlanos().map(function(id){
+      var p = PLANOS[id], rec = recursosDoPlano(id);
+      var ics = RECURSOS.map(function(x){ return '<span class="rec-ic '+x.k+(rec[x.k]?' on':'')+'" title="'+x.nome+'"><i class="'+x.icone+'"></i></span>'; }).join('');
+      var n = qtdNoPlano(id);
+      return '<div class="pl-card'+(p.destaque?' destaque':'')+'">'+
+        '<div class="pl-top"><span class="pl-nome">'+escH(p.nome)+'</span>'+
+          (p.destaque?'<span class="pl-tag">Destaque</span>':'')+(p.visivel===false?'<span class="pl-tag cinza">Oculto</span>':'')+'</div>'+
+        '<div class="pl-preco">'+fmtPreco(p.preco)+' <small>'+(p.periodo==='único'?'pagamento único':'/'+escH(p.periodo||'mês'))+'</small></div>'+
+        '<div class="pl-desc">'+escH(p.descricao||'')+'</div>'+
+        '<div class="rec-icons">'+ics+'</div>'+
+        '<div class="pl-meta"><span><i class="fa-solid fa-church"></i> '+n+' ministério(s)</span>'+(rec.nuvem?'<span><i class="fa-solid fa-cloud"></i> '+rec.nuvemLimite+'/mês</span>':'')+'</div>'+
+        '<div class="pl-acoes"><button class="btn-sm btn-recursos" onclick="abrirModalPlano(\''+id+'\')"><i class="fa-solid fa-pen"></i> Editar</button></div>'+
+      '</div>';
+    }).join('');
+    h += '<div class="pl-card pl-novo" onclick="abrirModalPlano(null)"><i class="fa-solid fa-plus"></i> Novo plano</div>';
+    document.getElementById('planosGrid').innerHTML = h;
+    var m = document.getElementById('msgPlanos');
+    if (!_planosSalvos) { m.className='msg-feedback'; m.innerHTML='<i class="fa-solid fa-circle-info"></i> Estes são planos de exemplo (preços sugeridos). Edite e salve um deles para que passem a valer.'; }
+    else if (m.textContent.indexOf('exemplo')>-1) m.textContent='';
+  }
+  function salvarConfigPlanos(){
+    return cfgPlanosRef.set({ planos:PLANOS, contato:CONTATO, atualizadoEm:Date.now() });
+  }
+  document.getElementById('btnSalvarContato').addEventListener('click', function(){
+    var w = document.getElementById('cfgWhats').value.replace(/\D/g,'');
+    var m = document.getElementById('msgPlanos');
+    if (w && w.length < 12) { m.className='msg-feedback err'; m.textContent='⚠ Coloque o número com DDI e DDD, ex.: 5516999999999'; return; }
+    CONTATO = Object.assign({}, CONTATO, { whatsapp:w });
+    salvarConfigPlanos().then(function(){ m.className='msg-feedback ok'; m.textContent='✓ Contato salvo.'; setTimeout(function(){ m.textContent=''; },3000); })
+      .catch(function(err){ m.className='msg-feedback err'; m.textContent='⚠ '+msgAuth(err); });
+  });
+
+  var _mpId = null, _mpRec = null;
+  function abrirModalPlano(id){
+    _mpId = id;
+    var p = id ? PLANOS[id] : { nome:'', preco:0, periodo:'mês', descricao:'', visivel:true, destaque:false, recursos:{ equipe:true, banner:true }, nuvemLimite:LIMITE_NUVEM_PADRAO };
+    _mpRec = id ? recursosDoPlano(id) : (function(){ var o={}; RECURSOS.forEach(function(x){ o[x.k]=!!p.recursos[x.k]; }); o.nuvemLimite=LIMITE_NUVEM_PADRAO; return o; })();
+    document.getElementById('mpTitulo').textContent = id ? 'Editar plano' : 'Novo plano';
+    document.getElementById('mpNome').value = p.nome || '';
+    document.getElementById('mpPreco').value = Number(p.preco)||0;
+    document.getElementById('mpPeriodo').value = p.periodo || 'mês';
+    document.getElementById('mpDesc').value = p.descricao || '';
+    document.getElementById('mpDestaque').checked = !!p.destaque;
+    document.getElementById('mpVisivel').checked = p.visivel !== false;
+    var n = id ? qtdNoPlano(id) : 0;
+    document.getElementById('mpQtd').textContent = n;
+    document.getElementById('mpAplicarBox').style.display = n ? '' : 'none';
+    var bx=document.getElementById('mpExcluir'); bx.style.display = id ? '' : 'none'; bx.dataset.conf=''; bx.innerHTML='<i class="fa-solid fa-trash"></i> Excluir';
+    document.getElementById('msgPlano').textContent = '';
+    mpRender();
+    document.getElementById('modalPlano').classList.remove('oculto');
+  }
+  function mpRender(){
+    document.getElementById('mpNuvemBox').style.display = _mpRec.nuvem ? '' : 'none';
+    document.getElementById('mpNuvemLim').value = _mpRec.nuvemLimite;
+    document.getElementById('mpRecursos').innerHTML = RECURSOS.map(function(x){
+      var on = !!_mpRec[x.k];
+      return '<label class="rec-item'+(on?' on':'')+'">'+
+        '<span class="ri-ic" style="background:'+x.cor+'"><i class="'+x.icone+'"></i></span>'+
+        '<span class="ri-txt"><b>'+x.nome+'</b><small>'+x.desc+'</small></span>'+
+        '<span class="switch"><input type="checkbox" data-mp="'+x.k+'"'+(on?' checked':'')+' onchange="mpAlternar(this)"><span></span></span>'+
+      '</label>';
+    }).join('');
+  }
+  function mpAlternar(inp){
+    var k = inp.getAttribute('data-mp');
+    _mpRec.nuvemLimite = parseInt(document.getElementById('mpNuvemLim').value,10);
+    _mpRec[k] = inp.checked;
+    if (k==='nuvem' && inp.checked) _mpRec.separador = true;
+    if (k==='separador' && !inp.checked) _mpRec.nuvem = false;
+    mpRender();
+  }
+  function slugPlano(nome){
+    var b = String(nome).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'plano';
+    var id = b, i = 2; while (PLANOS[id]) id = b + '-' + (i++);
+    return id;
+  }
+  document.getElementById('mpSalvar').addEventListener('click', function(){
+    var msg = document.getElementById('msgPlano'), btn = this;
+    var nome = document.getElementById('mpNome').value.trim();
+    if (!nome) { msg.className='msg-feedback err'; msg.textContent='⚠ Dê um nome ao plano.'; return; }
+    var lim = parseInt(document.getElementById('mpNuvemLim').value,10);
+    var rec = {}; RECURSOS.forEach(function(x){ if (_mpRec[x.k]) rec[x.k] = true; });
+    var id = _mpId || slugPlano(nome);
+    var antes = PLANOS[id] || {};
+    var novo = {
+      nome:nome, preco:Math.max(0, parseFloat(document.getElementById('mpPreco').value)||0),
+      periodo:document.getElementById('mpPeriodo').value, descricao:document.getElementById('mpDesc').value.trim(),
+      destaque:document.getElementById('mpDestaque').checked, visivel:document.getElementById('mpVisivel').checked,
+      ordem: antes.ordem || (idsPlanos().length + 1), recursos:rec,
+      nuvemLimite: Number.isFinite(lim) && lim >= 0 ? lim : LIMITE_NUVEM_PADRAO
+    };
+    var copia = JSON.parse(JSON.stringify(PLANOS)); copia[id] = novo;
+    if (novo.destaque) Object.keys(copia).forEach(function(k){ if (k!==id) copia[k].destaque = false; });
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+    var aplicar = _mpId && document.getElementById('mpAplicar').checked;
+    var alvo = aplicar ? listaCache.filter(function(u){ return planoDe(u)===id; }) : [];
+    PLANOS = copia;
+    salvarConfigPlanos().then(function(){
+      if (!alvo.length) return;
+      var r = recursosDoPlano(id), b = db.batch();
+      alvo.forEach(function(u){ b.update(col.doc(u.id), { plano:id, recursos:r }); });
+      return b.commit();
+    }).then(function(){
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvar plano';
+      fecharModal('modalPlano');
+      var m = document.getElementById('msgPlanos'); m.className='msg-feedback ok';
+      m.textContent = '✓ Plano “'+nome+'” salvo'+(alvo.length?' e aplicado a '+alvo.length+' ministério(s)':'')+'.';
+      setTimeout(function(){ m.textContent=''; }, 5000);
+    }).catch(function(err){
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Salvar plano';
+      msg.className='msg-feedback err'; msg.textContent='⚠ '+msgAuth(err);
+    });
+  });
+  document.getElementById('mpExcluir').addEventListener('click', function(){
+    if (!_mpId) return;
+    var msg = document.getElementById('msgPlano'), n = qtdNoPlano(_mpId);
+    if (n) { msg.className='msg-feedback err'; msg.textContent='⚠ '+n+' ministério(s) estão neste plano. Mude o plano deles antes de excluir (ou só desmarque “Mostrar para os líderes”).'; return; }
+    if (idsPlanos().length <= 1) { msg.className='msg-feedback err'; msg.textContent='⚠ É preciso ter pelo menos um plano.'; return; }
+    if (this.dataset.conf !== _mpId) { this.dataset.conf = _mpId; this.innerHTML = '<i class="fa-solid fa-trash"></i> Confirmar exclusão'; return; }
+    this.dataset.conf = ''; this.innerHTML = '<i class="fa-solid fa-trash"></i> Excluir';
+    var copia = JSON.parse(JSON.stringify(PLANOS)); delete copia[_mpId]; PLANOS = copia;
+    salvarConfigPlanos().then(function(){ fecharModal('modalPlano'); })
+      .catch(function(err){ msg.className='msg-feedback err'; msg.textContent='⚠ '+msgAuth(err); });
   });
 
   /* ===== Modal Excluir ===== */
