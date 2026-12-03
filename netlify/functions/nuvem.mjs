@@ -79,6 +79,7 @@ async function verificarMinisterio(usuario, ministerioId, idToken) {
   if (valor(f.ativo) !== true || !(valor(f.expiracao) > Date.now())) throw [403, 'O plano deste ministério está inativo ou vencido.'];
   const recursos = valor(f.recursos) || {};
   if (recursos.separador !== true) throw [403, 'O plano deste ministério não inclui o Multitrack.'];
+  if (recursos.nuvem === false) throw [403, 'O plano deste ministério não inclui a separação na nuvem.'];
   const limite = Number.isFinite(recursos.nuvemLimite) ? recursos.nuvemLimite : LIMITE;   // o admin pode mudar por igreja
   return { limite };
 }
