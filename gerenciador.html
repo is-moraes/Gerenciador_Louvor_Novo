@@ -4029,7 +4029,7 @@ function plWhats(texto){
   window.open('https://wa.me/'+w+'?text='+encodeURIComponent(msg),'_blank');
 }
 function plQuero(id){ var p=(_planosCfg.planos||{})[id]; if(p) plWhats('Tenho interesse no plano '+p.nome+' ('+plFmt(p.preco)+' '+plPeriodo(p.periodo)+').'); }
-function plRenovar(){ var p=(_planosCfg.planos||{})[(_minDoc||{}).plano]; plWhats('Quero renovar o meu plano'+(p?' '+p.nome:'')+'.'); }
+function plRenovar(){ var u=_minDoc||{}, p=(_planosCfg.planos||{})[u.plano]; plWhats(u.teste?'Terminei o teste grátis e quero contratar'+(p?' o plano '+p.nome:' um plano')+'.':'Quero renovar o meu plano'+(p?' '+p.nome:'')+'.'); }
 function plRender(){
   var u=_minDoc||{}, planos=(_planosCfg&&_planosCfg.planos)||{}, rec=recursosMin;
   var atual=planos[u.plano], nomeAtual=atual?atual.nome:(u.plano==='personalizado'?'Personalizado':'Plano atual');
@@ -4040,17 +4040,17 @@ function plRender(){
     return '<span class="pa-rec'+(on?'':' off')+'"><i class="'+ic+'"></i> '+x.nome+extra+'</span>';
   }).join('');
   document.getElementById('plAtual').innerHTML=
-    '<div class="pa-top"><div><div class="pa-lab">Seu plano</div><div class="pa-nome">'+plEsc(nomeAtual)+'</div>'+
+    '<div class="pa-top"><div><div class="pa-lab">'+(u.teste?'<i class="fa-solid fa-gift"></i> Teste grátis de 30 dias':'Seu plano')+'</div><div class="pa-nome">'+plEsc(nomeAtual)+'</div>'+
       (atual?'<div class="pa-preco">'+plFmt(atual.preco)+' '+plPeriodo(atual.periodo)+'</div>':'')+'</div>'+
     '<div class="pa-val'+(dias<=7?' alerta':'')+'">'+(dias>0?'Válido até<b>'+venc+'</b>'+dias+' dia(s) restantes':'<b>Vencido em '+venc+'</b>Renove para continuar')+'</div></div>'+
     '<div class="pa-recs">'+recs+'</div>'+
-    '<div class="pa-acoes"><button type="button" onclick="plRenovar()"><i class="fa-brands fa-whatsapp"></i> Renovar meu plano</button></div>';
-  var qa=document.getElementById('qaPlanoTxt'); if(qa) qa.textContent=nomeAtual;
+    '<div class="pa-acoes"><button type="button" onclick="plRenovar()"><i class="fa-brands fa-whatsapp"></i> '+(u.teste?'Contratar este plano':'Renovar meu plano')+'</button></div>';
+  var qa=document.getElementById('qaPlanoTxt'); if(qa) qa.textContent=u.teste?'Teste grátis · '+(dias>0?dias+' dia(s)':'acabou'):nomeAtual;
   var ids=Object.keys(planos).filter(function(k){ return planos[k].visivel!==false; })
     .sort(function(a,b){ return (planos[a].ordem||99)-(planos[b].ordem||99); });
   if(!ids.length){ document.getElementById('plGrade').innerHTML='<div class="pl-vazio">Os planos ainda não foram publicados. Fale com o administrador do Um Só Corpo.</div>'; return; }
   document.getElementById('plGrade').innerHTML=ids.map(function(id){
-    var p=planos[id], r=plRecDoPlano(p), eAtual=id===u.plano;
+    var p=planos[id], r=plRecDoPlano(p), eAtual=id===u.plano && !u.teste;
     var lis=CATALOGO_REC.map(function(x){
       var on=!!r[x.k], extra=(x.k==='nuvem'&&on)?' ('+(Number.isFinite(p.nuvemLimite)?p.nuvemLimite:20)+'/mês)':'';
       return '<li class="'+(on?'':'off')+'"><i class="fa-solid '+(on?'fa-check':'fa-minus')+'"></i>'+x.nome+extra+'</li>';
