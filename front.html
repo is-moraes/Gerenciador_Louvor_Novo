@@ -2059,7 +2059,7 @@ function copiarLinkAtual(){
     modoAvulso=true;
     col.doc(id).get().then(function(doc){
       if(!doc.exists){renderErroGeral('fa-star','Culto não encontrado','Ministério não encontrado.');return;}
-      _cifras=doc.data().cifras||{}; setBannerCfg(doc.data().banner); setRecursos(doc.data());
+      _cifras=doc.data().cifras||{}; setBannerCfg(bannerPermitido(doc.data())); setRecursos(doc.data());
       var av=(doc.data().avulsos||{})[avulsoId];
       if(!av){renderErroGeral('fa-star','Culto não encontrado','Culto não encontrado ou removido.');return;}
       renderAvulso(av);
@@ -2072,7 +2072,7 @@ function copiarLinkAtual(){
   col.doc(id).onSnapshot(function(doc){
     if(!doc.exists){renderErroGeral('fa-music','Sem Programação','Seu líder ainda não publicou o repertório.');return;}
     var data=doc.data();
-    _cifras=data.cifras||{}; setBannerCfg(data.banner); setRecursos(data);
+    _cifras=data.cifras||{}; setBannerCfg(bannerPermitido(data)); setRecursos(data);
     if(data.programacoes&&Object.keys(data.programacoes).length){
       progs=data.programacoes;
     }else if(data.programacao){
@@ -3047,6 +3047,7 @@ var RECURSOS_LEGADO={separador:false,playlistYt:true,playlistSp:true};
 var _recursos={}, _mtCfg=null;
 /* chave pública do Um Só Corpo, restrita à API do Drive e aos endereços do site */
 var GOOGLE_API_KEY='AIzaSyCXHD3ZViDVWXNrIyy28QT0f9ZdVe_jXhA';
+function bannerPermitido(d){ return (d&&d.recursos&&d.recursos.banner===false)?null:(d&&d.banner); }
 function setRecursos(d){
   var r=(d&&d.recursos)?d.recursos:RECURSOS_LEGADO;
   _recursos={separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp};
@@ -3054,7 +3055,8 @@ function setRecursos(d){
   if(JSON.stringify(cfg||null)!==JSON.stringify(_mtCfg||null)){ _mtFonte=null; _mtLista=null; }
   _mtCfg=cfg||null;
   var f=el('faqMt'); if(f) f.style.display=mtAtivo()?'':'none';
-  var ret=!!(d&&d.retorno&&d.retorno.ativo);
+  /* o recurso só sai do ar se o plano desligar explicitamente (quem já usava continua) */
+  var ret=!!(d&&d.retorno&&d.retorno.ativo) && !(d.recursos&&d.recursos.retorno===false);
   document.querySelectorAll('.ret-link').forEach(function(b){ b.style.display=ret?'':'none'; });
 }
 /* ══ APP MEU RETORNO (mesa de som) ══ abre o app; se não estiver instalado, baixa o APK */
