@@ -55,7 +55,10 @@ service cloud.firestore {
     function podeEquipe(id, area) {
       return ehEquipe(id)
         && get(/databases/$(database)/documents/ministerios/$(id)/acessos/$(emailUsuario())).data
-             .get('permissoes', {}).get(area, false) == true;
+             .get('permissoes', {}).get(area, false) == true
+        // o plano precisa incluir "Equipe com acesso" (ministérios antigos, sem o campo, continuam com)
+        && get(/databases/$(database)/documents/ministerios/$(id)).data
+             .get('recursos', {}).get('equipe', true) != false;
     }
     function liderDoMinisterio(id) {
       return ehLiderDe(get(/databases/$(database)/documents/ministerios/$(id)).data);
@@ -63,7 +66,7 @@ service cloud.firestore {
 
     function camposDoAdmin() {
       return ['liderUid', 'liderNome', 'liderEmail', 'liderSenha', 'ativo', 'expiracao',
-              'criadoEm', 'plano', 'recursos'];
+              'criadoEm', 'plano', 'recursos', 'teste'];
     }
 
     match /ministerios/{id} {
@@ -141,6 +144,12 @@ service cloud.firestore {
 
     match /lideres/{uid} {
       allow read: if ehAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow write: if ehAdmin();
+    }
+
+    // ── Planos e preços (editados no admin.html, mostrados em "Meu plano" no gerenciador) ──
+    match /config/{doc} {
+      allow read: if true;
       allow write: if ehAdmin();
     }
   }
