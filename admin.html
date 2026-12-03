@@ -73,6 +73,12 @@
   .badge-ativo    { background:#10b98120; color:#059669; border:1.5px solid #10b98140; }
   .badge-expirado { background:#f59e0b20; color:#d97706; border:1.5px solid #f59e0b40; }
   .badge-bloq     { background:#ef444420; color:#dc2626; border:1.5px solid #ef444440; }
+  .badge-teste    { background:#0ea5e920; color:#0284c7; border:1.5px solid #0ea5e940; }
+  .ren-opcoes { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin:.4rem 0 .8rem; }
+  .ren-opcoes label { display:flex; flex-direction:column; gap:.1rem; padding:.7rem .8rem; border:1.5px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; font-size:.88rem; font-weight:700; }
+  .ren-opcoes label small { font-weight:500; color:var(--fg2); font-size:.74rem; }
+  .ren-opcoes input { display:none; }
+  .ren-opcoes label:has(input:checked) { border-color:var(--accent); background:rgba(79,70,229,.07); color:var(--accent); }
 
   .btn-sm { padding:.3rem .65rem; border-radius:6px; font-size:.74rem; font-weight:600; cursor:pointer; border:1.5px solid; font-family:var(--font); transition:all .2s; display:inline-flex; align-items:center; gap:.25rem; white-space:nowrap; }
   .btn-renovar  { color:var(--success); border-color:var(--success); background:transparent; }
@@ -233,7 +239,7 @@
     </div>
     <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;">
       <button class="btn-add" id="btnCadastrar"><i class="fa-solid fa-plus"></i> Cadastrar</button>
-      <span style="font-size:.8rem;color:var(--fg2);">Validade: <strong>30 dias</strong> a partir de hoje</span>
+      <span style="font-size:.8rem;color:var(--fg2);"><i class="fa-solid fa-gift" style="color:#0284c7;"></i> Todo novo ministério começa com <strong>30 dias grátis</strong> de teste</span>
     </div>
     <p class="msg-feedback" id="msgNovoUser"></p>
   </div>
@@ -308,6 +314,26 @@
     <div class="modal-footer">
       <button class="btn-cancel" onclick="fecharModal('modalRecursos')">Cancelar</button>
       <button class="btn-confirm" id="btnSalvarRecursos"><i class="fa-solid fa-check"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RENOVAR -->
+<div class="overlay oculto" id="modalRenovar">
+  <div class="modal" style="max-width:440px;">
+    <h3><i class="fa-solid fa-calendar-plus"></i> Renovar validade</h3>
+    <p style="font-size:.85rem;color:var(--fg2);margin-bottom:.8rem;">Ministério: <strong id="renNome">—</strong><br><span id="renAtual"></span></p>
+    <span class="lbl-up">Somar</span>
+    <div class="ren-opcoes">
+      <label><input type="radio" name="renDias" value="30" checked>1 mês<small>30 dias</small></label>
+      <label><input type="radio" name="renDias" value="90">3 meses<small>90 dias</small></label>
+      <label><input type="radio" name="renDias" value="180">6 meses<small>180 dias</small></label>
+      <label><input type="radio" name="renDias" value="365">1 ano<small>365 dias</small></label>
+    </div>
+    <p style="font-size:.8rem;color:var(--fg2);" id="renNova"></p>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="fecharModal('modalRenovar')">Cancelar</button>
+      <button class="btn-confirm" id="btnRenovar"><i class="fa-solid fa-check"></i> Renovar</button>
     </div>
   </div>
 </div>
@@ -608,6 +634,7 @@
         plano:      plano,
         recursos:   recursosDoPlano(plano),
         expiracao:  Date.now() + 30*24*60*60*1000,
+        teste:      true,          // 30 dias grátis; sai do teste na 1ª renovação
         criadoEm:   Date.now(),
         programacao: null
       });
@@ -617,7 +644,7 @@
       btn.innerHTML = '<i class="fa-solid fa-plus"></i> Cadastrar';
       ['novoEmail','novoNome','novaSenha'].forEach(function(i){ document.getElementById(i).value=''; });
       msg.className = 'msg-feedback ok';
-      msg.textContent = '✓ Cadastrado! O líder já pode entrar no gerenciador com este e-mail e senha.';
+      msg.textContent = '✓ Cadastrado com 30 dias grátis! O líder já pode entrar no gerenciador com este e-mail e senha.';
       setTimeout(function(){ msg.textContent=''; }, 6000);
     }).catch(function(err) {
       btn.innerHTML = '<i class="fa-solid fa-plus"></i> Cadastrar';
@@ -723,6 +750,7 @@
         : st==='expirado'
         ? '<span class="badge badge-expirado"><i class="fa-solid fa-clock"></i> Expirado</span>'
         : '<span class="badge badge-bloq"><i class="fa-solid fa-ban"></i> Bloqueado</span>';
+      if (u.teste && st!=='bloqueado') badge += ' <span class="badge badge-teste"><i class="fa-solid fa-gift"></i> '+(st==='ativo'?'Em teste':'Teste acabou')+'</span>';
 
       var dias    = diasRest(u.expiracao);
       var urlFront = getBaseUrl() + 'front.html?id=' + u.id;
@@ -737,7 +765,7 @@
           (st==='ativo' ? ' <span style="color:var(--success);font-weight:700;">(' + dias + 'd)</span>' : '') +
         '</td>' +
         '<td><div style="display:flex;gap:.3rem;flex-wrap:wrap;">' +
-          '<button class="btn-sm btn-renovar"  onclick="renovar(\'' + u.id + '\')"><i class="fa-solid fa-calendar-plus"></i> +30d</button>' +
+          '<button class="btn-sm btn-renovar"  onclick="abrirModalRenovar(\'' + u.id + '\')"><i class="fa-solid fa-calendar-plus"></i> Renovar</button>' +
           (u.ativo
             ? '<button class="btn-sm btn-bloquear" onclick="bloquear(\'' + u.id + '\')"><i class="fa-solid fa-ban"></i> Bloquear</button>'
             : '<button class="btn-sm btn-ativar"   onclick="ativar(\''   + u.id + '\')"><i class="fa-solid fa-unlock"></i> Ativar</button>') +
@@ -768,9 +796,34 @@
   });
 
   /* ===== Ações ===== */
-  function renovar(id) {
-    col.doc(id).update({ ativo:true, expiracao: Date.now() + 30*24*60*60*1000 });
+  /* Renovar: soma ao que ainda resta (ou a partir de hoje, se já venceu) e encerra o teste grátis */
+  var _renId = null;
+  function renBase(u){ return Math.max(Date.now(), u.expiracao || 0); }
+  function renAtualizar(){
+    var u = listaCache.find(function(x){ return x.id===_renId; }); if (!u) return;
+    var d = parseInt((document.querySelector('input[name=renDias]:checked')||{}).value, 10) || 30;
+    document.getElementById('renNova').innerHTML = 'Nova validade: <b>'+fmtData(renBase(u) + d*86400000)+'</b>'+(u.teste?' · sai do teste grátis':'');
   }
+  function abrirModalRenovar(id){
+    var u = listaCache.find(function(x){ return x.id===id; }); if (!u) return;
+    _renId = id;
+    document.getElementById('renNome').textContent = liderDe(u).nome || liderDe(u).email || id;
+    var st = statusMin(u);
+    document.getElementById('renAtual').textContent = (u.teste ? 'Em teste grátis · ' : '') +
+      (Date.now() > u.expiracao ? 'venceu em ' : 'válido até ') + fmtData(u.expiracao) + (st==='ativo' ? ' ('+diasRest(u.expiracao)+' dias restantes)' : '');
+    document.querySelector('input[name=renDias][value="30"]').checked = true;
+    renAtualizar();
+    document.getElementById('modalRenovar').classList.remove('oculto');
+  }
+  document.querySelectorAll('input[name=renDias]').forEach(function(r){ r.addEventListener('change', renAtualizar); });
+  document.getElementById('btnRenovar').addEventListener('click', function(){
+    var u = listaCache.find(function(x){ return x.id===_renId; }); if (!u) return;
+    var d = parseInt((document.querySelector('input[name=renDias]:checked')||{}).value, 10) || 30, btn = this;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+    col.doc(u.id).update({ ativo:true, teste:false, expiracao: renBase(u) + d*86400000 }).then(function(){
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Renovar'; fecharModal('modalRenovar');
+    }).catch(function(err){ btn.innerHTML = '<i class="fa-solid fa-check"></i> Renovar'; alert('Erro ao renovar: ' + msgAuth(err)); });
+  });
   function bloquear(id) { col.doc(id).update({ ativo:false }); }
   function ativar(id) {
     col.doc(id).get().then(function(doc){
