@@ -40,6 +40,11 @@
   .field .ico { position:absolute; left:.9rem; bottom:.8rem; color:var(--fg2); font-size:.9rem; }
   .btn-primary { width:100%; padding:.8rem; background:var(--grad); color:#fff; font-family:var(--font); font-size:1rem; font-weight:600; border:none; border-radius:var(--radius-sm); cursor:pointer; transition:opacity .2s; display:flex; align-items:center; justify-content:center; gap:.5rem; }
   .btn-primary:hover { opacity:.9; }
+  .btn-google { width:100%; margin-top:.6rem; padding:.75rem; display:flex; align-items:center; justify-content:center; gap:.6rem; background:#fff; color:#1f1f1f; border:1px solid #dadce0; border-radius:var(--radius-sm); font-family:var(--font); font-size:.95rem; font-weight:600; cursor:pointer; }
+  .btn-google:hover { background:#f8f9fa; box-shadow:0 1px 3px rgba(0,0,0,.18); }
+  .btn-google .g-logo { width:20px; height:20px; }
+  .login-ou { display:flex; align-items:center; gap:.7rem; margin:.9rem 0 .1rem; color:var(--fg2); font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; }
+  .login-ou::before, .login-ou::after { content:""; flex:1; height:1px; background:var(--border); }
   .msg-erro { color:var(--danger); font-size:.85rem; margin-top:.8rem; text-align:center; min-height:1.2rem; font-weight:600; }
 
   .painel { max-width:980px; margin:0 auto; padding:2rem 1.5rem; }
@@ -213,6 +218,8 @@
       <input type="password" id="senhaAdm" placeholder="Senha do administrador..." >
     </div>
     <button class="btn-primary" id="btnEntrarAdm"><i class="fa-solid fa-arrow-right-to-bracket"></i> Entrar</button>
+    <div class="login-ou">ou</div>
+    <button type="button" class="btn-google" id="btnGoogleAdm"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Entrar com Google</button>
     <p class="msg-erro" id="msgErroAdm"></p>
   </div>
 </div>
@@ -551,6 +558,21 @@
   });
 
   document.getElementById('btnEntrarAdm').addEventListener('click', loginAdm);
+  /* Entrar com Google (conta já aberta no navegador); só passa se for e-mail de administrador */
+  document.getElementById('btnGoogleAdm').addEventListener('click', function(){
+    var msg = document.getElementById('msgErroAdm'); msg.textContent = '';
+    var prov = new firebase.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt:'select_account' });
+    auth.signInWithPopup(prov).then(function(r){
+      if (r && r.user && !ehAdminEmail(r.user.email)) { var e = r.user.email; auth.signOut().then(function(){ msg.textContent = 'A conta '+e+' não é de administrador.'; }); }
+    }).catch(function(err){
+      var c = (err && err.code) || '';
+      if (c==='auth/popup-closed-by-user' || c==='auth/cancelled-popup-request') return;
+      if (c==='auth/popup-blocked') return auth.signInWithRedirect(prov);
+      if (c==='auth/account-exists-with-different-credential') { msg.textContent = 'Este e-mail já entra com senha. Entre uma vez com e-mail e senha (ou ligue o Google no Firebase).'; return; }
+      if (c==='auth/operation-not-allowed' || c==='auth/unauthorized-domain') { msg.textContent = 'O login com Google ainda não foi liberado no Firebase.'; return; }
+      msg.textContent = msgAuth(err);
+    });
+  });
   document.getElementById('senhaAdm').addEventListener('keydown', function(e){
     if(e.key==='Enter') loginAdm();
   });
