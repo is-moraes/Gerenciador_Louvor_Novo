@@ -182,6 +182,7 @@ export default async (req) => {
 
       const min = await ler(`ministerios/${mid}`, null) || {};
       if (min.ativo !== true || !(min.expiracao > Date.now())) throw [403, 'O plano deste ministério está inativo ou vencido. Fale com o líder.'];
+      if (min.recursos && min.recursos.retorno === false) throw [403, 'O plano deste ministério não inclui o app Meu Retorno. Fale com o líder.'];
       let tecnico = min.liderUid === uid;
       if (!tecnico) { const ac = await ler(`ministerios/${mid}/acessos/${encodeURIComponent(meuEmail)}`, tok); tecnico = !!(ac && ac.permissoes && ac.permissoes.mesa === true); }
       const musico = await ler(`ministerios/${mid}/retorno_musicos/${encodeURIComponent(meuEmail)}`, tok);
