@@ -1006,6 +1006,42 @@
   .lock-msg div{ display:flex; align-items:center; gap:.7rem; max-width:420px; padding:.8rem 1rem; border-radius:14px; background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow-lg); font-size:.84rem; line-height:1.45; color:var(--fg); }
   .lock-msg i{ width:36px; height:36px; border-radius:11px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--grad); color:#fff; }
   .lock-msg small{ display:block; color:var(--fg2); font-size:.76rem; }
+  .lock-msg .lk-btn{ margin-top:.45rem; display:inline-flex; align-items:center; gap:.35rem; padding:.35rem .75rem; border-radius:9px; border:none; background:var(--grad); color:#fff; font-family:var(--font); font-size:.74rem; font-weight:700; cursor:pointer; }
+  .lock-msg .lk-btn i{ width:auto; height:auto; background:none; border-radius:0; display:inline; }
+  /* ── Meu plano ── */
+  .pl-atual{ border-radius:18px; padding:1.3rem 1.4rem; background:var(--grad); color:#fff; box-shadow:0 10px 30px rgba(232,97,10,.25); margin-bottom:1.4rem; }
+  .pl-atual .pa-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+  .pl-atual .pa-lab{ font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; opacity:.85; font-weight:700; }
+  .pl-atual .pa-nome{ font-size:1.6rem; font-weight:800; line-height:1.15; margin-top:.15rem; }
+  .pl-atual .pa-preco{ font-size:.92rem; opacity:.92; margin-top:.2rem; }
+  .pl-atual .pa-val{ text-align:right; font-size:.82rem; }
+  .pl-atual .pa-val b{ display:block; font-size:1.05rem; }
+  .pl-atual .pa-val.alerta b{ color:#fff3c4; }
+  .pl-atual .pa-recs{ display:flex; flex-wrap:wrap; gap:.4rem; margin-top:1rem; }
+  .pl-atual .pa-rec{ display:inline-flex; align-items:center; gap:.35rem; font-size:.76rem; font-weight:600; padding:.3rem .65rem; border-radius:99px; background:rgba(255,255,255,.18); }
+  .pl-atual .pa-rec.off{ background:rgba(0,0,0,.14); opacity:.75; text-decoration:line-through; }
+  .pl-atual .pa-acoes{ margin-top:1rem; display:flex; gap:.5rem; flex-wrap:wrap; }
+  .pl-atual .pa-acoes button{ display:inline-flex; align-items:center; gap:.45rem; padding:.55rem 1rem; border-radius:11px; border:1.5px solid rgba(255,255,255,.6); background:rgba(255,255,255,.12); color:#fff; font-family:var(--font); font-weight:700; font-size:.84rem; cursor:pointer; }
+  .pl-atual .pa-acoes button:hover{ background:rgba(255,255,255,.25); }
+  .pl-grade{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:1rem; }
+  .pl-cartao{ position:relative; display:flex; flex-direction:column; gap:.6rem; padding:1.3rem 1.2rem 1.2rem; border-radius:18px; background:var(--surface); border:1.5px solid var(--border); box-shadow:var(--shadow); }
+  .pl-cartao.destaque{ border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow); }
+  .pl-cartao.atual{ border-style:dashed; }
+  .pl-cartao .pc-fita{ position:absolute; top:-11px; left:1.1rem; font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; padding:.2rem .6rem; border-radius:7px; background:var(--grad); color:#fff; }
+  .pl-cartao .pc-nome{ font-size:1.1rem; font-weight:800; color:var(--fg); }
+  .pl-cartao .pc-preco{ font-size:1.7rem; font-weight:800; color:var(--accent); line-height:1; }
+  .pl-cartao .pc-preco small{ font-size:.8rem; font-weight:600; color:var(--fg2); }
+  .pl-cartao .pc-desc{ font-size:.82rem; color:var(--fg2); line-height:1.5; }
+  .pl-cartao ul{ list-style:none; margin:.2rem 0 0; padding:0; display:flex; flex-direction:column; gap:.4rem; font-size:.82rem; color:var(--fg); }
+  .pl-cartao li{ display:flex; gap:.5rem; align-items:flex-start; }
+  .pl-cartao li i{ width:16px; margin-top:.15rem; color:#1f9d55; flex-shrink:0; text-align:center; }
+  .pl-cartao li.off{ color:var(--fg2); opacity:.6; }
+  .pl-cartao li.off i{ color:var(--fg2); }
+  .pl-cartao .pc-btn{ margin-top:auto; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.7rem 1rem; border-radius:12px; border:none; background:var(--grad); color:#fff; font-family:var(--font); font-weight:700; font-size:.88rem; cursor:pointer; }
+  .pl-cartao .pc-btn[disabled]{ background:var(--border); color:var(--fg2); cursor:default; }
+  .pl-vazio{ padding:1.2rem; color:var(--fg2); font-size:.88rem; }
+  .pl-base{ margin-top:1.2rem; font-size:.82rem; color:var(--fg2); display:flex; gap:.5rem; align-items:flex-start; line-height:1.5; }
+  .pl-base i{ color:#1f9d55; margin-top:.2rem; }
   /* ── Configuração: abas + painéis recolhíveis ── */
   .cfg-abas{ display:flex; gap:.4rem; margin:-.2rem 0 1.1rem; padding:.3rem; border-radius:14px; background:var(--surface); border:1px solid var(--border); overflow-x:auto; scrollbar-width:none; }
   .cfg-abas::-webkit-scrollbar{ display:none; }
@@ -1114,6 +1150,7 @@
       <button class="side-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-list-ul"></i> Músicas &amp; Avisos</button>
       <button class="side-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Escalas</button>
       <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-gear"></i> Configuração</button>
+      <button class="side-nav-item" data-secao="plano" onclick="trocarSecao('plano')"><i class="fa-solid fa-crown"></i> Meu plano</button>
       <div class="side-foot">
         <div class="side-nav-salvar">
           <button class="btn-salvar" id="btnSalvarSide" onclick="publicar()"><i class="fa-solid fa-cloud-arrow-up"></i> Salvar &amp; Publicar</button>
@@ -1163,6 +1200,7 @@
           <button class="qa" onclick="irSecaoCard('musicas','listaAvisos')"><div class="qi"><i class="fa-solid fa-chalkboard"></i></div><b>Avisos</b><small>Quadro de avisos</small></button>
           <button class="qa" onclick="trocarSecao('config')"><div class="qi"><i class="fa-solid fa-circle-play"></i></div><b>Playlists</b><small>Spotify e YouTube</small></button>
           <button class="qa" onclick="copiarUrlFront()"><div class="qi"><i class="fa-solid fa-link"></i></div><b>Link dos membros</b><small>Copiar endereço</small></button>
+          <button class="qa" data-secao-qa="plano" onclick="trocarSecao('plano')"><div class="qi"><i class="fa-solid fa-crown"></i></div><b>Meu plano</b><small id="qaPlanoTxt">Recursos e valores</small></button>
         </div>
       </section>
 
@@ -1318,10 +1356,19 @@
       </section>
 
       <!-- ═══ SEÇÃO 3: CONFIGURAÇÃO ═══ -->
+      <!-- ═══ MEU PLANO ═══ -->
+      <section class="secao" id="secao-plano">
+        <div class="secao-titulo"><i class="fa-solid fa-crown"></i> Meu plano</div>
+        <div class="pl-atual" id="plAtual"></div>
+        <div class="sec-head"><i class="fa-solid fa-tags"></i><div><b>Planos disponíveis</b><small>Escolha o que faz sentido para o seu ministério. A mudança é feita pelo administrador do Um Só Corpo.</small></div></div>
+        <div class="pl-grade" id="plGrade"><div class="pl-vazio"><i class="fa-solid fa-spinner fa-spin"></i> Carregando planos…</div></div>
+        <p class="pl-base"><i class="fa-solid fa-circle-check"></i> Em todos os planos: repertório, cultos e avulsos, avisos, escalas, letras e cifras e o portal dos membros.</p>
+      </section>
+
       <section class="secao" id="secao-config">
         <div class="secao-titulo"><i class="fa-solid fa-gear"></i> Configuração</div>
   <!-- Equipe com acesso (só o líder vê) -->
-  <div class="wa-card" id="equipeCard">
+  <div class="wa-card" id="equipeCard" data-recurso="equipe">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-user-shield"></i> Equipe com acesso</h2></div>
     <p class="wa-desc">Dê acesso ao gerenciador para outras pessoas (ex.: quem monta o repertório, quem faz a escala, o técnico de som) e escolha o que cada uma pode mexer. A <b>Configuração</b> e esta lista continuam só com você. Cada pessoa cria a própria senha.</p>
     <div class="eq-form">
@@ -1339,7 +1386,7 @@
     <div class="eq-lista" id="eqLista"><div class="eq-vazio">Ninguém além de você tem acesso ainda.</div></div>
   </div>
   <!-- Cadastro de Contatos -->
-  <div class="wa-card" id="bannerCfgCard">
+  <div class="wa-card" id="bannerCfgCard" data-recurso="banner">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-image"></i> Banner principal</h2></div>
     <p class="wa-desc">Personalize o banner de boas-vindas com uma foto da sua igreja e uma mensagem própria. Ele aparece no portal dos membros e no início deste gerenciador.</p>
 
@@ -1409,7 +1456,7 @@
   </div>
 
   <!-- Retorno (mesa de som): o que cada músico pode mexer no app Meu Retorno -->
-  <div class="wa-card" id="retornoCfgCard">
+  <div class="wa-card" id="retornoCfgCard" data-recurso="retorno">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> Retorno (mesa de som)</h2></div>
     <p class="wa-desc">Cada músico controla o próprio retorno (fone ou monitor) na mesa Soundcraft Ui24R pelo app <b>Meu Retorno</b>, entrando com o <b>e-mail dele</b>. Aqui você escolhe qual retorno (AUX) e quais canais cada um pode mexer.</p>
     <p class="wa-contatos-hint" id="rmCanaisStatus"><i class="fa-solid fa-circle-info"></i> <span>Carregando…</span></p>
@@ -1869,6 +1916,7 @@ function entrarComoEquipe(user, recusar){
           var u=doc.data(), a=ac.data();
           if(!u.ativo) return recusar('Acesso bloqueado. Fale com o líder do ministério.');
           if(Date.now()>u.expiracao) return recusar('O plano deste ministério venceu. Fale com o líder.');
+          if(u.recursos && u.recursos.equipe===false) return recusar('O plano atual do ministério não inclui acesso de equipe. Fale com o líder.');
           permissoes=a.permissoes||{};
           if(!permissoes.musicas && !permissoes.escalas && !permissoes.multitrack && !permissoes.mesa) return recusar('O líder ainda não liberou nenhuma área para você.');
           _recemCriado=false; if(modoPrimeiro) alternarPrimeiroAcesso();
@@ -1887,6 +1935,7 @@ function aplicarPermissoes(){
   vis('[data-secao="musicas"]', mus||esc);
   vis('[data-secao="escalas"]', esc);
   vis('[data-secao="config"]', lider||mt||mesaP);
+  vis('[data-secao="plano"], [data-secao-qa="plano"]', lider);
   ['equipeCard','bannerCfgCard','cifraCfgCard','spotifyCard','youtubeCard'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('perm-oculto', !lider); });
   var mc=document.getElementById('multitrackCard'); if(mc && !lider) mc.classList.toggle('perm-oculto', !mt);
   var cc=document.getElementById('contatosCard'); if(cc) cc.classList.toggle('perm-oculto', !esc);
@@ -3457,6 +3506,7 @@ function trocarSecao(secao){
   var content = document.querySelector('.app-content');
   if(content) window.scrollTo({top:0, behavior:'smooth'});
   if(secao==='config' && typeof cfgAtualizar==='function') cfgAtualizar();
+  if(secao==='plano' && typeof plMostrar==='function') plMostrar();
 }
 
 /* ── Init ── */
@@ -3842,9 +3892,26 @@ function bnRestaurar(){
 
 /* ══ RECURSOS POR PLANO (definidos pelo administrador) ══ */
 var RECURSOS_LEGADO={separador:false,playlistYt:true,playlistSp:true};
-var NOMES_RECURSO={separador:'Multitrack (Separador)',playlistYt:'Lista YouTube',playlistSp:'Lista Spotify'};
-var recursosMin={};
-function recursosDe(u){ var r=(u&&u.recursos)?u.recursos:RECURSOS_LEGADO; return {separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp}; }
+/* mesmo catálogo do admin.html */
+var CATALOGO_REC=[
+  {k:'equipe',nome:'Equipe com acesso',ic:'fa-user-shield'},
+  {k:'banner',nome:'Banner personalizado',ic:'fa-image'},
+  {k:'separador',nome:'Multitrack',ic:'fa-sliders'},
+  {k:'nuvem',nome:'Separação na nuvem',ic:'fa-cloud'},
+  {k:'retorno',nome:'Meu Retorno (mesa Ui24R)',ic:'fa-headphones'},
+  {k:'playlistYt',nome:'Lista YouTube',ic:'fa-brands fa-youtube'},
+  {k:'playlistSp',nome:'Lista Spotify',ic:'fa-brands fa-spotify'}
+];
+var NOMES_RECURSO={}; CATALOGO_REC.forEach(function(x){ NOMES_RECURSO[x.k]=x.nome; });
+var recursosMin={}, _minDoc=null;
+/* recursos criados depois dos planos: quem já tinha plano continua com eles */
+function recursosDe(u){
+  var r=(u&&u.recursos)?u.recursos:RECURSOS_LEGADO, o={};
+  CATALOGO_REC.forEach(function(x){ o[x.k]=(x.k in r)?!!r[x.k]:(x.k==='nuvem'?!!r.separador:(x.k==='equipe'||x.k==='banner'||x.k==='retorno')); });
+  if(!o.separador) o.nuvem=false;
+  o.nuvemLimite=Number.isFinite(r.nuvemLimite)?r.nuvemLimite:20;
+  return o;
+}
 function temRecurso(k){ return !!recursosMin[k]; }
 /* ── Configuração em abas + painéis recolhíveis ── */
 var CFG_ABAS=[
@@ -3943,6 +4010,63 @@ function cfgAtualizar(){
 }
 document.addEventListener('DOMContentLoaded', montarAbasConfig);
 
+/* ══ MEU PLANO — planos e preços vêm de config/planos (editados no admin.html) ══ */
+var _planosCfg=null;
+function plFmt(v){ return (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function plPeriodo(p){ return p==='único'?'pagamento único':'/'+(p||'mês'); }
+function plEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function plRecDoPlano(p){ var o={}, r=(p&&p.recursos)||{}; CATALOGO_REC.forEach(function(x){ o[x.k]=!!r[x.k]; }); if(!o.separador) o.nuvem=false; return o; }
+function plMostrar(){
+  if(_planosCfg){ plRender(); return; }
+  db.collection('config').doc('planos').get().then(function(d){ _planosCfg=d.exists?d.data():{planos:{}}; plRender(); })
+    .catch(function(){ _planosCfg={planos:{}}; plRender(); });
+}
+function plWhats(texto){
+  var w=((_planosCfg&&_planosCfg.contato&&_planosCfg.contato.whatsapp)||'').replace(/\D/g,'');
+  if(!w){ alert('Fale com o administrador do Um Só Corpo para mudar ou renovar o seu plano.'); return; }
+  var u=_minDoc||{};
+  var msg='Olá! Sou '+(u.liderNome||u.liderEmail||'líder')+(u.liderEmail?' ('+u.liderEmail+')':'')+', do ministério '+ministerioId+' no Um Só Corpo. '+texto;
+  window.open('https://wa.me/'+w+'?text='+encodeURIComponent(msg),'_blank');
+}
+function plQuero(id){ var p=(_planosCfg.planos||{})[id]; if(p) plWhats('Tenho interesse no plano '+p.nome+' ('+plFmt(p.preco)+' '+plPeriodo(p.periodo)+').'); }
+function plRenovar(){ var p=(_planosCfg.planos||{})[(_minDoc||{}).plano]; plWhats('Quero renovar o meu plano'+(p?' '+p.nome:'')+'.'); }
+function plRender(){
+  var u=_minDoc||{}, planos=(_planosCfg&&_planosCfg.planos)||{}, rec=recursosMin;
+  var atual=planos[u.plano], nomeAtual=atual?atual.nome:(u.plano==='personalizado'?'Personalizado':'Plano atual');
+  var dias=Math.ceil(((u.expiracao||0)-Date.now())/86400000), venc=u.expiracao?new Date(u.expiracao).toLocaleDateString('pt-BR'):'—';
+  var recs=CATALOGO_REC.map(function(x){
+    var on=!!rec[x.k], ic=x.ic.indexOf('fa-brands')===0?x.ic:'fa-solid '+x.ic;
+    var extra=(x.k==='nuvem'&&on)?' · '+rec.nuvemLimite+'/mês':'';
+    return '<span class="pa-rec'+(on?'':' off')+'"><i class="'+ic+'"></i> '+x.nome+extra+'</span>';
+  }).join('');
+  document.getElementById('plAtual').innerHTML=
+    '<div class="pa-top"><div><div class="pa-lab">Seu plano</div><div class="pa-nome">'+plEsc(nomeAtual)+'</div>'+
+      (atual?'<div class="pa-preco">'+plFmt(atual.preco)+' '+plPeriodo(atual.periodo)+'</div>':'')+'</div>'+
+    '<div class="pa-val'+(dias<=7?' alerta':'')+'">'+(dias>0?'Válido até<b>'+venc+'</b>'+dias+' dia(s) restantes':'<b>Vencido em '+venc+'</b>Renove para continuar')+'</div></div>'+
+    '<div class="pa-recs">'+recs+'</div>'+
+    '<div class="pa-acoes"><button type="button" onclick="plRenovar()"><i class="fa-brands fa-whatsapp"></i> Renovar meu plano</button></div>';
+  var qa=document.getElementById('qaPlanoTxt'); if(qa) qa.textContent=nomeAtual;
+  var ids=Object.keys(planos).filter(function(k){ return planos[k].visivel!==false; })
+    .sort(function(a,b){ return (planos[a].ordem||99)-(planos[b].ordem||99); });
+  if(!ids.length){ document.getElementById('plGrade').innerHTML='<div class="pl-vazio">Os planos ainda não foram publicados. Fale com o administrador do Um Só Corpo.</div>'; return; }
+  document.getElementById('plGrade').innerHTML=ids.map(function(id){
+    var p=planos[id], r=plRecDoPlano(p), eAtual=id===u.plano;
+    var lis=CATALOGO_REC.map(function(x){
+      var on=!!r[x.k], extra=(x.k==='nuvem'&&on)?' ('+(Number.isFinite(p.nuvemLimite)?p.nuvemLimite:20)+'/mês)':'';
+      return '<li class="'+(on?'':'off')+'"><i class="fa-solid '+(on?'fa-check':'fa-minus')+'"></i>'+x.nome+extra+'</li>';
+    }).join('');
+    return '<div class="pl-cartao'+(p.destaque?' destaque':'')+(eAtual?' atual':'')+'">'+
+      (eAtual?'<span class="pc-fita">Seu plano</span>':(p.destaque?'<span class="pc-fita">Mais escolhido</span>':''))+
+      '<div class="pc-nome">'+plEsc(p.nome)+'</div>'+
+      '<div class="pc-preco">'+plFmt(p.preco)+' <small>'+plPeriodo(p.periodo)+'</small></div>'+
+      (p.descricao?'<div class="pc-desc">'+plEsc(p.descricao)+'</div>':'')+
+      '<ul>'+lis+'</ul>'+
+      (eAtual?'<button class="pc-btn" disabled><i class="fa-solid fa-circle-check"></i> Plano atual</button>'
+             :'<button class="pc-btn" onclick="plQuero(\''+id+'\')"><i class="fa-brands fa-whatsapp"></i> Quero este plano</button>')+
+    '</div>';
+  }).join('');
+}
+
 function aplicarRecursos(){
   document.body.classList.toggle('sem-separador',!temRecurso('separador'));
   document.querySelectorAll('[data-recurso]').forEach(function(card){
@@ -3950,7 +4074,7 @@ function aplicarRecursos(){
     card.classList.toggle('bloqueado',!ok);
     if(!ok && !card.querySelector('.lock-msg')){
       var d=document.createElement('div'); d.className='lock-msg';
-      d.innerHTML='<div><i class="fa-solid fa-lock"></i><span><b>'+NOMES_RECURSO[k]+' não está no seu plano.</b><small>Fale com o administrador do Um Só Corpo para liberar.</small></span></div>';
+      d.innerHTML='<div><i class="fa-solid fa-lock"></i><span><b>'+NOMES_RECURSO[k]+' não está no seu plano.</b><small>Veja os planos que incluem este recurso.</small>'+(permissoes?'':'<button type="button" class="lk-btn" onclick="trocarSecao(\'plano\')"><i class="fa-solid fa-crown"></i> Ver planos</button>')+'</span></div>';
       card.appendChild(d);
     }
   });
@@ -3958,7 +4082,7 @@ function aplicarRecursos(){
 (function(){
   var _ab=abrirGerenciador;
   abrirGerenciador=function(id,u){
-    recursosMin=recursosDe(u);
+    recursosMin=recursosDe(u); _minDoc=u||null; _planosCfg=null;
     mtCfg=(u&&u.multitrack)||null;
     _ab.apply(this,arguments);
     aplicarRecursos();
