@@ -1095,6 +1095,19 @@
   .cf-aviso ul, .cf-passos ol{ margin:.35rem 0 .3rem 1.1rem; padding:0; display:flex; flex-direction:column; gap:.2rem; }
   .cf-aviso small{ color:var(--fg2); font-size:.74rem; }
   .cf-aviso b i, .cf-passos b i{ color:var(--accent); margin-right:.2rem; }
+  /* lista de cifras da pasta (aparece ao tocar no campo "Cifra") */
+  .cf-sug{ margin:-.15rem 0 .5rem; border:1px solid var(--border); border-radius:12px; background:var(--surface); box-shadow:var(--shadow-lg); overflow:hidden; }
+  .cf-sug-tit{ display:flex; align-items:center; gap:.4rem; padding:.45rem .75rem; font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--fg2); border-bottom:1px solid var(--border); }
+  .cf-sug-tit i{ color:var(--accent); }
+  .cf-sug-lista{ max-height:220px; overflow-y:auto; }
+  .cf-sug-item{ display:flex; align-items:center; gap:.55rem; width:100%; padding:.55rem .75rem; background:none; border:none; border-bottom:1px solid var(--border); color:var(--fg); font-family:var(--font); font-size:.85rem; text-align:left; cursor:pointer; }
+  .cf-sug-item:last-child{ border-bottom:none; }
+  .cf-sug-item i{ color:#4285f4; flex-shrink:0; }
+  .cf-sug-item span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cf-sug-item small{ color:var(--accent); font-weight:700; font-size:.68rem; flex-shrink:0; }
+  .cf-sug-item:hover, .cf-sug-item.ativo{ background:color-mix(in srgb, var(--accent) 12%, transparent); }
+  .cf-sug-vazio{ padding:.6rem .75rem; font-size:.8rem; color:var(--fg2); }
+  .musica-card.links-abertos .musica-links:has(.cf-sug){ max-height:none; overflow:visible; }
   @media(max-width:600px){ .mt-campos{ grid-template-columns:1fr; } }
   .mt-drive-box{ background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:.9rem 1rem; margin:.2rem 0 .8rem; }
   .mt-drive-info{ display:flex; gap:.75rem; align-items:center; }
@@ -2464,7 +2477,7 @@ function adicionarLinha(dados){
       '</div>'+
       '<div class="m-link-row">'+
         '<div class="link-row-icon cifra"><i class="fa-solid fa-music"></i></div>'+
-        '<input type="url" class="linkCifra" value="'+cifra+'" placeholder="Cifra — cole o link do Google Docs">'+
+        '<input type="url" class="linkCifra" value="'+cifra+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
         '<button class="btn-buscar ci'+(dados.cifraKey?' tem':'')+'" onclick="abrirCifraTexto(this)" title="Texto da cifra (permite trocar o tom)"><i class="fa-solid fa-pen-to-square"></i></button>'+
       '</div>'+
       '<div class="m-link-row mt-row">'+
@@ -2528,7 +2541,7 @@ function criarMedleyParte(card, p){
     '</div>'+
     '<div class="m-link-row">'+
       '<div class="link-row-icon cifra"><i class="fa-solid fa-music"></i></div>'+
-      '<input type="url" class="linkCifra" value="'+(p.cifra||'')+'" placeholder="Cifra — cole o link do Google Docs">'+
+      '<input type="url" class="linkCifra" value="'+(p.cifra||'')+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
       '<button class="btn-buscar ci'+(p.cifraKey?' tem':'')+'" onclick="abrirCifraTexto(this)" title="Texto da cifra (permite trocar o tom)"><i class="fa-solid fa-pen-to-square"></i></button>'+
     '</div>';
   lista.appendChild(div);
@@ -3815,6 +3828,82 @@ function textoDocViaScript(base,id){
     .then(function(r){return r.json();})
     .then(function(d){ if(!d.ok) throw new Error(d.erro||'falha ao ler o documento'); return d; });
 }
+/* ══ Escolher a cifra da pasta: ao tocar no campo "Cifra" aparece a lista da pasta Um Só Corpo/Cifras.
+   Digitar filtra; colar um link continua funcionando igual. ══ */
+var _cfDocs=null, _cfDocsEm=0, _cfCarregando=null;
+function cfListarDocs(forcar){
+  if(!(cfCfg&&cfCfg.pastaId)) return Promise.resolve([]);
+  if(_cfDocs && !forcar && Date.now()-_cfDocsEm<60000) return Promise.resolve(_cfDocs);
+  if(_cfCarregando) return _cfCarregando;
+  var q="'"+cfCfg.pastaId+"' in parents and mimeType='application/vnd.google-apps.document' and trashed=false";
+  var url='https://www.googleapis.com/drive/v3/files?pageSize=1000&orderBy=name&fields=files(id,name)&q='+encodeURIComponent(q)+'&key='+GOOGLE_API_KEY;
+  _cfCarregando=fetch(url).then(function(r){ return r.ok?r.json():{files:[]}; }).then(function(d){
+    _cfDocs=d.files||[]; _cfDocsEm=Date.now(); return _cfDocs;
+  }).catch(function(){ return _cfDocs||[]; }).then(function(l){ _cfCarregando=null; return l; });
+  return _cfCarregando;
+}
+function cfNomeDaMusica(inp){
+  var parte=inp.closest('.medley-parte'); if(parte){ var n=parte.querySelector('.medley-parte-nome'); if(n&&n.value.trim()) return n.value; }
+  var card=inp.closest('.musica-card'), m=card&&card.querySelector('.nomeMusica'); return m?m.value:'';
+}
+function cfFechar(){ document.querySelectorAll('.cf-sug').forEach(function(x){ x.remove(); }); }
+function cfMostrar(inp){
+  var row=inp.closest('.m-link-row'); if(!row) return;
+  var box=row.nextElementSibling;
+  if(!box||!box.classList.contains('cf-sug')){ cfFechar(); box=document.createElement('div'); box.className='cf-sug'; row.after(box); }
+  var v=inp.value.trim();
+  if(/^https?:/i.test(v)){ box.remove(); return; }        /* já tem link colado: não atrapalha */
+  box.innerHTML='<div class="cf-sug-tit"><i class="fa-brands fa-google-drive"></i> Cifras da pasta</div><div class="cf-sug-vazio"><i class="fa-solid fa-spinner fa-spin"></i> Carregando…</div>';
+  cfListarDocs().then(function(docs){
+    if(!box.isConnected) return;
+    var musica=mtNorm(cfNomeDaMusica(inp)), filtro=mtNorm(v);
+    var lista=docs.map(function(d){
+      var n=mtNorm(d.name), pts=0;
+      if(musica){ if(n===musica) pts=3; else if(n.indexOf(musica)>-1||musica.indexOf(n)>-1) pts=2; }
+      return {d:d,n:n,pts:pts};
+    }).filter(function(x){ return !filtro || x.n.indexOf(filtro)>-1; })
+      .sort(function(a,b){ return b.pts-a.pts || a.n.localeCompare(b.n); }).slice(0,40);
+    var h='<div class="cf-sug-tit"><i class="fa-brands fa-google-drive"></i> Cifras da pasta</div>';
+    if(!docs.length) h+='<div class="cf-sug-vazio">A pasta Cifras ainda está vazia. Coloque os documentos nela pelo Google Drive.</div>';
+    else if(!lista.length) h+='<div class="cf-sug-vazio">Nenhuma cifra com “'+v.replace(/[<>&]/g,'')+'”. Você também pode colar o link.</div>';
+    else h+='<div class="cf-sug-lista">'+lista.map(function(x,i){
+      return '<button type="button" class="cf-sug-item'+(i===0?' ativo':'')+'" data-id="'+x.d.id+'"><i class="fa-solid fa-file-lines"></i><span>'+x.d.name.replace(/[<>&]/g,'')+'</span>'+(x.pts>=2?'<small>sugerida</small>':'')+'</button>';
+    }).join('')+'</div>';
+    box.innerHTML=h;
+    box.querySelectorAll('.cf-sug-item').forEach(function(b){
+      b.addEventListener('mousedown', function(e){ e.preventDefault(); cfEscolher(inp, b.getAttribute('data-id')); });
+    });
+  });
+}
+function cfEscolher(inp,id){
+  inp.value='https://docs.google.com/document/d/'+id+'/edit';
+  inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true}));
+  cfFechar(); inp.blur();
+  inp.style.borderColor='#8b5cf6'; setTimeout(function(){ inp.style.borderColor=''; },1200);
+}
+document.addEventListener('focusin', function(e){
+  var t=e.target; if(!(t&&t.classList&&t.classList.contains('linkCifra'))) return;
+  if(cfCfg&&cfCfg.pastaId) cfMostrar(t);
+});
+document.addEventListener('input', function(e){
+  var t=e.target; if(t&&t.classList&&t.classList.contains('linkCifra')&&document.activeElement===t&&cfCfg&&cfCfg.pastaId) cfMostrar(t);
+});
+document.addEventListener('focusout', function(e){
+  var t=e.target; if(t&&t.classList&&t.classList.contains('linkCifra')) setTimeout(function(){ if(!(document.activeElement&&document.activeElement.classList.contains('linkCifra'))) cfFechar(); },150);
+});
+document.addEventListener('keydown', function(e){
+  var t=e.target; if(!(t&&t.classList&&t.classList.contains('linkCifra'))) return;
+  var row=t.closest('.m-link-row'), box=row&&row.nextElementSibling; if(!box||!box.classList.contains('cf-sug')) return;
+  var itens=[].slice.call(box.querySelectorAll('.cf-sug-item')), i=itens.findIndex(function(x){ return x.classList.contains('ativo'); });
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!itens.length) return; if(i>-1) itens[i].classList.remove('ativo'); i=(i+(e.key==='ArrowDown'?1:-1)+itens.length)%itens.length; itens[i].classList.add('ativo'); itens[i].scrollIntoView({block:'nearest'}); }
+  else if(e.key==='Enter'&&i>-1){ e.preventDefault(); cfEscolher(t, itens[i].getAttribute('data-id')); }
+  else if(e.key==='Escape'){ cfFechar(); }
+});
+/* o texto do campo avisa que dá para escolher da pasta */
+function cfAjustarPlaceholders(){
+  var ph=(cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs';
+  document.querySelectorAll('.linkCifra').forEach(function(i){ i.placeholder=ph; });
+}
 /* ══ CIFRAS NO DRIVE: pasta "Um Só Corpo/Cifras" liberada por link (qualquer plano) ══ */
 var cfCfg=null;
 function cfStatus(t,tipo){ var s=document.getElementById('cfStatus'); if(!s) return; s.textContent=t||''; s.className='mt-status'+(tipo?' '+tipo:''); }
@@ -3825,6 +3914,7 @@ function cfPreencher(){
   document.getElementById('cfAviso').style.display=ok?'none':'';
   document.getElementById('cfPassos').style.display=ok?'':'none';
   a.style.display=ok?'':'none'; if(ok) a.href='https://drive.google.com/drive/folders/'+cfCfg.pastaId;
+  cfAjustarPlaceholders(); _cfDocs=null;
   document.getElementById('btnCfConectar').innerHTML=ok?'<i class="fa-brands fa-google"></i> Reconectar':'<i class="fa-brands fa-google"></i> Conectar com a conta Google';
 }
 function cfConectar(){
