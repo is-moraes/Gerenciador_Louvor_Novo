@@ -1442,27 +1442,6 @@
     </div>
   </div>
 
-  <div class="wa-card" id="cifraCfgCard">
-    <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-music"></i> Leitor de Google Docs (cifras)</h2></div>
-    <p class="wa-desc">Permite buscar o texto das cifras direto dos seus documentos do Google Docs, para o portal poder trocar o tom. Configuração feita uma única vez.</p>
-    <details class="cfg-det">
-      <summary>Como configurar (3 minutos)</summary>
-      <ol class="cfg-passos">
-        <li>Acesse <b>script.google.com</b> → <b>Novo projeto</b>. Apague o código que vier e cole o script abaixo.</li>
-        <li>Troque <code>TROQUE-POR-UMA-SENHA-SUA</code> por uma senha qualquer, só sua.</li>
-        <li>Clique em <b>Implantar → Nova implantação → App da Web</b>. Em “Executar como” deixe <b>Eu</b> e em “Quem tem acesso” escolha <b>Qualquer pessoa</b>. Implante e autorize o acesso aos documentos.</li>
-        <li>Copie a <b>URL do app da Web</b>, cole no campo abaixo e acrescente no final <code>?t=SUA-SENHA</code>.</li>
-      </ol>
-      <pre class="cfg-code" id="cifraScript"></pre>
-      <button class="btn-copy" onclick="copiarScriptCifra(this)"><i class="fa-solid fa-copy"></i> Copiar script</button>
-    </details>
-    <div class="url-box" style="margin-top:.9rem;">
-      <input type="url" id="cifraProxyUrl" placeholder="https://script.google.com/macros/s/…/exec?t=SUA-SENHA" style="flex:1;background:transparent;border:none;color:var(--fg);outline:none;font-family:var(--font);font-size:.82rem;min-width:0;">
-      <button class="btn-copy" onclick="salvarProxyCifra()"><i class="fa-solid fa-check"></i> Salvar</button>
-    </div>
-    <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span>Fica salvo só neste navegador, por segurança. <span id="cifraProxyMsg" style="color:var(--accent);font-weight:700;"></span></span></p>
-  </div>
-
   <!-- Retorno (mesa de som): o que cada músico pode mexer no app Meu Retorno -->
   <div class="wa-card" id="retornoCfgCard" data-recurso="retorno">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> Retorno (mesa de som)</h2></div>
@@ -1980,7 +1959,7 @@ function aplicarPermissoes(){
   vis('[data-secao="escalas"]', esc);
   vis('[data-secao="config"]', lider||mt||mesaP);
   vis('[data-secao="plano"], [data-secao-qa="plano"]', lider);
-  ['equipeCard','bannerCfgCard','cifraCfgCard','spotifyCard','youtubeCard'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('perm-oculto', !lider); });
+  ['equipeCard','bannerCfgCard','spotifyCard','youtubeCard'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('perm-oculto', !lider); });
   var mc=document.getElementById('multitrackCard'); if(mc && !lider) mc.classList.toggle('perm-oculto', !mt);
   var cc=document.getElementById('contatosCard'); if(cc) cc.classList.toggle('perm-oculto', !esc);
   var rc=document.getElementById('retornoCfgCard'); if(rc) rc.classList.toggle('perm-oculto', !mesaP);
@@ -3776,21 +3755,41 @@ function abrirCifraTexto(btn){
 }
 function setCtxStatus(t,erro){ var s=document.getElementById('ctxStatus'); s.textContent=t||''; s.className='ctx-status'+(erro?' erro':''); }
 function fecharCifraTexto(){ document.getElementById('modalCifraTexto').classList.add('oculto'); _ctxAlvo=null; }
+/* Lê o texto direto do Google Docs pela API do Drive (sem configurar nada).
+   Basta o documento estar como "Qualquer pessoa com o link". Quem já tinha o Apps Script continua com ele de reserva. */
+function textoDocViaDrive(id){
+  var base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id);
+  return Promise.all([
+    fetch(base+'?fields=name,mimeType&supportsAllDrives=true&key='+GOOGLE_API_KEY),
+    fetch(base+'/export?mimeType=text%2Fplain&key='+GOOGLE_API_KEY)
+  ]).then(function(r){
+    if(!r[0].ok||!r[1].ok){ var e=new Error('sem acesso'); e.status=(r[1].ok?r[0]:r[1]).status; throw e; }
+    return Promise.all([r[0].json(), r[1].text()]);
+  }).then(function(v){
+    return { titulo:v[0].name||'documento', texto:v[1].replace(/^\ufeff/,'').replace(/\r\n?/g,'\n').replace(/\s+$/,'') };
+  });
+}
+function textoDocViaScript(base,id){
+  return fetch(base+(base.indexOf('?')>-1?'&':'?')+'id='+encodeURIComponent(id))
+    .then(function(r){return r.json();})
+    .then(function(d){ if(!d.ok) throw new Error(d.erro||'falha ao ler o documento'); return d; });
+}
 function buscarCifraDocs(){
   if(!_ctxAlvo) return;
-  var base=proxyCifra();
-  if(!base){ setCtxStatus('Antes, configure o leitor em Configuração → “Leitor de Google Docs”.',true); return; }
   var id=idDocGoogle(_ctxAlvo.link.value);
   if(!id){ setCtxStatus('O link da cifra desta música não é de um Google Docs. Preencha o campo “Cifra” com o link do documento.',true); return; }
   setCtxStatus('Buscando…');
-  fetch(base+(base.indexOf('?')>-1?'&':'?')+'id='+encodeURIComponent(id))
-    .then(function(r){return r.json();})
-    .then(function(d){
-      if(!d.ok) throw new Error(d.erro||'falha ao ler o documento');
-      document.getElementById('ctxTexto').value=d.texto;
-      setCtxStatus('Sincronizado de “'+d.titulo+'”. Revise e clique em Salvar.');
-    })
-    .catch(function(err){ setCtxStatus('Erro: '+String(err.message).replace(/^Error:\s*/,'')+'. Confira a URL do script e se a implantação está como “Qualquer pessoa”.',true); });
+  var antigo=proxyCifra();
+  textoDocViaDrive(id).catch(function(err){
+    if(antigo) return textoDocViaScript(antigo,id);
+    throw err;
+  }).then(function(d){
+    document.getElementById('ctxTexto').value=d.texto;
+    setCtxStatus('Sincronizado de “'+d.titulo+'”. Revise e clique em Salvar.');
+  }).catch(function(err){
+    if(err&&(err.status===403||err.status===404)) setCtxStatus('Não consegui abrir este documento. No Google Docs, clique em Compartilhar → Acesso geral → “Qualquer pessoa com o link” (Leitor) e tente de novo.',true);
+    else setCtxStatus('Erro ao buscar: '+String((err&&err.message)||err).replace(/^Error:\s*/,'')+'. Verifique a internet e tente de novo.',true);
+  });
 }
 function salvarCifraTexto(){
   if(!_ctxAlvo) return;
@@ -3959,7 +3958,7 @@ function recursosDe(u){
 function temRecurso(k){ return !!recursosMin[k]; }
 /* ── Configuração em abas + painéis recolhíveis ── */
 var CFG_ABAS=[
-  {id:'geral', nome:'Geral', ico:'fa-sliders', cards:['bannerCfgCard','cifraCfgCard']},
+  {id:'geral', nome:'Geral', ico:'fa-sliders', cards:['bannerCfgCard']},
   {id:'equipe', nome:'Equipe', ico:'fa-users', cards:['equipeCard','contatosCard']},
   {id:'integ', nome:'Integrações', ico:'fa-plug', cards:['multitrackCard','retornoCfgCard']},
   {id:'play', nome:'Playlists', ico:'fa-list', cards:['spotifyCard','youtubeCard']}
@@ -4024,7 +4023,6 @@ function cfgStatus(id, card){
   function txt(eid){ var e=document.getElementById(eid); return e?e.textContent.trim():''; }
   switch(id){
     case 'bannerCfgCard': return (bannerCfg&&(bannerCfg.img||bannerCfg.titulo||bannerCfg.msg)) ? ['Personalizado','ok'] : ['Padrão',''];
-    case 'cifraCfgCard': return proxyCifra() ? ['Conectado','ok'] : ['Não configurado','pend'];
     case 'equipeCard': var n=(_eqLista||[]).length; return n ? [n+(n>1?' pessoas':' pessoa'),'ok'] : ['Só você',''];
     case 'contatosCard': var c=coletarContatos().length; return c ? [c+(c>1?' contatos':' contato'),'ok'] : ['Nenhum contato','pend'];
     case 'multitrackCard': return mtEhDrive(mtCfg) ? ['Drive conectado','ok'] : ['Drive não conectado','pend'];
