@@ -704,6 +704,22 @@
   .btn-google .g-logo{ width:20px; height:20px; flex-shrink:0; }
   .login-ou{ display:flex; align-items:center; gap:.7rem; margin:.9rem 0 .1rem; color:var(--fg2); font-size:.76rem; text-transform:uppercase; letter-spacing:.08em; }
   .login-ou::before, .login-ou::after{ content:""; flex:1; height:1px; background:var(--border); }
+  .login-legal{ margin:.9rem auto 0; max-width:300px; text-align:center; font-size:.72rem; line-height:1.5; color:var(--fg2); }
+  .login-legal a{ color:var(--fg2); font-weight:600; }
+  .aceite-ov{ position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.6); backdrop-filter:blur(3px); }
+  .aceite-box{ width:100%; max-width:440px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:1.4rem 1.3rem 1.2rem; box-shadow:var(--shadow-lg); color:var(--fg); }
+  .aceite-box h3{ margin:0 0 .5rem; font-size:1.1rem; display:flex; align-items:center; gap:.5rem; }
+  .aceite-box h3 i{ color:var(--accent); }
+  .aceite-box p{ font-size:.85rem; line-height:1.55; color:var(--fg2); margin:.3rem 0 .8rem; }
+  .aceite-box ul{ margin:0 0 .9rem 1.1rem; padding:0; font-size:.83rem; line-height:1.5; }
+  .aceite-box a{ color:var(--accent); font-weight:700; }
+  .aceite-chk{ display:flex; gap:.6rem; align-items:flex-start; font-size:.85rem; line-height:1.45; cursor:pointer; margin-bottom:1rem; }
+  .aceite-chk input{ margin-top:.2rem; width:18px; height:18px; accent-color:var(--accent); flex-shrink:0; }
+  .aceite-acoes{ display:flex; gap:.6rem; justify-content:flex-end; flex-wrap:wrap; }
+  .aceite-acoes button{ padding:.65rem 1.1rem; border-radius:12px; font-family:var(--font); font-weight:700; font-size:.88rem; cursor:pointer; }
+  .aceite-sair{ background:none; border:1px solid var(--border); color:var(--fg2); }
+  .aceite-ok{ background:var(--grad); border:none; color:#fff; }
+  .aceite-ok[disabled]{ opacity:.45; cursor:default; }
   .link-primeiro{ display:block; margin:.6rem auto 0; background:none; border:none; color:var(--accent); font-family:var(--font); font-size:.82rem; font-weight:700; cursor:pointer; }
   /* permissões da equipe */
   .perm-oculto{ display:none !important; }
@@ -1154,6 +1170,7 @@
     <p class="msg-erro" id="msgErro"></p>
     <button type="button" class="link-esqueci" id="linkEsqueci" onclick="esqueciSenha()">Esqueci minha senha</button>
     <button type="button" class="link-primeiro" id="linkPrimeiro" onclick="alternarPrimeiroAcesso()">Fui adicionado à equipe · Primeiro acesso</button>
+    <p class="login-legal">Ao entrar, você concorda com os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
     <div class="login-brand usc-verso">“Assim nós, embora muitos, somos um só corpo em Cristo.”<small>Romanos 12:5</small></div>
   </div>
 </div>
@@ -4316,11 +4333,40 @@ function aplicarRecursos(){
     mtPreencherForm();
     carregarPastasMt();
     cfPreencher();
+    if(permissoes===null) aceiteVerificar(u);
   };
   var _gs=gerarPlaylistSpotify, _gy=gerarPlaylistYoutube;
   gerarPlaylistSpotify=function(){ if(!temRecurso('playlistSp')) return alert('A Lista Spotify não está no seu plano.'); return _gs.apply(this,arguments); };
   gerarPlaylistYoutube=function(){ if(!temRecurso('playlistYt')) return alert('A Lista YouTube não está no seu plano.'); return _gy.apply(this,arguments); };
 })();
+
+/* ══ TERMOS E PRIVACIDADE: o líder aceita uma vez (e de novo quando a versão mudar) ══ */
+var TERMOS_VERSAO='1.0';
+function aceiteVerificar(u){
+  var a=u&&u.aceiteTermos;
+  if(a&&a.versao===TERMOS_VERSAO) return;
+  if(document.getElementById('aceiteOv')) return;
+  var d=document.createElement('div'); d.className='aceite-ov'; d.id='aceiteOv';
+  d.innerHTML='<div class="aceite-box" role="dialog" aria-modal="true" aria-labelledby="aceiteTit">'+
+    '<h3 id="aceiteTit"><i class="fa-solid fa-shield-halved"></i> '+(a?'Atualizamos os termos':'Antes de continuar')+'</h3>'+
+    '<p>Para usar o Um Só Corpo, leia e aceite os nossos documentos. Em resumo:</p>'+
+    '<ul><li>guardamos só o necessário para o ministério funcionar e não vendemos dados;</li>'+
+    '<li>você é responsável pelas pessoas, músicas e cifras que cadastra;</li>'+
+    '<li>pode pedir para ver, corrigir ou apagar os dados quando quiser.</li></ul>'+
+    '<label class="aceite-chk"><input type="checkbox" id="aceiteChk"> <span>Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>'+
+    '<div class="aceite-acoes"><button type="button" class="aceite-sair" id="aceiteSair">Sair</button><button type="button" class="aceite-ok" id="aceiteOk" disabled>Aceitar e continuar</button></div>'+
+  '</div>';
+  document.body.appendChild(d);
+  var chk=document.getElementById('aceiteChk'), ok=document.getElementById('aceiteOk');
+  chk.addEventListener('change', function(){ ok.disabled=!chk.checked; });
+  document.getElementById('aceiteSair').addEventListener('click', function(){ d.remove(); if(typeof logout==='function') logout(); else auth.signOut(); });
+  ok.addEventListener('click', function(){
+    ok.disabled=true; ok.textContent='Salvando…';
+    var reg={versao:TERMOS_VERSAO, em:Date.now(), email:(auth.currentUser&&auth.currentUser.email)||''};
+    col.doc(ministerioId).update({aceiteTermos:reg}).then(function(){ if(_minDoc) _minDoc.aceiteTermos=reg; d.remove(); })
+      .catch(function(e){ ok.disabled=false; ok.textContent='Aceitar e continuar'; alert('Não consegui salvar o aceite: '+(e&&e.message||e)); });
+  });
+}
 
 /* ══ MULTITRACK ══
    Modo novo (recomendado): o líder clica em "Conectar Google Drive"; o gerenciador cria
