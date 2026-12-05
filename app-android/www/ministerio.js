@@ -25,7 +25,8 @@ async function chamarApi(corpo, tempoMs = 12000) {
   const timer = setTimeout(() => controle.abort(), tempoMs);
   let r;
   try {
-    r = await fetch(API_RETORNO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: controle.signal });
+    // Preso no Wi-Fi da mesa? Esta chamada sai pelos dados móveis (ver rede.js).
+    r = await Rede.comInternet(() => fetch(API_RETORNO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: controle.signal }));
   } catch (e) {
     throw new SemInternet('Sem internet.');
   } finally { clearTimeout(timer); }

@@ -8,7 +8,10 @@
    dele e o app mostra o retorno (AUX) e os canais que foram liberados.
 
    Guardado no aparelho:
-     meuRetorno.config -> { ultimoIp }  (IP da última mesa que funcionou)
+     meuRetorno.config -> { ultimoIp, mesas:[{ip,modelo,em}], emails:[...] }
+       ultimoIp = última mesa que funcionou (o app conecta sozinho nela)
+       mesas    = mesas já usadas, viram botões na tela Conectar (até 6)
+       emails   = e-mails que já entraram, viram botões no login (até 4)
      + sessão e perfil (ver ministerio.js)
    ===================================================================== */
 
@@ -31,10 +34,48 @@ function mostrarTela(id) {
 }
 
 function carregarConfig() {
-  try { return Object.assign({ ultimoIp: null }, JSON.parse(localStorage.getItem(CHAVE_CONFIG) || '{}')); }
-  catch (e) { return { ultimoIp: null }; }
+  let c;
+  try { c = Object.assign({ ultimoIp: null, mesas: [], emails: [] }, JSON.parse(localStorage.getItem(CHAVE_CONFIG) || '{}')); }
+  catch (e) { c = { ultimoIp: null, mesas: [], emails: [] }; }
+  if (!Array.isArray(c.mesas)) c.mesas = [];
+  if (!Array.isArray(c.emails)) c.emails = [];
+  // Quem vinha da versão antiga só tinha o ultimoIp: vira a primeira mesa salva.
+  if (c.ultimoIp && !c.mesas.some((m) => m.ip === c.ultimoIp)) c.mesas.unshift({ ip: c.ultimoIp, modelo: null, em: Date.now() });
+  // E o e-mail da sessão atual vira o primeiro e-mail salvo.
+  const s = Conta.sessao;
+  if (s && s.email && !c.emails.includes(s.email)) c.emails.unshift(s.email);
+  return c;
 }
-function salvarConfig() { try { localStorage.setItem(CHAVE_CONFIG, JSON.stringify({ ultimoIp: config.ultimoIp })); } catch (e) {} }
+function salvarConfig() {
+  try { localStorage.setItem(CHAVE_CONFIG, JSON.stringify({ ultimoIp: config.ultimoIp, mesas: config.mesas, emails: config.emails })); } catch (e) {}
+}
+function lembrarMesa(ip, modelo) {
+  const antiga = config.mesas.find((m) => m.ip === ip);
+  config.mesas = [{ ip, modelo: modelo || (antiga && antiga.modelo) || null, em: Date.now() }]
+    .concat(config.mesas.filter((m) => m.ip !== ip)).slice(0, 6);
+  config.ultimoIp = ip;
+  salvarConfig();
+}
+function esquecerMesa(ip) {
+  config.mesas = config.mesas.filter((m) => m.ip !== ip);
+  if (config.ultimoIp === ip) config.ultimoIp = config.mesas.length ? config.mesas[0].ip : null;
+  salvarConfig();
+}
+function lembrarEmail(email) {
+  config.emails = [email].concat(config.emails.filter((e) => e !== email)).slice(0, 4);
+  salvarConfig();
+}
+function esquecerEmail(email) { config.emails = config.emails.filter((e) => e !== email); salvarConfig(); }
+
+// Toque = ação; segurar ~0,7 s = outra ação (ex.: apagar o salvo).
+function tocarOuSegurar(el, aoTocar, aoSegurar) {
+  let timer = null, segurou = false;
+  const soltar = () => { clearTimeout(timer); timer = null; };
+  el.addEventListener('pointerdown', () => { segurou = false; timer = setTimeout(() => { segurou = true; aoSegurar(); }, 700); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => el.addEventListener(ev, soltar));
+  el.addEventListener('click', (e) => { if (segurou) { e.preventDefault(); return; } aoTocar(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
 /* =====================================================================
    TELA 0 — ENTRAR
@@ -57,6 +98,30 @@ function alternarCriar(criar) {
   msgLogin('');
 }
 $('login-alternar').onclick = () => alternarCriar(!modoCriar);
+
+// E-mails que já entraram neste celular viram botões: toca e só digita a senha.
+function montarEmailsSalvos() {
+  const caixa = $('login-salvos');
+  caixa.innerHTML = '';
+  config.emails.forEach((email) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip-salvo' + ($('login-email').value.trim().toLowerCase() === email ? ' ativo' : '');
+    b.textContent = email;
+    tocarOuSegurar(b,
+      () => { $('login-email').value = email; montarEmailsSalvos(); $('login-senha').focus(); },
+      () => { if (confirm('Tirar ' + email + ' dos e-mails salvos neste celular?')) { esquecerEmail(email); montarEmailsSalvos(); } });
+    caixa.appendChild(b);
+  });
+  $('login-bloco-salvos').classList.toggle('escondido', !config.emails.length);
+}
+function abrirLogin() {
+  // Só um e-mail salvo? Já deixa preenchido.
+  if (!$('login-email').value && config.emails.length) $('login-email').value = config.emails[0];
+  montarEmailsSalvos();
+  mostrarTela('tela-login');
+}
+$('login-email').addEventListener('input', montarEmailsSalvos);
 
 $('login-ok').onclick = async () => {
   const email = $('login-email').value.trim().toLowerCase();
@@ -81,7 +146,9 @@ $('login-ok').onclick = async () => {
       return;
     }
     $('login-senha').value = '';
-    await carregarPerfil(true);
+    lembrarEmail(email);
+    tentouSozinho = false;
+    if (await carregarPerfil(true)) conectarSozinho();
   } catch (e) {
     msgLogin(e instanceof SemInternet ? 'Sem internet. Para entrar na primeira vez, use o Wi-Fi da igreja ou os dados móveis.' : e.message);
   } finally { $('login-ok').disabled = false; }
@@ -98,8 +165,9 @@ $('btn-sair').onclick = () => {
   if (!confirm('Sair desta conta neste celular?')) return;
   if (mesa) mesa.desconectar();
   mesa = null; perfil = null; Conta.sair();
+  Rede.soltar();
   alternarCriar(false);
-  mostrarTela('tela-login');
+  abrirLogin();
 };
 
 // Busca o perfil (o que esta conta pode mexer). Sem internet, usa o guardado.
@@ -109,13 +177,13 @@ async function carregarPerfil(irParaConectar) {
     perfil = r.perfil;
     $('perfil-aviso').textContent = r.online ? '' : 'Sem internet: usando a última configuração baixada.';
   } catch (e) {
-    if (e.status === 401) { Conta.sair(); perfil = null; mostrarTela('tela-login'); msgLogin(e.message); return false; }
-    if (irParaConectar) { msgLogin(e.message); mostrarTela('tela-login'); return false; }
+    if (e.status === 401) { Conta.sair(); perfil = null; abrirLogin(); msgLogin(e.message); return false; }
+    if (irParaConectar) { msgLogin(e.message); abrirLogin(); return false; }
     $('perfil-aviso').textContent = e.message;
     return false;
   }
   mostrarQuem();
-  if (irParaConectar) mostrarTela('tela-conectar');
+  if (irParaConectar) abrirConectar();
   // Se a tela do retorno está aberta e o responsável mudou algo, redesenha.
   if (mesa && $('tela-mix').classList.contains('ativa') && !modoTeste && perfil.musico) abrirMix(perfil.musico);
   return true;
@@ -142,6 +210,7 @@ $('btn-procurar').onclick = async () => {
   $('progresso').classList.remove('escondido');
   $('btn-procurar').disabled = true;
 
+  const rede = await Rede.prender();
   const faixaExtra = $('faixa-extra').value.trim();
   const encontradas = await procurarMesas({
     ultimoIp: config.ultimoIp,
@@ -157,8 +226,9 @@ $('btn-procurar').onclick = async () => {
   $('progresso').classList.add('escondido');
   $('btn-procurar').disabled = false;
   if (!encontradas.length && !buscaCancelada) {
-    $('erro-conexao').textContent =
-      'Nenhuma mesa encontrada. Confira se o celular está no mesmo Wi-Fi da mesa, ou digite o IP.';
+    $('erro-conexao').textContent = rede.motivo === 'sem-wifi'
+      ? 'O celular não está em nenhum Wi-Fi. Ligue o Wi-Fi e entre na rede da mesa.'
+      : 'Nenhuma mesa encontrada. Confira se o celular está no mesmo Wi-Fi da mesa, ou digite o IP.';
   }
 };
 
@@ -171,7 +241,7 @@ function adicionarMesaNaLista({ ip, modelo }) {
   const botao = document.createElement('button');
   botao.className = 'btn principal';
   botao.textContent = 'Conectar';
-  botao.onclick = () => { buscaCancelada = true; conectarEm(ip); };
+  botao.onclick = () => { buscaCancelada = true; conectarEm(ip, modelo); };
   li.append(texto, botao);
   $('lista-mesas').appendChild(li);
 }
@@ -181,22 +251,93 @@ $('btn-conectar-manual').onclick = () => {
   if (ip) conectarEm(ip);
 };
 
-async function conectarEm(ip) {
-  $('erro-conexao').textContent = 'Conectando em ' + ip + '…';
-  if (mesa) mesa.desconectar();
-  mesa = new MesaUi(ip);
-  mesa.aoMudar(aoMudarNaMesa);
-  try {
-    await mesa.conectar();
-  } catch (e) {
-    $('erro-conexao').textContent = 'Não consegui conectar em ' + ip + '. (' + e.message + ')';
-    mesa = null;
-    return;
-  }
+/* ---------- Mesas salvas (viram botões) ---------- */
+
+function nomeMesa(m) {
+  const mod = String(m.modelo || 'ui24').toLowerCase();
+  return { ui24: 'Ui24R', ui16: 'Ui16', ui12: 'Ui12' }[mod] || mod.toUpperCase();
+}
+
+function abrirConectar() {
+  montarMesasSalvas();
+  mostrarTela('tela-conectar');
+}
+
+function montarMesasSalvas() {
+  const caixa = $('mesas-salvas');
+  caixa.innerHTML = '';
+  config.mesas.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mesa-salva' + (m.ip === config.ultimoIp ? ' ultima' : '');
+    b.innerHTML = '<span class="ms-ico">🎛</span><span class="ms-txt"><b></b><small></small></span><span class="ms-seta">›</span>';
+    b.querySelector('b').textContent = nomeMesa(m) + ' · ' + m.ip;
+    b.querySelector('small').textContent = m.ip === config.ultimoIp ? 'Último acesso' : 'Usada antes';
+    tocarOuSegurar(b,
+      () => { buscaCancelada = true; conectarEm(m.ip, m.modelo); },
+      () => { if (confirm('Apagar a mesa ' + m.ip + ' deste celular?')) { esquecerMesa(m.ip); montarMesasSalvas(); } });
+    caixa.appendChild(b);
+  });
+  $('cartao-salvas').classList.toggle('escondido', !config.mesas.length);
+  $('ip-manual').value = '';
+}
+
+/* ---------- Conectar ---------- */
+
+let tentativa = 0;   // cada conexão nova invalida a anterior (ex.: tocou em Cancelar)
+
+function mostrarConectando(ip) {
+  $('auto-texto').textContent = 'Conectando em ' + ip + '…';
+  $('auto-conexao').classList.toggle('escondido', !ip);
+  document.querySelectorAll('.mesa-salva').forEach((b) => { b.disabled = !!ip; });
+}
+
+async function conectarEm(ip, modelo) {
+  const minha = ++tentativa;
   $('erro-conexao').textContent = '';
-  config.ultimoIp = ip;
-  salvarConfig();
+  mostrarConectando(ip);
+  if (mesa) mesa.desconectar();
+  // Usa o Wi-Fi da mesa mesmo com os dados móveis ligados (o Wi-Fi da mesa não tem internet).
+  const rede = await Rede.prender();
+  if (minha !== tentativa) return;
+  const nova = new MesaUi(ip);
+  mesa = nova;
+  nova.aoMudar(aoMudarNaMesa);
+  try {
+    await nova.conectar();
+  } catch (e) {
+    if (minha !== tentativa) return;          // foi cancelada ou trocada
+    mostrarConectando(null);
+    $('erro-conexao').textContent = rede.motivo === 'sem-wifi'
+      ? 'O celular não está em nenhum Wi-Fi. Ligue o Wi-Fi, entre na rede da mesa e tente de novo.'
+      : 'Não consegui conectar em ' + ip + '. (' + e.message + ')' + (Rede.nativo ? '' : ' Se os dados móveis estiverem ligados, desligue e tente de novo.');
+    mesa = null;
+    return false;
+  }
+  if (minha !== tentativa) { nova.desconectar(); return; }
+  mostrarConectando(null);
+  lembrarMesa(ip, nova.modelo || modelo);
   irParaInicio();
+  return true;
+}
+
+$('btn-cancelar-auto').onclick = () => {
+  tentativa++;
+  if (mesa) mesa.desconectar();
+  mesa = null;
+  mostrarConectando(null);
+  $('erro-conexao').textContent = 'Conexão cancelada. Toque numa mesa salva ou procure de novo.';
+};
+
+// Abre o app (ou acabou de entrar): vai sozinho para a última mesa que funcionou.
+// Se ela não responder, ficam os botões das mesas salvas e a busca.
+let tentouSozinho = false;   // só uma vez por abertura do app (ou por login)
+async function conectarSozinho() {
+  if (tentouSozinho || mesa) return;
+  if (!config.ultimoIp || !perfil || !(perfil.musico || perfil.tecnico)) return;
+  tentouSozinho = true;
+  const ok = await conectarEm(config.ultimoIp);
+  if (ok === false) $('erro-conexao').textContent += ' Toque em outra mesa salva, procure na rede ou tente de novo.';
 }
 
 // Depois de conectar: músico vai direto para o retorno dele; técnico sem retorno vai para a área do técnico.
@@ -239,7 +380,7 @@ function rotuloCanal(tipo, n) {
 }
 
 function abrirTecnico() {
-  if (!mesa) return mostrarTela('tela-conectar');
+  if (!mesa) return abrirConectar();
   modoTeste = false;
   $('tec-sub').textContent = 'Mesa ' + (mesa.modelo || '').toUpperCase() + ' em ' + mesa.endereco;
   $('tec-msg').textContent = '';
@@ -303,14 +444,14 @@ $('tec-abrir').onclick = () => {
   abrirMix(m);
 };
 $('tec-meu').onclick = () => { if (perfil && perfil.musico) { modoTeste = false; abrirMix(perfil.musico); } };
-$('tec-trocar').onclick = () => { if (mesa) mesa.desconectar(); mesa = null; mostrarTela('tela-conectar'); };
+$('tec-trocar').onclick = () => { if (mesa) mesa.desconectar(); mesa = null; abrirConectar(); };
 
 /* =====================================================================
    TELA 3 — O RETORNO
    ===================================================================== */
 
 function abrirMix(retorno) {
-  if (!mesa) return mostrarTela('tela-conectar');
+  if (!mesa) return abrirConectar();
   retornoAtual = retorno;
   // A TRAVA: a partir daqui, esta conexão só consegue mexer neste AUX.
   mesa.travarNoAux(Number(retorno.aux));
@@ -894,7 +1035,7 @@ function abrirOpcoes() {
       c.append(tec);
     }
     const troca = mk('button', 'btn grande', 'Trocar mesa');
-    troca.onclick = () => { fecharFolha(); if (mesa) mesa.desconectar(); mesa = null; mostrarTela('tela-conectar'); };
+    troca.onclick = () => { fecharFolha(); if (mesa) mesa.desconectar(); mesa = null; abrirConectar(); };
     c.append(troca);
   });
 }
@@ -1096,7 +1237,7 @@ function atualizarStatus(status) {
 $('btn-trocar-mesa').onclick = () => {
   if (mesa) mesa.desconectar();
   mesa = null;
-  mostrarTela('tela-conectar');
+  abrirConectar();
 };
 
 $('btn-tecnico').onclick = () => abrirTecnico();
@@ -1139,14 +1280,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tent
 /* ---------- Ao abrir o app ---------- */
 
 (function iniciar() {
-  if (config.ultimoIp) $('ip-manual').value = config.ultimoIp;
-  if (!Conta.logado()) { mostrarTela('tela-login'); return; }
+  salvarConfig();   // grava a conversão da versão antiga (ultimoIp -> mesas salvas)
+  if (!Conta.logado()) { abrirLogin(); return; }
   mostrarQuem();
-  mostrarTela('tela-conectar');
-  // Atualiza o perfil em segundo plano (sem internet, segue com o guardado).
+  abrirConectar();
   tentarEnviarPendente();
-  carregarPerfil(false).then(() => {
-    // Já tem mesa salva? Tenta reconectar sozinho.
-    if (config.ultimoIp && perfil && (perfil.musico || perfil.tecnico)) conectarEm(config.ultimoIp);
-  });
+  // Já tem a configuração guardada? Conecta na última mesa na hora, sem esperar a internet.
+  if (perfil) conectarSozinho();
+  // Atualiza o perfil em segundo plano (sem internet, segue com o guardado).
+  carregarPerfil(false).then((ok) => { if (ok) conectarSozinho(); });
 })();

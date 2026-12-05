@@ -1,0 +1,30 @@
+/* Mesas e e-mails salvos (último acesso vira botão) */
+.salvos { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.chip-salvo {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 10px 14px; border-radius: 999px; border: 1px solid var(--borda);
+  background: #0d0f12; color: var(--texto); font-size: .95rem; -webkit-user-select: none; user-select: none;
+}
+.chip-salvo.ativo { border-color: var(--destaque); color: var(--destaque); }
+.salvos-mesas { display: flex; flex-direction: column; gap: 8px; }
+.mesa-salva {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 14px; border-radius: 12px; border: 1px solid var(--borda);
+  background: #0d0f12; color: var(--texto); font-size: 1rem; -webkit-user-select: none; user-select: none;
+}
+.mesa-salva.ultima { border-color: var(--destaque); background: rgba(61, 220, 151, .08); }
+.mesa-salva:disabled { opacity: .5; }
+.mesa-salva .ms-ico { font-size: 1.4rem; }
+.mesa-salva .ms-txt { flex: 1; display: flex; flex-direction: column; }
+.mesa-salva small { color: var(--fraco); font-size: .8rem; margin-top: 2px; }
+.mesa-salva.ultima small { color: var(--destaque); }
+.mesa-salva .ms-seta { color: var(--fraco); font-size: 1.5rem; }
+.auto-conexao {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px;
+  padding: 12px 14px; border-radius: var(--raio); border: 1px solid var(--destaque); background: rgba(61, 220, 151, .08);
+}
+.auto-conexao #auto-texto { flex: 1; }
+.auto-conexao .btn.link { padding: 4px; }
+.giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--borda); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+

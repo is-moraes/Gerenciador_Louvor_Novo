@@ -31,3 +31,14 @@ App Android para cada músico controlar o próprio retorno (AUX) na mesa Soundcr
 - `ferramentas/mesa-simulada.js`: Ui24R de mentira para testar no PC, com medidores de sinal e AUX 7+8 em estéreo (`npm install` e depois `npm run mesa-simulada`;
   abra `www/index.html` no Chrome e conecte em `127.0.0.1:8080`).
 - `ferramentas/debug.keystore.b64`: chave fixa de assinatura do APK (para cada versão instalar por cima da anterior).
+
+## Wi-Fi da mesa com os dados móveis ligados
+O Wi-Fi da mesa não tem internet, e com os dados móveis ligados o Android
+manda o tráfego pela operadora (o app não acha a mesa). O plugin próprio
+`nativo/RedeMesaPlugin.java` resolve: pede ao Android "um Wi-Fi, mesmo sem
+internet" e prende o app nele. As chamadas à internet (login, perfil, enviar
+canais) saem pelos dados móveis por um instante (`www/rede.js` →
+`Rede.comInternet`), e a conexão com a mesa continua no Wi-Fi.
+O workflow do APK copia `nativo/*.java` para o projeto Android (o
+`MainActivity.java` daqui registra o plugin) e acrescenta as permissões
+ACCESS_NETWORK_STATE e CHANGE_NETWORK_STATE.

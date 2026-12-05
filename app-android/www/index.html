@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#111317">
   <title>Meu Retorno</title>
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="salvos.css">
 </head>
 <body>
 
@@ -20,6 +21,11 @@
     <div class="cartao">
       <h2 id="login-titulo" class="titulo-cartao">Entrar</h2>
       <p id="login-explica" class="dica">Use o e-mail que o responsável pela mesa cadastrou para você.</p>
+      <div id="login-bloco-salvos" class="escondido">
+        <label>Já entrou neste celular</label>
+        <div id="login-salvos" class="salvos"></div>
+        <p class="dica">Toque no seu e-mail e digite só a senha. Segure para tirar da lista.</p>
+      </div>
       <label for="login-email">E-mail</label>
       <input id="login-email" type="email" autocomplete="username" autocapitalize="off" inputmode="email" placeholder="seu@email.com">
       <label for="login-senha">Senha</label>
@@ -47,6 +53,16 @@
       </div>
       <button id="btn-sair" class="btn link">Sair</button>
     </header>
+
+    <div id="cartao-salvas" class="cartao escondido">
+      <h2 class="titulo-cartao">Mesas salvas</h2>
+      <div id="mesas-salvas" class="salvos-mesas"></div>
+      <p class="dica">Toque para conectar. Segure para apagar do celular.</p>
+    </div>
+    <div id="auto-conexao" class="auto-conexao escondido">
+      <span class="giro"></span><span id="auto-texto">Conectando…</span>
+      <button id="btn-cancelar-auto" class="btn link">Cancelar</button>
+    </div>
 
     <div class="cartao">
       <button id="btn-procurar" class="btn principal grande">🔍 Procurar mesa na rede</button>
@@ -165,6 +181,7 @@
   <!-- A ordem importa: primeiro o motor, depois a busca, a conta e por último a tela -->
   <script src="mesa.js"></script>
   <script src="descoberta.js"></script>
+  <script src="rede.js"></script>
   <script src="ministerio.js"></script>
   <script src="gravador.js"></script>
   <script src="app.js"></script>
