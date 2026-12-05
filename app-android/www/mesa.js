@@ -30,6 +30,8 @@ class MesaUi {
     this.status = 'desconectado';
     this.querConectado = false;
     this.auxTravado = null;     // trava de segurança (ver permitido())
+    this.vu = null;             // últimos medidores de sinal (ver _lerVu)
+    this.vuEm = 0;
   }
 
   /* ---------- Conexão ---------- */
@@ -106,7 +108,10 @@ class MesaUi {
       if (!corpo.includes('^')) return;   // batimentos ("2::", "1::") e afins
       // Às vezes várias mensagens chegam juntas, separadas por quebra de linha.
       let temEstado = false;
-      for (const linha of corpo.split('\n')) { if (this._processarLinha(linha)) temEstado = true; }
+      for (const linha of corpo.split('\n')) {
+        if (linha.startsWith('VU2^')) { this._lerVu(linha.slice(4)); continue; }
+        if (this._processarLinha(linha)) temEstado = true;
+      }
       // Só conta como "estado" o que é SETD/SETS: medidores (VU/RTA) chegam sem parar.
       if (temEstado && aoReceberEstado) aoReceberEstado();
     };
@@ -151,6 +156,51 @@ class MesaUi {
     return true;
   }
 
+  /* ---------- Medidores de sinal (VU) ----------
+     A mesa manda, várias vezes por segundo, "VU2^" + base64. Os 8 primeiros bytes dizem
+     quantos canais de cada tipo vêm (entradas, player, sub, fx, aux, master, line) e depois
+     vem um bloco de bytes por canal. Formato mapeado pela biblioteca "soundcraft-ui-connection".
+     Cada valor vai de 0 (silêncio, -80 dB) a ~1 (0 dB). */
+  _lerVu(b64) {
+    let b;
+    try { const t = atob(b64); b = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) b[k] = t.charCodeAt(k); }
+    catch (e) { return; }
+    if (b.length < 8) return;
+    const F = 0.004167508166392142;
+    const blocos = [['i', b[0], 6], ['p', b[1], 6], ['sub', b[2], 7], ['f', b[3], 7], ['a', b[4], 5], ['m', b[5], 5], ['l', b[6], 6]];
+    const vu = { i: [], p: [], sub: [], f: [], a: [], m: [], l: [] };
+    let pos = 8;
+    for (const [tipo, qtd, tam] of blocos) {
+      for (let k = 0; k < (qtd || 0); k++) {
+        if (pos + tam > b.length) break;
+        if (tipo === 'i' || tipo === 'p' || tipo === 'l') vu[tipo].push({ pre: b[pos] * F, post: b[pos + 1] * F, fader: b[pos + 2] * F });
+        else if (tipo === 'f' || tipo === 'sub') vu[tipo].push({ post: Math.max(b[pos], b[pos + 1]) * F, fader: Math.max(b[pos + 2], b[pos + 3]) * F });
+        else vu[tipo].push({ post: b[pos] * F, fader: b[pos + 1] * F });
+        pos += tam;
+      }
+    }
+    this.vu = vu;
+    this.vuEm = Date.now();
+  }
+
+  // Sinal (0..1) de um canal (tipo 'i','l','p','f', número começando em 1). Junta o par estéreo.
+  sinalDoCanal(tipo, numero) {
+    const lista = this.vu && this.vu[tipo];
+    if (!lista || Date.now() - this.vuEm > 1500) return 0;
+    const ler = (n) => { const x = lista[n - 1]; return x ? x.post : 0; };
+    const par = this.parEstereo(tipo, numero);
+    return Math.max(ler(numero), par ? ler(par) : 0);
+  }
+
+  // Sinal (0..1) que sai do AUX (depois do volume geral). Devolve [esquerda, direita].
+  sinalDoAux(numeroAux) {
+    const lista = this.vu && this.vu.a;
+    if (!lista || Date.now() - this.vuEm > 1500) return [0, 0];
+    const ids = this.idsDoAux(numeroAux);
+    const ler = (n) => { const x = lista[n]; return x ? x.fader : 0; };
+    return [ler(ids[0]), ler(ids[1] != null ? ids[1] : ids[0])];
+  }
+
   // Registra uma função que será chamada com (chave, valor) a cada mudança.
   aoMudar(funcao) { this.ouvintes.push(funcao); }
 
@@ -170,7 +220,7 @@ class MesaUi {
   permitido(chave) {
     if (this.auxTravado == null) return false;
     const auxes = this.idsDoAux(this.auxTravado).map(String);   // inclui o par estéreo
-    const m1 = chave.match(/^[ilpf]\.\d+\.aux\.(\d+)\.(value|mute)$/); // envio de canal pro aux
+    const m1 = chave.match(/^[ilpf]\.\d+\.aux\.(\d+)\.(value|mute|pan)$/); // envio de canal pro aux (pan só faz efeito em AUX estéreo)
     if (m1) return auxes.includes(m1[1]);
     const m2 = chave.match(/^a\.(\d+)\.(mix|mute)$/);               // volume geral do aux
     if (m2) return auxes.includes(m2[1]);
@@ -247,6 +297,12 @@ class MesaUi {
     const chaves = [];
     for (const c of canais) for (const a of this.idsDoAux(numeroAux)) chaves.push(`${tipo}.${c}.aux.${a}.${campo}`);
     return chaves;
+  }
+
+  // Pan do canal dentro do retorno (só existe quando o AUX é estéreo). Igual à tela oficial:
+  // muda o canal principal nos dois lados do AUX.
+  chavesDoPan(tipo, numero, numeroAux) {
+    return this.idsDoAux(numeroAux).map((a) => `${tipo}.${numero - 1}.aux.${a}.pan`);
   }
 
   chavesDoMasterAux(numeroAux, campo) {
