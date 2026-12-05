@@ -1,0 +1,1904 @@
+/*!
+ * Um Só Corpo — Estúdio Multitrack (multitrack.js)
+ * Toca as faixas separadas (voz, bateria, baixo...) sincronizadas, numa linha do tempo
+ * com forma de onda, partes da música (Intro, Verso, Refrão...), repetição de trecho,
+ * click e contagem gerados pelo BPM, guia falada, velocidade, tom, mixer e gravação
+ * da própria parte. As faixas vêm do Google Drive (pasta visível por link ou Apps Script)
+ * ou de arquivos locais e ficam guardadas no aparelho para abrir rápido na próxima vez.
+ *
+ * Uso:
+ *   <script src="multitrack.js"></script>
+ *   const fonte  = MultitrackUSC.driveApi({ pastaId, extras, chave });   // ou MultitrackUSC.drive({ url, token })
+ *   const lista  = await fonte.listar();                                 // [{ musica, faixas:[{faixa,id,...}], processando }]
+ *   const est    = new MultitrackUSC.Player(elemento, { aoMudar, aoFechar, aoSalvarPartes, podeSalvarPartes, aoCifra });
+ *   est.definirMusica({ chave, titulo, bpm, tom, equipe, cifra });
+ *   await est.carregarDoDrive(lista[0], fonte);                          // ou est.carregarArquivos(input.files)
+ */
+(function (global) {
+  'use strict';
+
+  // ------------------------------------------------------------------ fonte: Drive (Apps Script)
+  function drive(cfg) {
+    const base = String(cfg.url || '').trim();
+    const token = cfg.token || '';
+    if (!base) throw new Error('Informe a URL do Apps Script (termina em /exec).');
+
+    async function chamar(params) {
+      const q = new URLSearchParams(Object.assign({ token: token }, params));
+      const r = await fetch(base + (base.includes('?') ? '&' : '?') + q.toString());
+      if (!r.ok) throw new Error('Apps Script respondeu HTTP ' + r.status);
+      const dados = await r.json();
+      if (dados.erro) throw new Error(dados.erro);
+      return dados;
+    }
+
+    const CACHE = 'usc-multitracks-v1';
+    const chaveCache = (f) => 'https://cache.umsocorpo.app.br/faixa/' + f.id + '?v=' +
+      encodeURIComponent(f.atualizado || f.tamanho || '');
+    const temCache = () => { try { return !!global.caches && global.isSecureContext; } catch (e) { return false; } };
+
+    return {
+      tipo: 'drive',
+      ping: () => chamar({ acao: 'ping' }),
+      listar: async () => (await chamar({ acao: 'listar' })).musicas || [],
+      /** Baixa uma faixa e devolve um Blob de áudio (usa o cache do aparelho). */
+      baixar: async function (faixa) {
+        if (temCache()) {
+          try {
+            const c = await caches.open(CACHE);
+            const hit = await c.match(chaveCache(faixa));
+            if (hit) return await hit.blob();
+          } catch (e) { /* cache indisponível: segue baixando */ }
+        }
+        const d = await chamar({ acao: 'audio', id: faixa.id });
+        const blob = await (await fetch('data:' + (d.mime || 'audio/mpeg') + ';base64,' + d.base64)).blob();
+        if (temCache()) {
+          try {
+            const c = await caches.open(CACHE);
+            await c.put(chaveCache(faixa), new Response(blob, { headers: { 'Content-Type': blob.type } }));
+          } catch (e) { /* sem espaço ou bloqueado: tudo bem */ }
+        }
+        return blob;
+      },
+      limparCache: async () => { if (temCache()) await caches.delete(CACHE); }
+    };
+  }
+
+  // ------------------------------------------------------------------ fonte: API do Drive (pasta visível por link)
+  function driveApi(cfg) {
+    const pastaId = String(cfg.pastaId || '').trim();
+    const chave = String(cfg.chave || '').trim();
+    const raizes = [pastaId].concat((cfg.extras || []).filter((x) => x && x !== pastaId));   // pastas duplicadas também
+    const normal = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!pastaId || !chave) throw new Error('Multitrack sem pasta do Drive configurada.');
+    const BASE = 'https://www.googleapis.com/drive/v3/files';
+    const SISTEMA = ['Entrada', 'Processados', 'Erros'];
+    const MARCADOR = '_processando.txt';
+    async function consulta(q) {
+      let todos = [], tok = '';
+      do {
+        const p = { q, fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,parents)', pageSize: '1000',
+          key: chave, supportsAllDrives: 'true', includeItemsFromAllDrives: 'true' };
+        if (tok) p.pageToken = tok;
+        const r = await fetch(BASE + '?' + new URLSearchParams(p));
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((d.error && d.error.message) || ('Drive respondeu HTTP ' + r.status));
+        todos = todos.concat(d.files || []);
+        tok = d.nextPageToken || '';
+      } while (tok);
+      return todos;
+    }
+    const CACHE = 'usc-multitracks-v1';
+    const chaveCache = (f) => 'https://cache.umsocorpo.app.br/faixa/' + f.id + '?v=' + encodeURIComponent(f.atualizado || f.tamanho || '');
+    const temCache = () => { try { return !!global.caches && global.isSecureContext; } catch (e) { return false; } };
+    return {
+      tipo: 'drive',
+      ping: async () => ({ ok: true }),
+      listar: async function () {
+        let pastas = [];
+        for (let i = 0; i < raizes.length; i++) {
+          try {
+            const l = await consulta("'" + raizes[i] + "' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+            pastas = pastas.concat(l.map((p) => Object.assign(p, { _raiz: i })));
+          } catch (e) { if (i === 0) throw e; }
+        }
+        pastas = pastas.filter((p) => SISTEMA.indexOf(p.name) < 0);
+        /* uma consulta por pasta de música: o Google recusa "pasta A ou pasta B" para quem não está logado */
+        let arqs = [];
+        const fila = pastas.slice();
+        const trabalhador = async () => {
+          for (let p = fila.shift(); p; p = fila.shift()) {
+            try { arqs = arqs.concat(await consulta("'" + p.id + "' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'")); }
+            catch (e) { /* pula a pasta com problema */ }
+          }
+        };
+        await Promise.all([1, 2, 3, 4, 5, 6].map(trabalhador));
+        const porNome = {};
+        pastas.forEach((p) => {
+          const meus = arqs.filter((a) => (a.parents || []).indexOf(p.id) > -1);
+          const item = {
+            musica: p.name, pastaId: p.id, _raiz: p._raiz,
+            processando: meus.some((a) => a.name === MARCADOR),
+            faixas: meus.filter((a) => /\.mp3$/i.test(a.name))
+              .map((a) => ({ faixa: nomeFaixa(a.name), id: a.id, tamanho: Number(a.size || 0), atualizado: a.modifiedTime }))
+              .sort((x, y) => ordem(x.faixa) - ordem(y.faixa))
+          };
+          /* a mesma música em duas pastas: fica a que tem mais faixas (empate: a da pasta principal) */
+          const k = normal(p.name), ja = porNome[k];
+          if (!ja || item.faixas.length > ja.faixas.length || (item.faixas.length === ja.faixas.length && item._raiz < ja._raiz)) porNome[k] = item;
+        });
+        return Object.values(porNome).sort((a, b) => a.musica.localeCompare(b.musica, 'pt-BR'));
+      },
+      baixar: async function (faixa) {
+        if (temCache()) {
+          try { const c = await caches.open(CACHE); const hit = await c.match(chaveCache(faixa)); if (hit) return await hit.blob(); } catch (e) {}
+        }
+        const r = await fetch(BASE + '/' + encodeURIComponent(faixa.id) + '?alt=media&key=' + encodeURIComponent(chave));
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          throw new Error((d.error && d.error.message) || ('não foi possível baixar a faixa (HTTP ' + r.status + ')'));
+        }
+        const blob = await r.blob();
+        if (temCache()) {
+          try { const c = await caches.open(CACHE); await c.put(chaveCache(faixa), new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } })); } catch (e) {}
+        }
+        return blob;
+      },
+      limparCache: async () => { if (temCache()) await caches.delete(CACHE); }
+    };
+  }
+
+  // ------------------------------------------------------------------ utilidades
+  const fmt = (s) => {
+    s = Math.max(0, s || 0);
+    const m = Math.floor(s / 60), r = Math.floor(s % 60);
+    return m + ':' + String(r).padStart(2, '0');
+  };
+  const el = (tag, attrs, ...filhos) => {
+    const e = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      const v = attrs[k];
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    filhos.flat().forEach((f) => { if (f === null || f === undefined || f === false) return; e.append(f.nodeType ? f : document.createTextNode(String(f))); });
+    return e;
+  };
+  const ic = (nome) => el('i', { class: 'fa-solid ' + nome, 'aria-hidden': 'true' });
+  const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+  const normal = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  // "Grande é o Senhor - voz.mp3" -> "voz"
+  const nomeFaixa = (arquivo) => {
+    const base = arquivo.replace(/\.[^.]+$/, '');
+    const i = base.lastIndexOf(' - ');
+    return i >= 0 ? base.slice(i + 3) : base;
+  };
+  const nomeMusica = (arquivo) => {
+    const base = arquivo.replace(/\.[^.]+$/, '');
+    const i = base.lastIndexOf(' - ');
+    return i >= 0 ? base.slice(0, i) : '';
+  };
+  const ORDEM = ['voz', 'back', 'guitarra', 'violao', 'piano', 'teclado', 'outros', 'baixo', 'bateria', 'instrumental'];
+  const SINONIMOS = {
+    voz: 'voz', vocal: 'voz', vocals: 'voz', voice: 'voz', vozes: 'voz', lead: 'voz',
+    back: 'back', backing: 'back', bgv: 'back', bgvs: 'back', coro: 'back', backs: 'back',
+    bateria: 'bateria', drums: 'bateria', drum: 'bateria', percussao: 'bateria',
+    baixo: 'baixo', bass: 'baixo', 'synth bass': 'baixo',
+    guitarra: 'guitarra', guitar: 'guitarra', guitars: 'guitarra', guitarras: 'guitarra', eg: 'guitarra',
+    violao: 'violao', acoustic: 'violao', 'acoustic guitar': 'violao', ag: 'violao',
+    piano: 'piano', keys: 'piano', teclado: 'teclado', teclados: 'teclado', synth: 'teclado', pad: 'teclado', pads: 'teclado',
+    outros: 'outros', other: 'outros', others: 'outros', instrumental: 'instrumental', no_vocals: 'instrumental'
+  };
+  const TIPO = {
+    voz: { ic: 'fa-microphone', cor: '#ff8fa3' }, back: { ic: 'fa-microphone-lines', cor: '#f5a8d0' },
+    guitarra: { ic: 'fa-guitar', cor: '#e9b44c' }, violao: { ic: 'fa-guitar', cor: '#e0a07a' },
+    piano: { ic: 'fa-music', cor: '#6fd3bd' }, teclado: { ic: 'fa-wave-square', cor: '#7cc7e8' },
+    outros: { ic: 'fa-music', cor: '#a3b3ff' }, baixo: { ic: 'fa-guitar', cor: '#d9c55c' },
+    bateria: { ic: 'fa-drum', cor: '#8fb4d8' }, instrumental: { ic: 'fa-music', cor: '#9fb0c8' },
+    click: { ic: 'fa-stopwatch', cor: '#74b9f0' }, guia: { ic: 'fa-bullhorn', cor: '#b9a3e6' },
+    grav: { ic: 'fa-circle-dot', cor: '#ff6b6b' }, x: { ic: 'fa-music', cor: '#9fb0c8' }
+  };
+  const tipoDe = (nome) => SINONIMOS[normal(nome)] || SINONIMOS[normal(nome).split(' ')[0]] || 'x';
+  const ordem = (n) => { const i = ORDEM.indexOf(tipoDe(n)); return i < 0 ? 50 : i; };
+  const NOMES_PARTE = ['Intro', 'Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Instrumental', 'Solo', 'Interlúdio', 'Final', 'Tag'];
+  const corParte = (nome) => {
+    const n = normal(nome);
+    if (/^intro/.test(n)) return '#7ea6e0';
+    if (/^pre/.test(n)) return '#e2c25a';
+    if (/^refr|^coro|^chorus/.test(n)) return '#f08a5d';
+    if (/^verso|^verse|^estrofe/.test(n)) return '#5fbfa0';
+    if (/^ponte|^bridge/.test(n)) return '#b48cf0';
+    if (/^final|^outro|^fim/.test(n)) return '#7ea6e0';
+    if (/^tag|^vamp/.test(n)) return '#e87fb0';
+    return '#8fa3c0';
+  };
+  const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const NOTAS_B = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const IDX_NOTA = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+  const transporTom = (tom, n) => {
+    const m = /^\s*([A-G][#b]?)(.*)$/.exec(tom || '');
+    if (!m || IDX_NOTA[m[1]] === undefined) return '';
+    const i = ((IDX_NOTA[m[1]] + n) % 12 + 12) % 12;
+    return ((/b/.test(m[1]) || n < 0) ? NOTAS_B : NOTAS)[i] + m[2].trim();
+  };
+  const lerLocal = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? padrao : v; } catch (e) { return padrao; } };
+  const gravarLocal = (k, v) => { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* cheio */ } };
+  const dB = (v) => v <= 0.001 ? '−∞' : ((v = 20 * Math.log10(v)) > 0 ? '+' : '') + v.toFixed(1);
+
+  // ------------------------------------------------------------------ banco local (IndexedDB)
+  const IDB = (() => {
+    let aberto = null;
+    function abrir() {
+      if (aberto) return aberto;
+      aberto = new Promise((ok, erro) => {
+        if (!global.indexedDB) return erro(new Error('sem IndexedDB'));
+        const r = indexedDB.open('usc-estudio', 1);
+        r.onupgradeneeded = () => {
+          const db = r.result;
+          if (!db.objectStoreNames.contains('cache')) db.createObjectStore('cache');
+          if (!db.objectStoreNames.contains('grav')) db.createObjectStore('grav', { keyPath: 'id' });
+        };
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => erro(r.error);
+      });
+      aberto.catch(() => { aberto = null; });
+      return aberto;
+    }
+    function tx(loja, modo, fn) {
+      return abrir().then((db) => new Promise((ok, erro) => {
+        const t = db.transaction(loja, modo);
+        const req = fn(t.objectStore(loja));
+        t.oncomplete = () => ok(req ? req.result : undefined);
+        t.onerror = () => erro(t.error); t.onabort = () => erro(t.error);
+      }));
+    }
+    return {
+      ler: (loja, k) => tx(loja, 'readonly', (s) => s.get(k)).catch(() => undefined),
+      gravar: (loja, v, k) => tx(loja, 'readwrite', (s) => (k === undefined ? s.put(v) : s.put(v, k))).catch(() => undefined),
+      apagar: (loja, k) => tx(loja, 'readwrite', (s) => s.delete(k)).catch(() => undefined),
+      todos: (loja) => tx(loja, 'readonly', (s) => s.getAll()).then((l) => l || []).catch(() => [])
+    };
+  })();
+
+  // ------------------------------------------------------------------ análise do áudio (forma de onda, BPM, partes)
+  /** Decodifica num relógio baixo (8 kHz, mono): leve para a memória do celular. */
+  async function decodificarLeve(blob) {
+    const ab = await blob.arrayBuffer();
+    const OAC = global.OfflineAudioContext || global.webkitOfflineAudioContext;
+    if (!OAC) throw new Error('sem OfflineAudioContext');
+    let buf = null;
+    for (const sr of [8000, 16000, 22050, 44100]) {
+      try {
+        const oc = new OAC(1, sr, sr);
+        buf = await new Promise((ok, erro) => { const p = oc.decodeAudioData(ab.slice(0), ok, erro); if (p && p.then) p.then(ok, erro); });
+        if (buf) break;
+      } catch (e) { buf = null; }
+    }
+    if (!buf) throw new Error('não consegui ler o áudio');
+    const n = buf.length, c = buf.numberOfChannels;
+    let x = buf.getChannelData(0);
+    if (c > 1) {
+      const y = new Float32Array(n);
+      for (let ch = 0; ch < c; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < n; i++) y[i] += d[i] / c; }
+      x = y;
+    }
+    return { x, sr: buf.sampleRate };
+  }
+  /** Picos (para desenhar) e volume (RMS) a cada 10 ms. */
+  function medir(x, sr) {
+    const hop = sr / 100, n = Math.floor(x.length / hop);
+    const picos = new Uint8Array(n), rms = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor(i * hop), b = Math.floor((i + 1) * hop);
+      let m = 0, e = 0;
+      for (let k = a; k < b; k++) { const v = x[k]; const av = v < 0 ? -v : v; if (av > m) m = av; e += v * v; }
+      picos[i] = Math.min(255, Math.round(m * 255));
+      rms[i] = Math.sqrt(e / Math.max(1, b - a));
+    }
+    return { picos, rms };
+  }
+  const media = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; };
+  const percentil = (a, p) => { const b = Array.from(a).filter((v) => v > 0).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(b.length * p))] : 0; };
+  function ataques(rms) {
+    const o = new Float32Array(rms.length);
+    for (let i = 1; i < rms.length; i++) { const d = rms[i] - rms[i - 1]; o[i] = d > 0 ? d : 0; }
+    return o;
+  }
+  function pontuar(o, P) {
+    let melhor = -1, fase = 0;
+    const passo = Math.max(1, P / 40);
+    for (let ph = 0; ph < P; ph += passo) {
+      let s = 0, c = 0;
+      for (let t = ph; t < o.length - 1; t += P) { const i = t | 0, f = t - i; s += o[i] * (1 - f) + o[i + 1] * f; c++; }
+      s /= c || 1;
+      if (s > melhor) { melhor = s; fase = ph; }
+    }
+    return { s: melhor, fase };
+  }
+  /** Acha BPM e onde cai o primeiro tempo (o "1" do compasso). */
+  function detectarGrade(o, oBarra, dica, comp) {
+    const m = media(o);
+    if (!(m > 0)) return null;
+    comp = comp || 4;
+    const temDica = dica >= 40 && dica <= 240;
+    let melhor = null;
+    const testar = (b) => { const r = pontuar(o, 6000 / b); if (!melhor || r.s > melhor.s) melhor = { bpm: b, s: r.s, fase: r.fase }; };
+    if (temDica) { for (let b = dica * 0.97; b <= dica * 1.03; b += 0.05) testar(b); }
+    else {
+      for (let b = 70; b <= 160; b += 0.5) testar(b);
+      const b0 = melhor.bpm;
+      for (let b = b0 - 0.5; b <= b0 + 0.5; b += 0.05) testar(b);
+    }
+    const confianca = melhor.s / m;
+    if (!temDica && confianca < 1.35) return null;
+    let bpm = melhor.bpm;
+    if (Math.abs(bpm - Math.round(bpm)) < 0.12) bpm = Math.round(bpm);
+    if (temDica && Math.abs(bpm - dica) < 0.35) bpm = dica;
+    const P = 6000 / bpm, fase = pontuar(o, P).fase;
+    // qual dos tempos é o "1": onde a bateria/baixo e as mudanças de volume batem mais forte
+    let k1 = 0, sk = -1;
+    for (let k = 0; k < comp; k++) {
+      let s = 0;
+      for (let t = fase + k * P; t < oBarra.length - 1; t += P * comp) s += oBarra[t | 0];
+      if (s > sk) { sk = s; k1 = k; }
+    }
+    const batida = 60 / bpm, barra = batida * comp;
+    let ini = (fase + k1 * P) / 100;
+    ini = ((ini % barra) + barra) % barra;
+    return { bpm, ini: Math.round(ini * 1000) / 1000, comp, confianca: Math.round(confianca * 100) / 100 };
+  }
+  /** Sugere as partes (Intro, Verso, Refrão...) pelo que cada faixa faz em cada compasso. */
+  function sugerirPartes(faixas, g, dur) {
+    if (!g || !faixas.length || !(dur > 0)) return [];
+    const barra = g.comp * 60 / g.bpm;
+    const inicios = [];
+    for (let t = g.ini - Math.ceil(g.ini / barra) * barra; t < dur - barra * 0.5; t += barra) inicios.push(t);
+    const nb = inicios.length;
+    if (nb < 8) return [{ t: 0, nome: 'Música' }];
+    const dims = faixas.map((f) => {
+      const v = inicios.map((t) => {
+        const a = Math.max(0, Math.floor(t * 100)), b = Math.min(f.rms.length, Math.floor((t + barra) * 100));
+        let s = 0; for (let i = a; i < b; i++) s += f.rms[i];
+        return b > a ? s / (b - a) : 0;
+      });
+      const ref = percentil(v, 0.95) || 1;
+      return { tipo: f.tipo, v: v.map((x) => Math.min(1.5, x / ref)) };
+    });
+    const vet = (b) => dims.map((d) => d.v[limitar(b, 0, nb - 1)]);
+    const dist = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) * (x - b[i]), 0));
+    const mediaVet = (a, b) => { const r = dims.map(() => 0); let c = 0; for (let i = a; i < b; i++) { if (i < 0 || i >= nb) continue; vet(i).forEach((x, k) => { r[k] += x; }); c++; } return r.map((x) => x / (c || 1)); };
+    const total = inicios.map((_, b) => vet(b).reduce((s, x) => s + x, 0));
+    const maxT = Math.max(...total);
+    let primeira = total.findIndex((x) => x > maxT * 0.15); if (primeira < 0) primeira = 0;
+    const nov = inicios.map((_, b) => (b < 2 || b > nb - 2) ? 0 : dist(mediaVet(b - 4, b), mediaVet(b, b + 4)) + 0.5 * dist(vet(b - 1), vet(b)));
+    const nm = media(nov), dp = Math.sqrt(media(nov.map((x) => (x - nm) * (x - nm))));
+    const limiar = nm + 0.55 * dp;
+    const cand = nov.map((v, b) => ({ v, b })).filter((c) => c.v >= limiar).sort((a, b) => b.v - a.v);
+    const escolhidos = [];
+    for (const c of cand) {
+      let b = c.b;
+      // prefere começar em frases de 4 compassos a partir da entrada da música
+      for (const d of [0, -1, 1, -2, 2]) { const bb = b + d; if (bb > 1 && bb < nb && (bb - primeira) % 4 === 0 && nov[bb] >= c.v * 0.7) { b = bb; break; } }
+      if (escolhidos.some((x) => Math.abs(x - b) < 4)) continue;
+      if (b < 2 || nb - b < 2) continue;
+      escolhidos.push(b);
+      if (escolhidos.length >= 13) break;
+    }
+    if (primeira >= 2 && !escolhidos.some((x) => Math.abs(x - primeira) < 2)) escolhidos.push(primeira);
+    const bordas = [0].concat(escolhidos.sort((a, b) => a - b));
+    const voz = dims.findIndex((d) => d.tipo === 'voz');
+    let secoes = bordas.map((b, i) => {
+      const fim = i + 1 < bordas.length ? bordas[i + 1] : nb;
+      const mv = mediaVet(b, fim);
+      return { b, fim, mv, forca: mv.reduce((s, x) => s + x, 0), voz: voz >= 0 ? mv[voz] : 0.5 };
+    });
+    const temVoz = (s) => voz < 0 ? s.forca > 0.6 * dims.length * 0.5 : s.voz > 0.35;
+    // agrupa partes parecidas
+    let grupo = 0;
+    secoes.forEach((s, i) => {
+      if (s.g !== undefined) return;
+      s.g = grupo;
+      for (let j = i + 1; j < secoes.length; j++) {
+        const o = secoes[j];
+        if (o.g === undefined && dist(s.mv, o.mv) < 0.22 * Math.sqrt(dims.length)) o.g = grupo;
+      }
+      grupo++;
+    });
+    const cont = {}; secoes.forEach((s) => { cont[s.g] = (cont[s.g] || 0) + 1; });
+    const vocais = secoes.filter(temVoz);
+    let gRefrao = -1;
+    const fortes = vocais.filter((s) => cont[s.g] >= 2).sort((a, b) => b.forca - a.forca);
+    if (fortes.length) gRefrao = fortes[0].g;
+    const gVerso = vocais.length ? vocais.find((s) => s.g !== gRefrao)?.g ?? -2 : -2;
+    const vistoRefrao = { v: false };
+    secoes.forEach((s, i) => {
+      if (!temVoz(s)) {
+        s.nome = i === 0 ? 'Intro' : (i === secoes.length - 1 ? 'Final' : 'Instrumental');
+        return;
+      }
+      if (s.g === gRefrao) { s.nome = 'Refrão'; vistoRefrao.v = true; return; }
+      const prox = secoes[i + 1];
+      if (prox && prox.g === gRefrao && s.g !== gVerso) { s.nome = 'Pré-refrão'; return; }
+      if (vistoRefrao.v && cont[s.g] === 1 && s.g !== gVerso) { s.nome = 'Ponte'; return; }
+      s.nome = 'Verso';
+    });
+    // junta partes vizinhas iguais
+    secoes = secoes.filter((s, i) => !(i > 0 && secoes[i - 1].nome === s.nome && secoes[i - 1].g === s.g && s.nome !== 'Refrão'));
+    const n = {}, tot = {};
+    secoes.forEach((s) => { tot[s.nome] = (tot[s.nome] || 0) + 1; });
+    return secoes.map((s, i) => {
+      n[s.nome] = (n[s.nome] || 0) + 1;
+      const nome = tot[s.nome] > 1 && !/^(Intro|Final)$/.test(s.nome) ? s.nome + ' ' + n[s.nome] : s.nome;
+      return { t: i === 0 ? 0 : Math.max(0, Math.round(inicios[s.b] * 1000) / 1000), nome };
+    });
+  }
+  function codificarWav(pcm, sr) {
+    const n = pcm.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const txt = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+    v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0, o = 44; i < n; i++, o += 2) { const s = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  // ------------------------------------------------------------------ processadores de áudio (tom e gravação)
+  const WORKLET = `
+  class USCTom extends AudioWorkletProcessor {
+    constructor(){ super(); this.r=1; this.N=Math.round(sampleRate*0.07); this.L=32768; this.b=[new Float32Array(32768),new Float32Array(32768)]; this.w=0; this.p=0;
+      this.port.onmessage=(e)=>{ this.r=e.data&&e.data.r||1; }; }
+    ler(b,x){ const L=this.L; x=((x%L)+L)%L; const i=x|0, f=x-i; return b[i]*(1-f)+b[(i+1)&(L-1)]*f; }
+    process(ins,outs){
+      const i=ins[0], o=outs[0]; if(!o||!o.length) return true; const n=o[0].length;
+      if(!i||!i.length){ for(const c of o) c.fill(0); return true; }
+      const N=this.N, L=this.L, r=this.r, ch=Math.min(2,o.length), inc=(r-1)/N;
+      for(let k=0;k<n;k++){
+        for(let c=0;c<2;c++) this.b[c][this.w]=i[Math.min(c,i.length-1)][k];
+        if(r===1){ for(let c=0;c<ch;c++) o[c][k]=i[Math.min(c,i.length-1)][k]; }
+        else {
+          const p=this.p; let p2=p+0.5; if(p2>=1) p2-=1;
+          const d1=(1-p)*N+1, d2=(1-p2)*N+1, s=Math.sin(Math.PI*p), w1=s*s, w2=1-w1;
+          for(let c=0;c<ch;c++) o[c][k]=this.ler(this.b[c],this.w-d1)*w1+this.ler(this.b[c],this.w-d2)*w2;
+          let np=p+inc; if(np>=1) np-=1; else if(np<0) np+=1; this.p=np;
+        }
+        this.w=(this.w+1)&(L-1);
+      }
+      for(let c=ch;c<o.length;c++) o[c].set(o[0]);
+      return true;
+    }
+  }
+  registerProcessor('usc-tom', USCTom);
+  class USCGrav extends AudioWorkletProcessor {
+    constructor(){ super(); this.on=true; this.buf=new Float32Array(4096); this.n=0; this.f0=0;
+      this.port.onmessage=(e)=>{ if(e.data==='parar'){ this.enviar(); this.on=false; } }; }
+    enviar(){ if(this.n){ const d=this.buf.slice(0,this.n); this.port.postMessage({f:this.f0,d},[d.buffer]); this.n=0; } }
+    process(ins){
+      if(!this.on) return false;
+      const i=ins[0]; if(!i||!i[0]) return true; const a=i[0], b=i[1];
+      if(this.n===0) this.f0=currentFrame;
+      for(let k=0;k<a.length;k++){ this.buf[this.n++]=b?(a[k]+b[k])/2:a[k]; if(this.n>=this.buf.length){ this.enviar(); this.f0=currentFrame+k+1; } }
+      return true;
+    }
+  }
+  registerProcessor('usc-grav', USCGrav);`;
+
+  // ------------------------------------------------------------------ estilo
+  const ESTILO = `
+  .mte{--bg:#0b1322;--bg2:#0f1a2c;--linha:#1f2e48;--fg:#e9effc;--sub:#8ea0bf;--acc:#22d3ee;--acc2:#3b82f6;--amb:#fbbf24;--red:#ef4444;--colw:108px;--rowh:66px;
+    position:relative;display:flex;flex-direction:column;height:100%;min-height:0;width:100%;background:var(--bg);color:var(--fg);
+    font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .mte *{box-sizing:border-box}
+  .mte button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mte button:disabled{opacity:.35;cursor:default}
+  .mte-topo{display:flex;align-items:center;gap:10px;padding:8px 10px 4px;padding-top:max(8px,env(safe-area-inset-top))}
+  .mte-x{flex:0 0 auto;width:42px;height:42px;border-radius:13px;background:#15223a;border:1px solid var(--linha);font-size:17px;display:flex;align-items:center;justify-content:center}
+  .mte-tit{flex:1;min-width:0}
+  .mte-tit b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mte-tit small{display:block;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mte-tempo{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px;line-height:1.2}
+  .mte-tempo b{display:block;color:var(--fg);font-size:17px}
+  .mte-ferr{display:flex;gap:2px;overflow-x:auto;padding:4px 6px 2px;scrollbar-width:none;flex:0 0 auto}
+  .mte-ferr::-webkit-scrollbar,.mte-chips::-webkit-scrollbar{display:none}
+  .mte-fb{position:relative;flex:0 0 auto;min-width:64px;padding:7px 6px 6px;border-radius:13px;background:transparent;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--sub);font-size:11.5px;font-weight:600}
+  .mte-fb i{font-size:18px;color:var(--fg)}
+  .mte-fb.on{background:#10304a;border-color:#1c6187;color:var(--acc)}
+  .mte-fb.on i{color:var(--acc)}
+  .mte-fb .sel{position:absolute;top:3px;right:5px;font-size:9.5px;font-weight:800;color:#04202a;background:var(--amb);border-radius:6px;padding:0 4px;line-height:15px}
+  .mte-dica{flex:0 0 auto;padding:2px 12px 6px;color:var(--sub);font-size:12.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:24px}
+  .mte-dica span{flex:1 1 220px}
+  .mte-mini{padding:5px 10px;border-radius:9px;background:#15223a;border:1px solid var(--linha);font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
+  .mte-mini.pri{background:var(--acc);border-color:var(--acc);color:#04202a}
+  .mte-chips{flex:0 0 auto;display:flex;gap:7px;overflow-x:auto;padding:2px 8px 9px;scrollbar-width:none;min-height:44px}
+  .mte-chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#15223a;border:1px solid var(--linha);font-weight:800;font-size:13.5px;white-space:nowrap}
+  .mte-chip .pt{width:8px;height:8px;border-radius:50%}
+  .mte-chip small{color:var(--sub);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+  .mte-chip.atual{border-color:var(--acc);background:#10304a}
+  .mte-chip.loop{box-shadow:0 0 0 2px var(--acc) inset}
+  .mte-chip.fila{animation:mtePulso .8s infinite}
+  .mte-chips .vazio{color:var(--sub);font-size:12.5px;padding:8px 4px}
+  .mte-area{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--linha)}
+  .mte-cab{display:flex;flex:0 0 auto;background:var(--bg2);border-bottom:1px solid var(--linha)}
+  .mte-canto{flex:0 0 var(--colw);width:var(--colw);border-right:1px solid var(--linha);display:flex;flex-direction:column}
+  .mte-canto .z{height:30px;display:flex;align-items:center;gap:2px;padding:0 2px 0 7px;font-size:10.5px;letter-spacing:.08em;color:var(--sub);font-weight:700}
+  .mte-canto .z span{flex:1}
+  .mte-canto .z button{width:26px;height:26px;border:0;background:transparent;font-size:13px;color:var(--fg);border-radius:7px}
+  .mte-canto .p{height:28px;display:flex;align-items:center;padding:0 7px;font-size:10.5px;letter-spacing:.08em;color:var(--sub);font-weight:700}
+  .mte-regua{flex:1;min-width:0;position:relative;height:58px}
+  .mte-regua canvas,.mte-cv canvas{position:absolute;left:0;top:0;display:block;touch-action:pan-y}
+  .mte-rol{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+  .mte-linhas{display:flex;position:relative;min-height:100%}
+  .mte-cols{flex:0 0 var(--colw);width:var(--colw);border-right:1px solid var(--linha);background:var(--bg2)}
+  .mte-fx{height:var(--rowh);padding:6px 5px 6px 8px;border-bottom:1px solid var(--linha);display:flex;flex-direction:column;justify-content:space-between}
+  .mte-fx .nm{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px;background:none;border:0;padding:0;text-align:left;min-width:0}
+  .mte-fx .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}
+  .mte-fx .nm i{color:var(--c);font-size:13px;width:15px;text-align:center;flex:0 0 auto}
+  .mte-fx .bt{display:flex;gap:6px}
+  .mte-ms{width:38px;height:27px;border-radius:8px;background:#18263f;border:1px solid var(--linha);font-weight:800;font-size:12.5px}
+  .mte-ms.m.on{background:var(--red);border-color:var(--red);color:#fff}
+  .mte-ms.s.on{background:var(--amb);border-color:var(--amb);color:#1d1600}
+  .mte-cv{flex:1;min-width:0;position:relative}
+  .mte-espera{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--sub);background:var(--bg);z-index:4}
+  .mte-espera .gira{width:34px;height:34px;border-radius:50%;border:3px solid #1f3352;border-top-color:var(--acc);animation:mteGira 0.9s linear infinite}
+  .mte-espera.erro .gira{display:none}
+  .mte-cont{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:6;font-size:110px;font-weight:900;color:var(--acc);text-shadow:0 6px 40px rgba(34,211,238,.45)}
+  .mte-cont.on{display:flex}
+  .mte-status{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--linha);color:var(--sub);font-size:12.5px;min-height:31px;white-space:nowrap;overflow:hidden}
+  .mte-status.gravando{color:#ff8a8a}
+  .mte-status .t{overflow:hidden;text-overflow:ellipsis;flex:1}
+  .mte-status button{flex:0 0 auto}
+  .mte-trans{flex:0 0 auto;display:flex;align-items:center;justify-content:space-around;padding:6px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--linha)}
+  .mte-tb{width:50px;height:50px;border-radius:15px;border:0;background:transparent;font-size:21px;display:flex;align-items:center;justify-content:center;color:var(--fg)}
+  .mte-tb.on{color:var(--acc);background:#10304a}
+  .mte-tb.rec{color:var(--red)}
+  .mte-tb.rec.on{background:rgba(239,68,68,.16);animation:mtePulso 1s infinite}
+  .mte-play{width:66px;height:66px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:25px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(34,211,238,.32)}
+  .mte-fundo{position:absolute;inset:0;background:rgba(2,6,14,.55);z-index:20;opacity:0;pointer-events:none;transition:opacity .18s}
+  .mte-fundo.on{opacity:1;pointer-events:auto}
+  .mte-folha{position:absolute;left:0;right:0;bottom:0;max-height:84%;overflow-y:auto;overscroll-behavior:contain;background:#0e1829;border-top:1px solid var(--linha);border-radius:20px 20px 0 0;padding:8px 14px max(18px,env(safe-area-inset-bottom));z-index:21;transform:translateY(104%);transition:transform .2s ease;-webkit-user-select:text;user-select:text}
+  .mte-folha.on{transform:none}
+  .mte-folha .alca{width:42px;height:5px;border-radius:3px;background:#2a3c5c;margin:2px auto 10px}
+  .mte-folha h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:9px}
+  .mte-folha h3 i{color:var(--acc)}
+  .mte-folha .sub{color:var(--sub);font-size:12.5px;margin:0 0 10px}
+  .mte-folha .bloco{border-top:1px solid var(--linha);padding:10px 0}
+  .mte-folha .rot{font-size:11px;letter-spacing:.07em;color:var(--sub);font-weight:800;text-transform:uppercase;margin-bottom:6px}
+  .mte-lin{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+  .mte-lin .cresce{flex:1;min-width:120px}
+  .mte-bt{padding:9px 12px;border-radius:11px;background:#18263f;border:1px solid var(--linha);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
+  .mte-bt.pri{background:var(--acc);border-color:var(--acc);color:#04202a}
+  .mte-bt.on{border-color:var(--acc);color:var(--acc);background:#10304a}
+  .mte-bt.perigo{color:#ff8a8a}
+  .mte-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+  .mte-sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-weight:600}
+  .mte-sw small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+  .mte-sw input{width:44px;height:24px;accent-color:var(--acc);flex:0 0 auto}
+  .mte input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+  .mte input[type=text],.mte input[type=number]{background:#0b1322;border:1px solid var(--linha);color:var(--fg);border-radius:10px;padding:9px 10px;font:inherit;min-width:0}
+  .mte-canal{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linha)}
+  .mte-canal .nm{font-weight:800;display:flex;align-items:center;gap:7px;text-transform:capitalize}
+  .mte-canal .nm i{color:var(--c)}
+  .mte-canal .fd{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 52px;gap:8px;align-items:center;font-size:12px;color:var(--sub)}
+  .mte-canal .fd b{color:var(--fg);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  .mte-cifra{white-space:pre;overflow-x:auto;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--fg);-webkit-user-select:text;user-select:text}
+  .mte-cifra .cx-c{color:var(--amb);font-weight:700}
+  .mte-cifra .cx-s{color:var(--acc);font-weight:700}
+  .mte-aviso{background:#1a2a17;border:1px solid #2f5130;color:#bfe3bf;border-radius:11px;padding:8px 10px;font-size:12.5px;margin:6px 0}
+  .mte-aviso.am{background:#2a2410;border-color:#5a4a16;color:#f4dd9a}
+  @keyframes mtePulso{50%{opacity:.45}}
+  @keyframes mteGira{to{transform:rotate(360deg)}}
+  @media (min-width:760px){.mte{--colw:150px;--rowh:74px}.mte-fb{min-width:74px}}
+  `;
+  function injetarEstilo() {
+    if (document.getElementById('mte-estilo')) return;
+    const s = document.createElement('style');
+    s.id = 'mte-estilo';
+    s.textContent = ESTILO;
+    document.head.appendChild(s);
+  }
+
+  const CFG_PADRAO = { contagem: true, autoPan: false, subdiv: 1, pular: 'agora', ajusteClickMs: 0, ajusteGravMs: 0, seguir: true };
+  const DICAS = {
+    cursor: 'Toque para pôr o cursor: o Tocar começa dali. Arraste para andar na música; pince para aproximar.',
+    repetir: 'Arraste na régua ou nas faixas para marcar o trecho que vai repetir. Toque numa parte (faixa colorida) para repetir só ela.',
+    partes: 'Toque numa parte para renomear ou apagar. Arraste a borda de uma parte para ajustar onde ela começa.'
+  };
+
+  // ------------------------------------------------------------------ Estúdio
+  class Estudio {
+    constructor(container, opcoes) {
+      injetarEstilo();
+      this.op = Object.assign({}, opcoes || {});
+      this.raiz = container;
+      this.trilhas = [];
+      this.tocando = false;
+      this.ctx = null;
+      this.dur = 0; this.pos = 0; this.rate = 1; this.semitons = 0;
+      this.grade = null; this.partes = []; this.fontePartes = '';
+      this.loop = { a: 0, b: 0, on: false };
+      this.modo = 'cursor';
+      this.zoom = 40; this.scrollX = 0;
+      this.musica = { chave: '', titulo: 'Multitrack', bpm: 0, tom: '', equipe: null, cifra: false };
+      this.cfg = Object.assign({}, CFG_PADRAO, lerLocal('uscEstudio', {}));
+      this._sujo = true;
+      this._quadro = this._quadro.bind(this);
+      this._montar();
+      requestAnimationFrame(this._quadro);
+    }
+
+    // ================================================================ API pública
+    definirMusica(m) {
+      this.musica = Object.assign({ chave: '', titulo: 'Multitrack', bpm: 0, tom: '', equipe: null, cifra: false }, m || {});
+      this._titulo(this.musica.titulo);
+      this._subtitulo();
+    }
+
+    async carregarDoDrive(musica, fonte) {
+      try { await this._carregarDoDrive(musica, fonte); }
+      catch (e) { this._vazio('Erro ao carregar: ' + e.message); throw e; }
+    }
+    async carregarArquivos(lista) {
+      try { await this._carregarArquivos(lista); }
+      catch (e) { this._vazio('Erro ao carregar: ' + e.message); throw e; }
+    }
+
+    mixagem() {
+      return this.trilhas.map((f) => ({ faixa: f.chaveMix, vol: f.vol, pan: f.panV, mudo: f.mudo, solo: f.solo }));
+    }
+    aplicarMixagem(mix) {
+      (mix || []).forEach((m) => {
+        const f = this.trilhas.find((x) => x.chaveMix === m.faixa || x.nome === m.faixa);
+        if (!f) return;
+        f.vol = m.vol ?? 1; f.panV = m.pan ?? f.panPadrao ?? 0; f.mudo = !!m.mudo; f.solo = !!m.solo;
+      });
+      this._aplicarGanhos();
+      this._renderCabecas();
+    }
+
+    descarregar() {
+      this.pausar();
+      this._pararGravacaoSilencioso();
+      this.trilhas.forEach((f) => {
+        if (f.audio) { f.audio.pause(); f.audio.removeAttribute('src'); try { f.audio.load(); } catch (e) {} }
+        if (f.url) URL.revokeObjectURL(f.url);
+        [f.src, f.gain, f.panNo].forEach((n) => { try { n && n.disconnect(); } catch (e) {} });
+      });
+      this.trilhas = []; this.mestre = null; this.dur = 0; this.pos = 0;
+      this.grade = null; this.partes = []; this.fontePartes = ''; this.loop = { a: 0, b: 0, on: false };
+      this._pulo = null; this._analiseId = (this._analiseId || 0) + 1;
+      this._renderCabecas(); this._renderChips(); this._habilitar(false); this._sujo = true;
+    }
+
+    get posicao() { return this._posAgora(); }
+
+    // ================================================================ carregamento
+    async _carregarDoDrive(musica, fonte) {
+      this.descarregar();
+      if (!this.musica.titulo || this.musica.titulo === 'Multitrack') this._titulo(musica.musica);
+      if (musica.processando) return this._vazio('Essa música ainda está sendo separada. Tente de novo em alguns minutos.');
+      if (!musica.faixas || !musica.faixas.length) return this._vazio('Nenhuma faixa encontrada para essa música.');
+      this._espera('Baixando as faixas… 0/' + musica.faixas.length);
+      let prontas = 0;
+      const itens = await Promise.all(musica.faixas.map(async (f) => {
+        const b = await fonte.baixar(f);
+        this._espera('Baixando as faixas… ' + (++prontas) + '/' + musica.faixas.length);
+        return { nome: f.faixa, blob: b, id: f.id, ver: f.atualizado || f.tamanho || '' };
+      }));
+      await this._preparar(itens);
+    }
+
+    async _carregarArquivos(lista) {
+      const arquivos = Array.from(lista || []).filter((f) => /^audio\/|\.mp3$|\.wav$|\.m4a$|\.ogg$|\.flac$/i.test(f.type || f.name));
+      if (!arquivos.length) return this._vazio('Escolha os arquivos de áudio das faixas.');
+      this.descarregar();
+      if (!this.musica.chave) this.musica.chave = 'local:' + normal(nomeMusica(arquivos[0].name) || arquivos[0].name);
+      if (!this.musica.titulo || this.musica.titulo === 'Multitrack') this._titulo(nomeMusica(arquivos[0].name) || 'Arquivos locais');
+      await this._preparar(arquivos.map((f) => ({ nome: nomeFaixa(f.name), blob: f, id: f.name, ver: f.size + ':' + f.lastModified })));
+    }
+
+    _garantirContexto() {
+      if (this.ctx) return;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      const AC = global.AudioContext || global.webkitAudioContext;
+      try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { this.ctx = new AC(); }
+      const c = this.ctx;
+      this.master = c.createGain(); this.master.connect(c.destination);
+      this.bus = c.createGain(); this.bus.connect(this.master);
+      // click e contagem não passam pela mudança de tom (só por um pequeno atraso para ficar alinhado)
+      this.clickAtraso = c.createDelay(0.2); this.clickAtraso.connect(this.master);
+      this.clickPan = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); this.clickPan.connect(this.clickAtraso);
+      this.clickTrilhaGain = c.createGain(); this.clickTrilhaGain.connect(this.clickPan);
+      this.contagemGain = c.createGain(); this.contagemGain.gain.value = 0.9; this.contagemGain.connect(this.clickPan);
+      this._oscs = [];
+    }
+
+    async _preparar(itens) {
+      this._espera('Preparando…');
+      this._garantirContexto();
+      itens.sort((x, y) => ordem(x.nome) - ordem(y.nome));
+      this.trilhas = [];
+      for (const it of itens) this.trilhas.push(this._novaTrilhaAudio(it, 'stem'));
+      await Promise.all(this.trilhas.map((f) => this._esperarMetadados(f)));
+      this.dur = Math.max(...this.trilhas.map((f) => f.dur || 0));
+      this.mestre = this.trilhas.reduce((a, b) => (b.dur > a.dur ? b : a));
+      this.mestre.audio.addEventListener('ended', () => { if (this.mestre && this.tocando && !this.loop.on) this._fimDaMusica(); });
+      // trilhas geradas: click e guia falada
+      this.trilhas.push(this._novaTrilhaVirtual('click', 'Click'));
+      this.trilhas.push(this._novaTrilhaVirtual('guia', 'Guia'));
+      // grade e partes salvas (líder/equipe → minhas → automáticas depois)
+      this._carregarGradeSalva();
+      this._carregarPartesSalvas();
+      // gravações deste aparelho
+      await this._carregarGravacoes();
+      this._ajustarZoomInicial();
+      this.pos = 0; this.scrollX = 0;
+      this._aplicarGanhos();
+      this._renderCabecas(); this._renderChips(); this._subtitulo();
+      this._habilitar(true);
+      this._esconderEspera();
+      this._atualizarDica();
+      this._sujo = true;
+      this._analisar();
+    }
+
+    _novaTrilhaAudio(it, tipo) {
+      const c = this.ctx;
+      const url = URL.createObjectURL(it.blob);
+      const audio = new Audio();
+      audio.preload = 'auto'; audio.src = url;
+      try { audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; } catch (e) {}
+      const src = c.createMediaElementSource(audio);
+      const gain = c.createGain();
+      const panNo = c.createStereoPanner ? c.createStereoPanner() : null;
+      src.connect(gain);
+      if (panNo) { gain.connect(panNo); panNo.connect(this.bus); } else gain.connect(this.bus);
+      const t = tipo === 'grav' ? 'grav' : tipoDe(it.nome);
+      return {
+        tipo, cat: t, nome: it.nome, chaveMix: tipo === 'grav' ? 'grav:' + it.gravId : it.nome,
+        cor: TIPO[t].cor, icone: TIPO[t].ic, audio, src, gain, panNo, url, blob: it.blob,
+        id: it.id, ver: it.ver, gravId: it.gravId, inicio: it.inicio || 0, dur: 0,
+        vol: 1, panV: 0, panPadrao: 0, mudo: false, solo: false, picos: null, escala: 1, _ajuste: 0
+      };
+    }
+    _novaTrilhaVirtual(tipo, nome) {
+      const pan = tipo === 'click' ? this.clickPan : null;
+      return {
+        tipo, cat: tipo, nome, chaveMix: tipo, cor: TIPO[tipo].cor, icone: TIPO[tipo].ic,
+        gain: tipo === 'click' ? this.clickTrilhaGain : null, panNo: pan, inicio: 0, dur: 0,
+        vol: tipo === 'click' ? 0.8 : 1, panV: 0, panPadrao: 0, mudo: tipo === 'guia', solo: false
+      };
+    }
+    _esperarMetadados(f) {
+      return new Promise((ok, erro) => {
+        const pronto = () => { f.dur = f.audio.duration || 0; ok(); };
+        if (f.audio.readyState >= 1) return pronto();
+        f.audio.addEventListener('loadedmetadata', pronto, { once: true });
+        f.audio.addEventListener('error', () => erro(new Error('Não consegui abrir a faixa ' + f.nome)), { once: true });
+      });
+    }
+
+    // ---------- análise em segundo plano: formas de onda, BPM e partes sugeridas
+    async _analisar() {
+      const id = this._analiseId;
+      const stems = this.trilhas.filter((f) => f.tipo === 'stem' || f.tipo === 'grav');
+      const assinatura = this.trilhas.filter((f) => f.tipo === 'stem').map((f) => f.id + '@' + f.ver).join('|');
+      const chaveAn = 'an:' + this.musica.chave + ':' + assinatura;
+      const salva = this.musica.chave ? await IDB.ler('cache', chaveAn) : null;
+      const precisaAnalise = !salva;
+      const medidas = [];
+      let n = 0;
+      for (const f of stems) {
+        if (id !== this._analiseId) return;
+        n++;
+        this._estado('Desenhando as ondas… ' + n + '/' + stems.length);
+        const chavePk = 'pk:' + (f.id || f.nome) + ':' + (f.ver || '') + ':' + (f.gravId || '');
+        let pk = await IDB.ler('cache', chavePk);
+        let rms = null;
+        if (!pk || (precisaAnalise && f.tipo === 'stem')) {
+          try {
+            const d = await decodificarLeve(f.blob);
+            const m = medir(d.x, d.sr);
+            pk = m.picos; rms = m.rms;
+            IDB.gravar('cache', pk, chavePk);
+          } catch (e) { pk = null; }
+        }
+        if (id !== this._analiseId) return;
+        if (pk) {
+          f.picos = pk;
+          const ref = percentil(pk, 0.98) || 255;
+          f.escala = 255 / Math.max(ref, 25);
+        }
+        if (rms && f.tipo === 'stem') medidas.push({ tipo: f.cat, rms });
+        this._sujo = true;
+      }
+      if (id !== this._analiseId) return;
+      let an = salva;
+      if (!an && medidas.length) {
+        this._estado('Procurando o tempo e as partes…');
+        await new Promise((r) => setTimeout(r, 30));
+        const ritmo = medidas.filter((m) => m.tipo === 'bateria');
+        const base = (ritmo.length ? ritmo : medidas);
+        const len = Math.min(...medidas.map((m) => m.rms.length));
+        const o = new Float32Array(len), oB = new Float32Array(len);
+        base.forEach((m) => { const a = ataques(m.rms); for (let i = 0; i < len; i++) o[i] += a[i]; });
+        medidas.forEach((m) => { const a = ataques(m.rms); const peso = (m.tipo === 'baixo' || m.tipo === 'bateria') ? 1 : 0.4; for (let i = 0; i < len; i++) oB[i] += a[i] * peso; });
+        const g = detectarGrade(o, oB, Number(this.musica.bpm) || 0, 4);
+        const partes = g ? sugerirPartes(medidas, g, this.dur) : [];
+        an = { grade: g, partes };
+        if (this.musica.chave) IDB.gravar('cache', an, chaveAn);
+      }
+      if (id !== this._analiseId) return;
+      this._auto = an || { grade: null, partes: [] };
+      if (!this.grade && this._auto.grade) { this.grade = Object.assign({}, this._auto.grade); this._origemGrade = 'auto'; }
+      if (!this.grade && Number(this.musica.bpm) > 0) { this.grade = { bpm: Number(this.musica.bpm), ini: 0, comp: 4 }; this._origemGrade = 'bpm'; }
+      if (!this.partes.length && this._auto.partes && this._auto.partes.length) { this.partes = this._auto.partes.map((p) => Object.assign({}, p)); this.fontePartes = 'auto'; }
+      this._renderChips(); this._subtitulo(); this._atualizarDica(); this._estadoPadrao();
+      this._sujo = true;
+    }
+
+    _carregarGradeSalva() {
+      const minha = lerLocal('uscGrade:' + this.musica.chave, null);
+      const eq = this.musica.equipe;
+      if (minha && minha.bpm) { this.grade = minha; this._origemGrade = 'minha'; }
+      else if (eq && eq.bpm) { this.grade = { bpm: eq.bpm, ini: eq.ini || 0, comp: eq.comp || 4 }; this._origemGrade = 'equipe'; }
+    }
+    _carregarPartesSalvas() {
+      const minhas = lerLocal('uscPartes:' + this.musica.chave, null);
+      const eq = this.musica.equipe;
+      const deLista = (l) => (l || []).map((p) => (Array.isArray(p) ? { t: Number(p[0]) || 0, nome: String(p[1] || 'Parte') } : { t: Number(p.t) || 0, nome: String(p.nome || 'Parte') })).sort((a, b) => a.t - b.t);
+      if (minhas && minhas.length) { this.partes = deLista(minhas); this.fontePartes = 'minhas'; }
+      else if (eq && eq.p && eq.p.length) { this.partes = deLista(eq.p); this.fontePartes = 'equipe'; }
+    }
+    _salvarPartesLocais() {
+      this.partes.sort((a, b) => a.t - b.t);
+      if (this.partes.length && this.partes[0].t > 0.05 && this.partes[0].t < 0.6) this.partes[0].t = 0;
+      gravarLocal('uscPartes:' + this.musica.chave, this.partes.map((p) => [Math.round(p.t * 1000) / 1000, p.nome]));
+      this.fontePartes = 'minhas';
+      this._renderChips(); this._atualizarDica(); this._sujo = true;
+    }
+    _salvarGradeLocal() {
+      if (!this.grade) return;
+      gravarLocal('uscGrade:' + this.musica.chave, this.grade);
+      this._origemGrade = 'minha';
+      this._subtitulo(); this._sujo = true;
+    }
+
+    // ---------- gravações deste aparelho
+    async _carregarGravacoes() {
+      if (!this.musica.chave) return;
+      const lista = (await IDB.todos('grav')).filter((g) => g.chave === this.musica.chave).sort((a, b) => a.criado - b.criado);
+      for (const g of lista) {
+        const f = this._novaTrilhaAudio({ nome: g.nome, blob: g.blob, id: g.id, ver: String(g.criado), gravId: g.id, inicio: g.inicio }, 'grav');
+        try { await this._esperarMetadados(f); } catch (e) { continue; }
+        this.trilhas.splice(this._indiceInsercaoGrav(), 0, f);
+      }
+    }
+    _indiceInsercaoGrav() { const i = this.trilhas.findIndex((f) => f.tipo === 'click'); return i < 0 ? this.trilhas.length : i; }
+
+    // ================================================================ relógio e transporte
+    _posAgora() {
+      if (!this.tocando || !this._ancora) return this.pos;
+      const a = this._ancora;
+      return a.pos + (this.ctx.currentTime - a.ctx) * this.rate;
+    }
+    _alvoDe(f, p) { return p - (f.inicio || 0); }
+
+    async tocar(op) {
+      op = op || {};
+      if (!this.trilhas.length || this.tocando) return;
+      this._garantirContexto();
+      if (this.ctx.state === 'suspended') { try { await this.ctx.resume(); } catch (e) {} }
+      let P = this.pos;
+      if (P >= this.dur - 0.05) P = 0;
+      if (this.loop.on && (P < this.loop.a || P >= this.loop.b - 0.02)) P = this.loop.a;
+      this.pos = P;
+      this.tocando = true; this._ancora = null;
+      this._iconePlay();
+      const contar = (op.contagem ?? this.cfg.contagem) && this.grade;
+      if (contar) this._contagemEMidia(P);
+      else this._iniciarMidia(P);
+    }
+
+    _contagemEMidia(P) {
+      const g = this.grade, batida = 60 / g.bpm;
+      const j = Math.floor((P - g.ini - 0.03) / batida);
+      const tempos = [];
+      for (let k = g.comp - 1; k >= 0; k--) tempos.push(g.ini + (j - k) * batida);
+      const v0 = tempos[0], T0 = this.ctx.currentTime + 0.12;
+      this._contando = true;
+      tempos.forEach((tv, i) => {
+        const quando = T0 + (tv - v0) / this.rate;
+        this._bip(quando, i === 0 ? 2 : 1, true);
+        this._agendarTimeout(() => this._mostrarContagem(String(i + 1)), (quando - this.ctx.currentTime) * 1000);
+      });
+      const inicioReal = T0 + (P - v0) / this.rate;
+      this._agendarTimeout(() => { this._mostrarContagem(''); this._contando = false; if (this.tocando) this._iniciarMidia(P); }, (inicioReal - this.ctx.currentTime) * 1000 - 25);
+    }
+    _agendarTimeout(fn, ms) { const id = setTimeout(() => { this._timeouts = (this._timeouts || []).filter((x) => x !== id); fn(); }, Math.max(0, ms)); (this._timeouts = this._timeouts || []).push(id); }
+    _limparTimeouts() { (this._timeouts || []).forEach(clearTimeout); this._timeouts = []; }
+
+    _iniciarMidia(P) {
+      const r = this.rate;
+      this.trilhas.forEach((f) => {
+        if (!f.audio) return;
+        const alvo = this._alvoDe(f, P);
+        f._ajuste = 0;
+        try { f.audio.playbackRate = r; } catch (e) {}
+        if (alvo >= 0 && alvo < f.dur - 0.01) { f.audio.currentTime = alvo; }
+        else { f.audio.currentTime = Math.max(0, Math.min(f.dur, alvo)); }
+      });
+      const mestre = this.mestre;
+      const comecar = this.trilhas.filter((f) => f.audio && this._alvoDe(f, P) >= 0 && this._alvoDe(f, P) < f.dur - 0.01);
+      const tocou = mestre.audio.play();
+      comecar.forEach((f) => { if (f !== mestre) f.audio.play().catch(() => {}); });
+      this._ancora = { pos: P, ctx: this.ctx.currentTime + 0.03 };
+      this._clickAte = P - 0.001; this._guiaAte = P - 0.001;
+      Promise.resolve(tocou).then(() => {
+        if (!this.tocando) return;
+        this._ancora = { pos: mestre.audio.currentTime, ctx: this.ctx.currentTime };
+        if (this._grav && !this._grav.ancora) this._grav.ancora = Object.assign({}, this._ancora);
+      }).catch(() => { this.pausar(); this._estado('O navegador não deixou tocar. Toque de novo.'); });
+      clearInterval(this._agenda);
+      this._agenda = setInterval(() => this._agendar(), 25);
+      this._agendar();
+    }
+
+    pausar(fim) {
+      const estava = this.tocando;
+      if (estava) this.pos = limitar(this._posAgora(), 0, this.dur || 0);
+      this.tocando = false; this._contando = false; this._ancora = null;
+      this._limparTimeouts(); this._mostrarContagem('');
+      clearInterval(this._agenda);
+      this._cancelarBips();
+      this.trilhas.forEach((f) => { if (f.audio) f.audio.pause(); });
+      try { if (global.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      this._pulo = null;
+      if (this._grav && estava) this._gravarParar();
+      if (fim === true) this.pos = 0;
+      this._iconePlay(); this._renderChips(); this._estadoPadrao(); this._sujo = true;
+    }
+    alternar() { return this.tocando ? this.pausar() : this.tocar(); }
+    _fimDaMusica() { this.pausar(); this.pos = 0; this.scrollX = 0; this._sujo = true; }
+
+    irPara(seg) {
+      seg = limitar(seg, 0, this.dur || 0);
+      if (this._grav) return;
+      if (!this.tocando || this._contando) { this.pos = seg; this._sujo = true; this._seguir(true); return; }
+      this._cancelarBips();
+      try { if (global.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      this.trilhas.forEach((f) => {
+        if (!f.audio) return;
+        const alvo = this._alvoDe(f, seg);
+        if (alvo >= 0 && alvo < f.dur - 0.01) { f.audio.currentTime = alvo; if (f.audio.paused) f.audio.play().catch(() => {}); }
+        else if (!f.audio.paused) f.audio.pause();
+      });
+      this._ancora = { pos: seg, ctx: this.ctx.currentTime + 0.02 };
+      this._clickAte = seg - 0.001; this._guiaAte = seg - 0.001;
+      this._sujo = true; this._seguir(true);
+    }
+
+    _sincronizar() {
+      const m = this.mestre;
+      if (!m || m.audio.paused) return;
+      const medido = m.audio.currentTime;
+      const prev = this._posAgora(), erro = medido - prev;
+      if (Math.abs(erro) > 0.08) this._ancora = { pos: medido, ctx: this.ctx.currentTime };
+      else this._ancora.pos += erro * 0.06;
+      for (const f of this.trilhas) {
+        if (!f.audio || f === m) continue;
+        const alvo = this._alvoDe(f, medido);
+        if (alvo < 0 || alvo >= f.dur - 0.01) { if (!f.audio.paused) f.audio.pause(); continue; }
+        if (f.audio.paused) { f.audio.currentTime = alvo; f.audio.playbackRate = this.rate; f._ajuste = 0; f.audio.play().catch(() => {}); continue; }
+        const d = f.audio.currentTime - alvo;
+        if (Math.abs(d) > 0.2) { f.audio.currentTime = alvo; continue; }
+        const aj = Math.abs(d) < 0.012 ? 0 : limitar(-d * 1.5, -0.04, 0.04);
+        if (Math.abs(aj - f._ajuste) > 0.004 || (aj === 0 && f._ajuste !== 0)) { f._ajuste = aj; try { f.audio.playbackRate = this.rate * (1 + aj); } catch (e) {} }
+      }
+    }
+
+    // ---------- click, contagem e guia
+    _bip(quando, nivel, contagem) {
+      const c = this.ctx;
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = nivel === 2 ? 1760 : nivel === 1 ? 1320 : 990;
+      const pico = nivel === 2 ? 1 : nivel === 1 ? 0.7 : 0.4;
+      g.gain.setValueAtTime(0, quando);
+      g.gain.linearRampToValueAtTime(pico, quando + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.001, quando + 0.055);
+      o.connect(g); g.connect(contagem ? this.contagemGain : this.clickTrilhaGain);
+      o.start(quando); o.stop(quando + 0.07);
+      this._oscs.push({ o, g, t: quando });
+      if (this._oscs.length > 64) this._oscs = this._oscs.filter((x) => x.t > c.currentTime - 0.2);
+    }
+    _cancelarBips() {
+      if (!this.ctx) return;
+      const agora = this.ctx.currentTime;
+      (this._oscs || []).forEach((x) => { if (x.t > agora) { try { x.o.stop(); x.g.disconnect(); } catch (e) {} } });
+      this._oscs = [];
+    }
+    _agendar() {
+      if (!this.tocando || !this._ancora || !this.ctx) return;
+      const c = this.ctx, agora = c.currentTime, p0 = this._posAgora();
+      const ate = p0 + 0.16 * this.rate;
+      const g = this.grade;
+      const ajuste = (this.cfg.ajusteClickMs || 0) / 1000;
+      if (g) {
+        const sub = this.cfg.subdiv || 1, tick = 60 / g.bpm / sub;
+        let k = Math.ceil((Math.max(this._clickAte, p0 - 0.02) - g.ini) / tick + 1e-6);
+        for (let tk = g.ini + k * tick; tk <= ate; k++, tk = g.ini + k * tick) {
+          if (tk <= this._clickAte || tk < 0) continue;
+          if (this.loop.on && tk >= this.loop.b - 0.005) break;
+          const nb = ((k % (g.comp * sub)) + g.comp * sub) % (g.comp * sub);
+          const nivel = nb === 0 ? 2 : (nb % sub === 0 ? 1 : 0);
+          const quando = agora + (tk - p0) / this.rate + ajuste;
+          if (quando > agora - 0.005) this._bip(Math.max(agora, quando), nivel, false);
+        }
+      }
+      this._clickAte = Math.max(this._clickAte, ate);
+      // guia falada: anuncia a próxima parte um compasso antes
+      const guia = this.trilhas.find((f) => f.tipo === 'guia');
+      if (guia && this._audivel(guia) && global.speechSynthesis) {
+        const fala = 0.45 * this.rate;
+        for (const cue of this._cues()) {
+          if (cue.t > this._guiaAte && cue.t <= p0 + fala && cue.t > p0 - 0.3) this._falar(cue.nome, guia.vol);
+        }
+        this._guiaAte = Math.max(this._guiaAte, p0 + fala);
+      }
+    }
+    _cues() {
+      const barra = this.grade ? this.grade.comp * 60 / this.grade.bpm : 2;
+      return this.partes.filter((p) => p.t > 0.5).map((p) => ({ t: p.t - barra, nome: p.nome.replace(/\s+\d+$/, '') }));
+    }
+    _falar(texto, vol) {
+      try {
+        const u = new SpeechSynthesisUtterance(texto);
+        u.lang = 'pt-BR'; u.rate = 1.12; u.volume = limitar(vol, 0, 1);
+        const v = (speechSynthesis.getVoices() || []).find((x) => /^pt(-|_)BR/i.test(x.lang)) || (speechSynthesis.getVoices() || []).find((x) => /^pt/i.test(x.lang));
+        if (v) u.voice = v;
+        speechSynthesis.cancel(); speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // ---------- velocidade e tom
+    definirVelocidade(r) {
+      r = limitar(Math.round(r * 100) / 100, 0.5, 1.25);
+      const p = this._posAgora();
+      this.rate = r;
+      this.trilhas.forEach((f) => { if (f.audio) { f._ajuste = 0; try { f.audio.playbackRate = r; } catch (e) {} } });
+      if (this.tocando && this._ancora) { this._ancora = { pos: p, ctx: this.ctx.currentTime }; this._cancelarBips(); this._clickAte = p; }
+      this._marcarFerramentas(); this._subtitulo();
+    }
+    async definirTom(n) {
+      n = limitar(Math.round(n), -6, 6);
+      this._garantirContexto();
+      if (n !== 0 && !this._tom) {
+        try {
+          await this._carregarWorklet();
+          this._tom = new AudioWorkletNode(this.ctx, 'usc-tom', { outputChannelCount: [2] });
+          this._tom.connect(this.master);
+        } catch (e) { alert('Este aparelho não consegue mudar o tom (falta suporte do navegador).'); return; }
+      }
+      this.semitons = n;
+      try { this.bus.disconnect(); } catch (e) {}
+      if (n === 0 || !this._tom) { this.bus.connect(this.master); this.clickAtraso.delayTime.value = 0; }
+      else { this.bus.connect(this._tom); this._tom.port.postMessage({ r: Math.pow(2, n / 12) }); this.clickAtraso.delayTime.value = 0.036; }
+      this._marcarFerramentas(); this._subtitulo();
+      if (this._folhaAtual === 'cifra') this._abrirCifra();
+    }
+    _carregarWorklet() {
+      if (this._worklet) return this._worklet;
+      if (!this.ctx.audioWorklet) return Promise.reject(new Error('sem AudioWorklet'));
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+      this._worklet = this.ctx.audioWorklet.addModule(url);
+      this._worklet.catch(() => { this._worklet = null; });
+      return this._worklet;
+    }
+
+    // ---------- mixer
+    _audivel(f) {
+      const algumSolo = this.trilhas.some((x) => x.solo);
+      return !f.mudo && (!algumSolo || f.solo);
+    }
+    _aplicarGanhos() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this.trilhas.forEach((f) => {
+        const ganho = this._audivel(f) ? f.vol : 0;
+        if (f.gain) f.gain.gain.setTargetAtTime(ganho, t, 0.015);
+        let pan = f.panV || 0;
+        if (this.cfg.autoPan) pan = (f.tipo === 'click' || f.tipo === 'guia') ? -1 : 1;
+        if (f.panNo && f.panNo.pan) f.panNo.pan.setTargetAtTime(pan, t, 0.015);
+      });
+      if (this.clickPan && this.clickPan.pan) this.clickPan.pan.setTargetAtTime(this.cfg.autoPan ? -1 : (this._trilha('click') || {}).panV || 0, t, 0.015);
+      this._sujo = true;
+    }
+    _trilha(tipo) { return this.trilhas.find((f) => f.tipo === tipo); }
+    _mudou() { if (typeof this.op.aoMudar === 'function') { try { this.op.aoMudar(this.mixagem()); } catch (e) {} } }
+    _salvarCfg() { gravarLocal('uscEstudio', this.cfg); }
+
+    // ---------- partes e repetição
+    _fimParte(i) { return i + 1 < this.partes.length ? this.partes[i + 1].t : this.dur; }
+    _parteEm(t) { let k = -1; for (let i = 0; i < this.partes.length; i++) { if (this.partes[i].t <= t + 0.001) k = i; } return k; }
+    _snap(t) {
+      const g = this.grade; if (!g) return t;
+      const b = 60 / g.bpm; const s = g.ini + Math.round((t - g.ini) / b) * b;
+      return Math.abs(s - t) * this.zoom < 22 ? Math.max(0, s) : t;
+    }
+    _pularPara(t, idx) {
+      if (this._grav) return;
+      if (!this.tocando || this._contando) { this.pos = t; this._sujo = true; this._seguir(true); this._renderChips(); return; }
+      const modo = this.cfg.pular;
+      const p = this._posAgora();
+      let quando = null;
+      if (modo === 'compasso' && this.grade) { const barra = this.grade.comp * 60 / this.grade.bpm; quando = this.grade.ini + Math.ceil((p - this.grade.ini + 0.02) / barra) * barra; }
+      else if (modo === 'parte') { const i = this._parteEm(p); quando = i >= 0 ? this._fimParte(i) : null; }
+      if (quando === null || quando >= this.dur) { this.irPara(t); return; }
+      this._pulo = { t, quando, idx };
+      this._renderChips();
+    }
+    repetirParte(i) {
+      const p = this.partes[i]; if (!p) return;
+      this.loop = { a: p.t, b: this._fimParte(i), on: true };
+      if (!this.tocando) this.pos = p.t;
+      this._marcarTransporte(); this._renderChips(); this._atualizarDica(); this._estadoPadrao(); this._sujo = true;
+    }
+    alternarRepeticao() {
+      if (!this.loop.on && !(this.loop.b > this.loop.a)) {
+        const i = this._parteEm(this._posAgora());
+        if (i >= 0) return this.repetirParte(i);
+        this._mudarModo('repetir');
+        return;
+      }
+      this.loop.on = !this.loop.on;
+      this._marcarTransporte(); this._renderChips(); this._atualizarDica(); this._estadoPadrao(); this._sujo = true;
+    }
+    parteAnterior() {
+      const p = this._posAgora(), i = this._parteEm(p);
+      if (i < 0) return this._pularPara(0);
+      const ini = this.partes[i].t;
+      if (p - ini > 1.5 * this.rate || i === 0) this._pularPara(ini, i);
+      else this._pularPara(this.partes[i - 1].t, i - 1);
+    }
+    proximaParte() {
+      const i = this._parteEm(this._posAgora());
+      if (i + 1 < this.partes.length) this._pularPara(this.partes[i + 1].t, i + 1);
+    }
+
+    // ---------- gravação da própria parte
+    async gravar() {
+      if (this._grav) { this.pausar(); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert('Este navegador não deixa gravar o microfone.');
+      if (this.rate !== 1 || this.semitons !== 0) return alert('Para gravar, volte a velocidade para 100% e o tom original.');
+      if (this.tocando) this.pausar();
+      this._garantirContexto();
+      try {
+        if (this.ctx.state === 'suspended') await this.ctx.resume();
+        await this._carregarWorklet();
+        if (!this._mic || !this._mic.active) {
+          this._estado('Liberando o microfone…');
+          this._mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+        }
+      } catch (e) { this._estadoPadrao(); return alert('Não consegui usar o microfone: ' + (e && e.message || e)); }
+      const c = this.ctx;
+      const src = c.createMediaStreamSource(this._mic);
+      const no = new AudioWorkletNode(c, 'usc-grav', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+      const zero = c.createGain(); zero.gain.value = 0;
+      src.connect(no); no.connect(zero); zero.connect(c.destination);
+      const pedacos = [];
+      no.port.onmessage = (e) => pedacos.push(e.data);
+      const trilhaMic = this._mic.getAudioTracks()[0];
+      const latEntrada = (trilhaMic && trilhaMic.getSettings && trilhaMic.getSettings().latency) || 0.01;
+      this._grav = { src, no, zero, pedacos, inicioPos: this.pos, latEntrada, ancora: null, loopAntes: this.loop.on };
+      this.loop.on = false;
+      this._marcarTransporte();
+      await this.tocar({ contagem: !!this.grade });
+    }
+    _pararGravacaoSilencioso() {
+      const g = this._grav; if (!g) return;
+      this._grav = null;
+      try { g.no.port.postMessage('parar'); g.src.disconnect(); g.no.disconnect(); g.zero.disconnect(); } catch (e) {}
+      this._marcarTransporte();
+    }
+    async _gravarParar() {
+      const g = this._grav; if (!g) return;
+      this._grav = null;
+      try { g.no.port.postMessage('parar'); } catch (e) {}
+      await new Promise((r) => setTimeout(r, 120));
+      try { g.src.disconnect(); g.no.disconnect(); g.zero.disconnect(); } catch (e) {}
+      this.loop.on = g.loopAntes;
+      this._marcarTransporte();
+      if (!g.ancora || !g.pedacos.length) { this._estado('A gravação não começou.'); return; }
+      const sr = this.ctx.sampleRate;
+      const ped = g.pedacos.sort((a, b) => a.f - b.f);
+      const f0 = ped[0].f, ult = ped[ped.length - 1];
+      const total = ult.f + ult.d.length - f0;
+      if (total < sr * 0.5) { this._estado('Gravação muito curta, não guardei.'); return; }
+      const pcm = new Float32Array(total);
+      ped.forEach((p) => { const o = p.f - f0; if (o >= 0 && o + p.d.length <= total) pcm.set(p.d, o); });
+      const comp = (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0) + g.latEntrada + (this.cfg.ajusteGravMs || 0) / 1000;
+      const pos0 = g.ancora.pos + (f0 / sr - g.ancora.ctx) - comp;
+      const pular = Math.max(0, Math.ceil((g.inicioPos - pos0) * sr));
+      if (pular >= total - sr * 0.3) { this._estado('Gravação muito curta, não guardei.'); return; }
+      const trecho = pcm.subarray(pular);
+      const inicio = Math.max(0, pos0 + pular / sr);
+      const qtd = this.trilhas.filter((f) => f.tipo === 'grav').length;
+      const reg = { id: 'g' + Date.now().toString(36), chave: this.musica.chave, nome: 'Gravação ' + (qtd + 1), inicio, blob: codificarWav(trecho, sr), criado: Date.now() };
+      await IDB.gravar('grav', reg);
+      const f = this._novaTrilhaAudio({ nome: reg.nome, blob: reg.blob, id: reg.id, ver: String(reg.criado), gravId: reg.id, inicio }, 'grav');
+      await this._esperarMetadados(f).catch(() => {});
+      const pk = medir(trecho.length > sr * 600 ? trecho.subarray(0, sr * 600) : trecho, sr);
+      f.picos = pk.picos; f.escala = 255 / Math.max(percentil(pk.picos, 0.98) || 255, 25);
+      this.trilhas.splice(this._indiceInsercaoGrav(), 0, f);
+      this._aplicarGanhos(); this._renderCabecas(); this._sujo = true;
+      this._estado('Gravação guardada neste aparelho ✓');
+    }
+    async _apagarGravacao(f) {
+      if (!confirm('Apagar “' + f.nome + '” deste aparelho?')) return;
+      await IDB.apagar('grav', f.gravId);
+      f.audio.pause(); URL.revokeObjectURL(f.url); try { f.src.disconnect(); f.gain.disconnect(); f.panNo && f.panNo.disconnect(); } catch (e) {}
+      this.trilhas = this.trilhas.filter((x) => x !== f);
+      this._fecharFolha(); this._renderCabecas(); this._sujo = true;
+    }
+    async _atualizarGravacao(f, mudanca) {
+      const reg = await IDB.ler('grav', f.gravId); if (!reg) return;
+      Object.assign(reg, mudanca); await IDB.gravar('grav', reg);
+      if (mudanca.nome) f.nome = mudanca.nome;
+      if (mudanca.inicio !== undefined) { f.inicio = mudanca.inicio; if (this.tocando) this.irPara(this._posAgora()); }
+      this._renderCabecas(); this._sujo = true;
+    }
+    async _enviarGravacao(f) {
+      const nome = (this.musica.titulo || 'Música') + ' - ' + f.nome + '.wav';
+      const arq = new File([f.blob], nome.replace(/[\\/:*?"<>|]+/g, ' '), { type: 'audio/wav' });
+      try { if (navigator.canShare && navigator.canShare({ files: [arq] })) { await navigator.share({ files: [arq], title: nome }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = el('a', { href: URL.createObjectURL(arq), download: arq.name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+    }
+
+    // ================================================================ desenho
+    _quadro() {
+      requestAnimationFrame(this._quadro);
+      if (this.tocando && this._ancora) {
+        this._sincronizar();
+        let p = this._posAgora();
+        if (this._pulo && p >= this._pulo.quando - 0.012) { const alvo = this._pulo.t; this._pulo = null; this.irPara(alvo); this._renderChips(); p = alvo; }
+        else if (this.loop.on && !this._grav && p >= this.loop.b - 0.012) { this.irPara(this.loop.a); p = this.loop.a; }
+        else if (p >= this.dur - 0.01 && !this.loop.on) { this._fimDaMusica(); }
+        this._seguir(false);
+        this._atualizarAoVivo(p);
+        this._sujo = true;
+      }
+      if (this._sujo) { this._sujo = false; this._desenhar(); }
+    }
+    _seguir(forcar) {
+      if (!this.cfg.seguir && !forcar) return;
+      const W = this._larg || 1, p = this._posAgora();
+      if (!forcar && performance.now() - (this._mexeuEm || 0) < 2500) return;
+      const x = (p - this.scrollX) * this.zoom;
+      if (forcar) { if (x < 0 || x > W - 10) this.scrollX = Math.max(0, p - W * 0.3 / this.zoom); return; }
+      if (x > W * 0.45 || x < 0) this.scrollX = Math.max(0, p - W * 0.35 / this.zoom);
+      this._limitarScroll();
+    }
+    _limitarScroll() { const W = this._larg || 1; this.scrollX = limitar(this.scrollX, 0, Math.max(0, this.dur - W / this.zoom * 0.5)); }
+    _ajustarZoomInicial() {
+      const W = this._medirLarg();
+      const fit = W / Math.max(1, this.dur);
+      this.zoom = limitar(W / 32, fit, 400);
+      this._zoomMin = fit;
+    }
+    _medirLarg() { this._larg = Math.max(50, this.ui.reg.parentNode.clientWidth || this.ui.cvBox.clientWidth || 300); return this._larg; }
+    definirZoom(z, ancoraX) {
+      const W = this._larg || 300;
+      const zmin = Math.min(W / Math.max(1, this.dur), 20);
+      ancoraX = ancoraX ?? W * 0.3;
+      const t = this.scrollX + ancoraX / this.zoom;
+      this.zoom = limitar(z, zmin, 400);
+      this.scrollX = t - ancoraX / this.zoom;
+      this._limitarScroll(); this._sujo = true;
+    }
+    _X(t) { return (t - this.scrollX) * this.zoom; }
+    _T(x) { return this.scrollX + x / this.zoom; }
+
+    _prepararCanvas(cv, w, h) {
+      const dpr = Math.min(3, global.devicePixelRatio || 1);
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g;
+    }
+    _desenhar() {
+      if (!this.ui) return;
+      const W = this._medirLarg();
+      this._desenharRegua(W);
+      this._desenharFaixas(W);
+      this._atualizarAoVivo(this._posAgora());
+    }
+    _passoTempo() {
+      for (const s of [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]) if (s * this.zoom >= 58) return s;
+      return 600;
+    }
+    _desenharRegua(W) {
+      const H = 58, g = this._prepararCanvas(this.ui.reg, W, H);
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = '#0f1a2c'; g.fillRect(0, 0, W, H);
+      const t0 = this._T(0), t1 = this._T(W), passo = this._passoTempo();
+      // régua de tempo
+      g.font = '600 12.5px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+      g.textBaseline = 'middle';
+      const menor = passo / (passo >= 5 ? 5 : 2);
+      for (let t = Math.floor(t0 / menor) * menor; t <= t1; t += menor) {
+        const x = Math.round(this._X(t)) + 0.5; if (t < 0) continue;
+        const grande = Math.abs(t / passo - Math.round(t / passo)) < 1e-6;
+        g.strokeStyle = grande ? '#3a4d6e' : '#25344f'; g.beginPath(); g.moveTo(x, grande ? 4 : 20); g.lineTo(x, 30); g.stroke();
+        if (grande) { g.fillStyle = '#c8d3ea'; g.fillText(fmt(t) + (passo < 1 ? '.' + Math.round((t % 1) * 10) : ''), x + 5, 15); }
+      }
+      // partes
+      const yP = 31, hP = 26;
+      g.fillStyle = '#0b1322'; g.fillRect(0, yP, W, hP + 1);
+      g.font = '800 12.5px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+      this.partes.forEach((p, i) => {
+        const x0 = this._X(p.t), x1 = this._X(this._fimParte(i));
+        if (x1 < 0 || x0 > W) return;
+        const cor = corParte(p.nome);
+        g.fillStyle = cor; g.globalAlpha = 0.9;
+        g.fillRect(Math.max(-2, x0) + 1, yP + 2, Math.min(W + 2, x1) - Math.max(-2, x0) - 2, hP - 3);
+        g.globalAlpha = 1;
+        g.save(); g.beginPath(); g.rect(Math.max(0, x0), yP, Math.max(0, Math.min(W, x1) - Math.max(0, x0) - 4), hP); g.clip();
+        g.fillStyle = '#0b1322'; g.fillText(p.nome, Math.max(0, x0) + 7, yP + hP / 2 + 1); g.restore();
+        if (this.modo === 'partes' && x0 > -6 && x0 < W + 6) { g.fillStyle = '#ffffff'; g.fillRect(x0 - 1.5, yP, 3, hP); }
+      });
+      if (!this.partes.length) { g.fillStyle = '#5d6f8f'; g.font = '600 12px system-ui,sans-serif'; g.fillText(this.trilhas.length ? 'Procurando as partes…' : '', 8, yP + hP / 2); }
+      // repetição
+      if (this.loop.b > this.loop.a) {
+        const a = this._X(this.loop.a), b = this._X(this.loop.b);
+        g.fillStyle = this.loop.on ? 'rgba(34,211,238,.22)' : 'rgba(142,160,191,.14)'; g.fillRect(a, 0, b - a, 30);
+        g.fillStyle = this.loop.on ? '#22d3ee' : '#6d7f9f'; g.fillRect(a, 0, 2, 30); g.fillRect(b - 2, 0, 2, 30);
+      }
+      this._desenharCursor(g, H, true);
+    }
+    _desenharCursor(g, H, topo) {
+      const x = Math.round(this._X(this._posAgora())) + 0.5;
+      if (x < -10 || x > (this._larg || 0) + 10) return;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, topo ? 6 : 0); g.lineTo(x, H); g.stroke(); g.lineWidth = 1;
+      if (topo) { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x - 7, 0); g.lineTo(x + 7, 0); g.lineTo(x, 10); g.closePath(); g.fill(); }
+    }
+    _desenharFaixas(W) {
+      const rowH = this._rowH || 66, n = this.trilhas.length, H = Math.max(rowH * n, 10);
+      const g = this._prepararCanvas(this.ui.cv, W, H);
+      g.clearRect(0, 0, W, H);
+      const t0 = this._T(0), t1 = this._T(W);
+      this.trilhas.forEach((f, r) => {
+        const y = r * rowH, mid = y + rowH / 2, amp = rowH / 2 - 7;
+        g.fillStyle = '#0d1729'; g.fillRect(0, y, W, rowH);
+        g.globalAlpha = 0.14; g.fillStyle = f.cor; g.fillRect(0, y + 3, W, rowH - 6); g.globalAlpha = 1;
+        g.strokeStyle = '#1f2e48'; g.beginPath(); g.moveTo(0, y + rowH - 0.5); g.lineTo(W, y + rowH - 0.5); g.stroke();
+        g.globalAlpha = this._audivel(f) ? 1 : 0.32;
+        if (f.tipo === 'click') this._ondaClick(g, W, y, rowH, f);
+        else if (f.tipo === 'guia') this._ondaGuia(g, W, y, rowH, f);
+        else if (f.picos) {
+          g.fillStyle = f.cor;
+          g.strokeStyle = f.cor; g.globalAlpha *= 0.5; g.beginPath(); g.moveTo(Math.max(0, this._X(f.inicio)), mid + 0.5); g.lineTo(Math.min(W, this._X(f.inicio + f.dur)), mid + 0.5); g.stroke();
+          g.globalAlpha = this._audivel(f) ? 0.92 : 0.3;
+          const pk = f.picos, e = f.escala || 1, por = 1 / this.zoom;
+          for (let x = 0; x < W; x++) {
+            const ta = t0 + x * por - f.inicio;
+            if (ta < 0 || ta > f.dur) continue;
+            let i0 = Math.floor(ta * 100), i1 = Math.floor((ta + por) * 100); if (i1 <= i0) i1 = i0 + 1;
+            let m = 0; for (let i = i0; i < i1 && i < pk.length; i++) if (pk[i] > m) m = pk[i];
+            const h = Math.min(1, (m / 255) * e) * amp;
+            if (h > 0.4) g.fillRect(x, mid - h, 1, h * 2);
+          }
+        } else {
+          g.fillStyle = '#5d6f8f'; g.font = '600 12px system-ui,sans-serif'; g.textBaseline = 'middle';
+          g.fillText('desenhando a onda…', Math.max(8, this._X(f.inicio) + 8), mid);
+        }
+        g.globalAlpha = 1;
+      });
+      // divisões das partes
+      g.strokeStyle = 'rgba(255,255,255,.09)';
+      this.partes.forEach((p) => { const x = Math.round(this._X(p.t)) + 0.5; if (x >= 0 && x <= W) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } });
+      if (this.loop.b > this.loop.a) {
+        const a = this._X(this.loop.a), b = this._X(this.loop.b);
+        g.fillStyle = this.loop.on ? 'rgba(34,211,238,.10)' : 'rgba(142,160,191,.06)'; g.fillRect(a, 0, b - a, H);
+      }
+      if (this._grav && this._grav.ancora) {
+        const a = this._X(this._grav.inicioPos), b = this._X(this._posAgora());
+        g.fillStyle = 'rgba(239,68,68,.16)'; g.fillRect(a, 0, b - a, H);
+      }
+      this._desenharCursor(g, H, false);
+      void t1;
+    }
+    _ondaClick(g, W, y, h, f) {
+      const gr = this.grade;
+      g.fillStyle = f.cor;
+      if (!gr) { g.font = '600 12px system-ui,sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#7d8fae'; g.fillText(Number(this.musica.bpm) ? 'ajustando o click…' : 'sem BPM: toque em Click para informar', 8, y + h / 2); return; }
+      const b = 60 / gr.bpm, mid = y + h / 2;
+      if (b * this.zoom < 3) { g.globalAlpha *= 0.5; g.fillRect(0, mid - 1, W, 2); return; }
+      let k = Math.ceil((this._T(0) - gr.ini) / b);
+      for (let t = gr.ini + k * b; t <= this._T(W); k++, t = gr.ini + k * b) {
+        if (t < 0) continue;
+        const forte = ((k % gr.comp) + gr.comp) % gr.comp === 0, x = this._X(t);
+        const hh = (forte ? 0.8 : 0.5) * (h / 2 - 6), w = Math.max(2, Math.min(6, b * this.zoom * 0.18));
+        g.fillRect(x - w / 2, mid - hh, w, hh * 2);
+      }
+    }
+    _ondaGuia(g, W, y, h, f) {
+      const mid = y + h / 2;
+      g.fillStyle = f.cor; g.strokeStyle = f.cor;
+      g.globalAlpha *= 0.6; g.beginPath(); g.moveTo(0, mid + 0.5); g.lineTo(W, mid + 0.5); g.stroke(); g.globalAlpha = this._audivel(f) ? 1 : 0.32;
+      g.font = '700 11px system-ui,sans-serif'; g.textBaseline = 'top';
+      this._cues().forEach((c) => {
+        const x = this._X(c.t); if (x < -80 || x > W + 10) return;
+        g.beginPath(); g.ellipse(x + 5, mid, 5, h / 2 - 10, 0, 0, Math.PI * 2); g.fill();
+        g.fillText(c.nome, x + 14, y + 6);
+      });
+    }
+
+    // ================================================================ interface
+    _montar() {
+      const ui = this.ui = {};
+      ui.voltar = el('button', { class: 'mte-x', title: 'Fechar', 'aria-label': 'Fechar', onclick: () => { this.pausar(); if (this.op.aoFechar) this.op.aoFechar(); } }, ic('fa-arrow-left'));
+      ui.titulo = el('b', {}, 'Multitrack');
+      ui.sub = el('small', {}, '');
+      ui.tempo = el('div', { class: 'mte-tempo' }, el('b', {}, '0:00'), el('span', {}, '/ 0:00'));
+      const topo = el('div', { class: 'mte-topo' }, ui.voltar, el('div', { class: 'mte-tit' }, ui.titulo, ui.sub), ui.tempo);
+
+      const fb = (id, icone, rot, fn) => { const b = el('button', { class: 'mte-fb', 'data-f': id, onclick: fn }, ic(icone), el('span', {}, rot)); return b; };
+      ui.ferr = el('div', { class: 'mte-ferr' },
+        fb('cursor', 'fa-arrow-pointer', 'Cursor', () => this._mudarModo('cursor')),
+        fb('repetir', 'fa-repeat', 'Repetir', () => this._mudarModo('repetir')),
+        fb('partes', 'fa-flag', 'Partes', () => this._mudarModo('partes')),
+        fb('mixer', 'fa-sliders', 'Mixer', () => this._abrirMixer()),
+        fb('vel', 'fa-gauge-high', 'Velocidade', () => this._abrirVelocidade()),
+        fb('tom', 'fa-arrows-up-down', 'Tom', () => this._abrirTom()),
+        fb('click', 'fa-stopwatch', 'Click', () => this._abrirClick()),
+        fb('grav', 'fa-microphone-lines', 'Gravações', () => this._abrirGravacoes()),
+        fb('cifra', 'fa-file-lines', 'Cifra', () => this._abrirCifra())
+      );
+      ui.dica = el('div', { class: 'mte-dica' });
+      ui.chips = el('div', { class: 'mte-chips' });
+
+      ui.zMenos = el('button', { title: 'Afastar', 'aria-label': 'Afastar', onclick: () => this.definirZoom(this.zoom / 1.5) }, ic('fa-magnifying-glass-minus'));
+      ui.zMais = el('button', { title: 'Aproximar', 'aria-label': 'Aproximar', onclick: () => this.definirZoom(this.zoom * 1.5) }, ic('fa-magnifying-glass-plus'));
+      ui.reg = el('canvas', {});
+      const cab = el('div', { class: 'mte-cab' },
+        el('div', { class: 'mte-canto' }, el('div', { class: 'z' }, el('span', {}, 'TEMPO'), ui.zMenos, ui.zMais), el('div', { class: 'p' }, 'PARTES')),
+        el('div', { class: 'mte-regua' }, ui.reg));
+      ui.cols = el('div', { class: 'mte-cols' });
+      ui.cv = el('canvas', {});
+      ui.cvBox = el('div', { class: 'mte-cv' }, ui.cv);
+      ui.rol = el('div', { class: 'mte-rol' }, el('div', { class: 'mte-linhas' }, ui.cols, ui.cvBox));
+      ui.espera = el('div', { class: 'mte-espera' }, el('div', { class: 'gira' }), el('div', { class: 'txt' }, 'Nenhuma música carregada.'));
+      ui.cont = el('div', { class: 'mte-cont' });
+      ui.area = el('div', { class: 'mte-area' }, cab, ui.rol, ui.espera, ui.cont);
+
+      ui.statusTxt = el('span', { class: 't' }, '');
+      ui.status = el('div', { class: 'mte-status' }, ui.statusTxt);
+      ui.bAnt = el('button', { class: 'mte-tb', title: 'Parte anterior (segure: começo)', 'aria-label': 'Parte anterior' }, ic('fa-backward-step'));
+      ui.bLoop = el('button', { class: 'mte-tb', title: 'Repetir', 'aria-label': 'Repetir', onclick: () => this.alternarRepeticao() }, ic('fa-repeat'));
+      ui.play = el('button', { class: 'mte-play', title: 'Tocar/pausar', 'aria-label': 'Tocar', onclick: () => this.alternar() }, ic('fa-play'));
+      ui.bProx = el('button', { class: 'mte-tb', title: 'Próxima parte', 'aria-label': 'Próxima parte', onclick: () => this.proximaParte() }, ic('fa-forward-step'));
+      ui.bRec = el('button', { class: 'mte-tb rec', title: 'Gravar a sua parte', 'aria-label': 'Gravar', onclick: () => this.gravar() }, ic('fa-circle'));
+      this._segurar(ui.bAnt, () => this.parteAnterior(), () => this._pularPara(0, 0));
+      const trans = el('div', { class: 'mte-trans' }, ui.bAnt, ui.bLoop, ui.play, ui.bProx, ui.bRec);
+
+      ui.fundo = el('div', { class: 'mte-fundo', onclick: () => this._fecharFolha() });
+      ui.folha = el('div', { class: 'mte-folha', role: 'dialog' });
+
+      ui.raiz = el('div', { class: 'mte', tabindex: '0' }, topo, ui.ferr, ui.dica, ui.chips, ui.area, ui.status, trans, ui.fundo, ui.folha);
+      this.raiz.innerHTML = '';
+      this.raiz.append(ui.raiz);
+      this._ligarGestos(ui.reg, 'regua');
+      this._ligarGestos(ui.cv, 'faixas');
+      ui.raiz.addEventListener('keydown', (e) => this._teclas(e));
+      if (global.ResizeObserver) { this._ro = new ResizeObserver(() => { this._medirAltura(); this._sujo = true; }); this._ro.observe(ui.raiz); }
+      global.addEventListener('resize', () => { this._medirAltura(); this._sujo = true; });
+      this._medirAltura();
+      this._marcarFerramentas(); this._marcarTransporte(); this._atualizarDica(); this._renderChips(); this._habilitar(false);
+      try { if (global.speechSynthesis) speechSynthesis.getVoices(); } catch (e) {}
+    }
+    _medirAltura() {
+      const v = getComputedStyle(this.ui.raiz).getPropertyValue('--rowh');
+      this._rowH = parseFloat(v) || 66;
+    }
+    _segurar(bt, toque, longo) {
+      let tm = null, longoFeito = false;
+      bt.addEventListener('pointerdown', () => { longoFeito = false; tm = setTimeout(() => { longoFeito = true; longo(); }, 550); });
+      const fim = () => { clearTimeout(tm); };
+      bt.addEventListener('pointerup', fim); bt.addEventListener('pointerleave', fim); bt.addEventListener('pointercancel', fim);
+      bt.addEventListener('click', (e) => { if (longoFeito) { e.preventDefault(); return; } toque(); });
+    }
+    _teclas(e) {
+      if (/input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+      if (e.code === 'Space') { e.preventDefault(); this.alternar(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); this.proximaParte(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.parteAnterior(); }
+      else if (e.key === 'l' || e.key === 'L') this.alternarRepeticao();
+      else if (e.key === '+' || e.key === '=') this.definirZoom(this.zoom * 1.4);
+      else if (e.key === '-') this.definirZoom(this.zoom / 1.4);
+      else if (e.key === 'Escape' && this._folhaAtual) { e.stopPropagation(); this._fecharFolha(); }
+    }
+
+    _ligarGestos(cv, zona) {
+      const dedos = new Map();
+      let gesto = null, pinca = null;
+      const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      cv.addEventListener('pointerdown', (e) => {
+        if (!this.trilhas.length) return;
+        try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+        const p = local(e);
+        dedos.set(e.pointerId, p);
+        if (dedos.size === 2) {
+          const [a, b] = [...dedos.values()];
+          pinca = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: this.zoom, xm: (a.x + b.x) / 2 };
+          pinca.tm = this._T(pinca.xm);
+          gesto = null; return;
+        }
+        gesto = { x0: p.x, y0: p.y, s0: this.scrollX, t0: this._T(p.x), tipo: '?', em: performance.now() };
+        if (zona === 'regua' && this.modo === 'partes' && p.y > 30) {
+          const i = this.partes.findIndex((q, k) => k > 0 && Math.abs(this._X(q.t) - p.x) < 14);
+          if (i > 0) gesto.borda = i;
+        }
+      });
+      cv.addEventListener('pointermove', (e) => {
+        if (!dedos.has(e.pointerId)) return;
+        const p = local(e); dedos.set(e.pointerId, p);
+        if (pinca && dedos.size >= 2) {
+          const [a, b] = [...dedos.values()];
+          const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+          const W = this._larg || 300;
+          this.zoom = limitar(pinca.z0 * d / pinca.d0, Math.min(W / Math.max(1, this.dur), 20), 400);
+          this.scrollX = pinca.tm - ((a.x + b.x) / 2) / this.zoom;
+          this._limitarScroll(); this._mexeuEm = performance.now(); this._sujo = true; return;
+        }
+        if (!gesto) return;
+        const dx = p.x - gesto.x0;
+        if (gesto.tipo === '?' && Math.abs(dx) > 7) {
+          gesto.tipo = gesto.borda ? 'borda' : (this.modo === 'repetir' ? 'sel' : 'pan');
+        }
+        if (gesto.tipo === 'pan') { this.scrollX = gesto.s0 - dx / this.zoom; this._limitarScroll(); this._mexeuEm = performance.now(); this._sujo = true; }
+        else if (gesto.tipo === 'sel') {
+          const a = this._snap(Math.max(0, Math.min(gesto.t0, this._T(p.x)))), b = this._snap(Math.min(this.dur, Math.max(gesto.t0, this._T(p.x))));
+          this.loop = { a, b, on: b - a > 0.3 }; this._marcarTransporte(); this._sujo = true;
+        } else if (gesto.tipo === 'borda') {
+          const i = gesto.borda, ant = this.partes[i - 1].t + 0.5, prox = i + 1 < this.partes.length ? this.partes[i + 1].t - 0.5 : this.dur - 0.5;
+          this.partes[i].t = limitar(this._snap(this._T(p.x)), ant, prox); this._sujo = true;
+        }
+      });
+      const soltar = (e) => {
+        if (!dedos.has(e.pointerId)) return;
+        const p = local(e); dedos.delete(e.pointerId);
+        if (pinca) { if (dedos.size < 2) pinca = null; gesto = null; return; }
+        if (!gesto) return;
+        if (gesto.tipo === '?' && e.type === 'pointerup') this._toque(zona, p.x, p.y);
+        else if (gesto.tipo === 'borda') this._salvarPartesLocais();
+        else if (gesto.tipo === 'sel') { this._renderChips(); this._atualizarDica(); this._estadoPadrao(); }
+        gesto = null;
+      };
+      cv.addEventListener('pointerup', soltar);
+      cv.addEventListener('pointercancel', soltar);
+      cv.addEventListener('wheel', (e) => {
+        if (!this.trilhas.length) return;
+        if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.definirZoom(this.zoom * Math.exp(-e.deltaY * 0.01), local(e).x); return; }
+        const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+        if (dx) { e.preventDefault(); this.scrollX += dx / this.zoom; this._limitarScroll(); this._mexeuEm = performance.now(); this._sujo = true; }
+      }, { passive: false });
+    }
+    _toque(zona, x, y) {
+      const t = limitar(this._T(x), 0, this.dur);
+      if (zona === 'regua' && y > 30) {
+        const i = this._parteEm(t);
+        if (i >= 0) {
+          if (this.modo === 'repetir') return this.repetirParte(i);
+          if (this.modo === 'partes') return this._abrirParte(i);
+          return this._pularPara(this.partes[i].t, i);
+        }
+      }
+      if (this._grav) return;
+      const alvo = this.modo === 'cursor' ? t : this._snap(t);
+      if (this.tocando) this.irPara(alvo); else { this.pos = alvo; this._sujo = true; this._estadoPadrao(); this._renderChips(); }
+    }
+
+    _mudarModo(m) {
+      this.modo = m;
+      this._marcarFerramentas(); this._atualizarDica(); this._sujo = true;
+    }
+    _marcarFerramentas() {
+      if (!this.ui) return;
+      this.ui.ferr.querySelectorAll('.mte-fb').forEach((b) => {
+        const f = b.getAttribute('data-f');
+        b.classList.toggle('on', f === this.modo);
+        const sel = b.querySelector('.sel'); if (sel) sel.remove();
+        let txt = '';
+        if (f === 'vel' && this.rate !== 1) txt = Math.round(this.rate * 100) + '%';
+        if (f === 'tom' && this.semitons) txt = (this.semitons > 0 ? '+' : '') + this.semitons;
+        if (f === 'grav') { const n = this.trilhas.filter((x) => x.tipo === 'grav').length; if (n) txt = String(n); }
+        if (txt) b.append(el('span', { class: 'sel' }, txt));
+        if (f === 'cifra') b.style.display = (this.op.aoCifra && this.musica.cifra) ? '' : 'none';
+      });
+    }
+    _marcarTransporte() {
+      if (!this.ui) return;
+      this.ui.bLoop.classList.toggle('on', !!this.loop.on);
+      this.ui.bRec.classList.toggle('on', !!this._grav);
+    }
+    _iconePlay() { this.ui.play.innerHTML = ''; this.ui.play.append(ic(this.tocando ? 'fa-pause' : 'fa-play')); this.ui.play.setAttribute('aria-label', this.tocando ? 'Pausar' : 'Tocar'); }
+    _atualizarDica() {
+      const d = this.ui.dica; d.innerHTML = '';
+      d.append(el('span', {}, DICAS[this.modo]));
+      if (this.modo === 'repetir' && this.loop.b > this.loop.a) {
+        d.append(el('button', { class: 'mte-mini', onclick: () => { this.loop = { a: 0, b: 0, on: false }; this._marcarTransporte(); this._renderChips(); this._sujo = true; this._atualizarDica(); } }, 'Tirar a repetição'));
+      }
+      if (this.modo === 'partes' && this.trilhas.length) {
+        d.append(el('button', { class: 'mte-mini', onclick: () => this._novaParteNoCursor() }, '+ Parte no cursor'));
+        d.append(el('button', { class: 'mte-mini', onclick: () => this._abrirSobrePartes() }, 'Mais…'));
+        if (this.op.podeSalvarPartes) d.append(el('button', { class: 'mte-mini pri', onclick: () => this._salvarParaEquipe() }, 'Salvar para a equipe'));
+      }
+    }
+    _renderChips() {
+      if (!this.ui) return;
+      const c = this.ui.chips; c.innerHTML = '';
+      if (!this.partes.length) { c.append(el('div', { class: 'vazio' }, this.trilhas.length ? 'As partes aparecem aqui assim que a música for analisada.' : '')); return; }
+      const atual = this._parteEm(this._posAgora());
+      this.partes.forEach((p, i) => {
+        const fim = this._fimParte(i);
+        const ch = el('button', { class: 'mte-chip' + (i === atual ? ' atual' : '') + (this.loop.on && Math.abs(this.loop.a - p.t) < 0.05 && Math.abs(this.loop.b - fim) < 0.05 ? ' loop' : '') + (this._pulo && this._pulo.idx === i ? ' fila' : '') },
+          el('span', { class: 'pt', style: { background: corParte(p.nome) } }), p.nome, el('small', {}, fmt(p.t)));
+        this._segurar(ch, () => (this.modo === 'partes' ? this._abrirParte(i) : this.modo === 'repetir' ? this.repetirParte(i) : this._pularPara(p.t, i)), () => this.repetirParte(i));
+        c.append(ch);
+      });
+      this._chipAtual = atual;
+      const a = c.children[atual];
+      if (a && a.scrollIntoView && this.tocando) { const r = a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2; c.scrollTo({ left: r, behavior: 'smooth' }); }
+    }
+    _renderCabecas() {
+      if (!this.ui) return;
+      const cols = this.ui.cols; cols.innerHTML = '';
+      this.trilhas.forEach((f) => {
+        const m = el('button', { class: 'mte-ms m' + (f.mudo ? ' on' : ''), title: 'Mudo', 'aria-label': 'Mudo ' + f.nome }, 'M');
+        const s = el('button', { class: 'mte-ms s' + (f.solo ? ' on' : ''), title: 'Solo', 'aria-label': 'Solo ' + f.nome }, 'S');
+        m.onclick = () => { f.mudo = !f.mudo; m.classList.toggle('on', f.mudo); this._aplicarGanhos(); this._mudou(); };
+        s.onclick = () => { f.solo = !f.solo; s.classList.toggle('on', f.solo); this._aplicarGanhos(); this._mudou(); };
+        const nm = el('button', { class: 'nm', title: 'Volume e ajustes', onclick: () => this._abrirFaixa(f) }, ic(f.icone), el('span', {}, f.nome));
+        cols.append(el('div', { class: 'mte-fx', style: { '--c': f.cor } }, nm, el('div', { class: 'bt' }, m, s)));
+      });
+      this._marcarFerramentas();
+      this._sujo = true;
+    }
+    _atualizarAoVivo(p) {
+      if (!this.ui) return;
+      const b = this.ui.tempo.firstChild, s = this.ui.tempo.lastChild;
+      const tt = fmt(p); if (b.textContent !== tt) b.textContent = tt;
+      const td = '/ ' + fmt(this.dur); if (s.textContent !== td) s.textContent = td;
+      const atual = this._parteEm(p);
+      if (atual !== this._chipAtual) this._renderChips();
+      if (this.tocando) {
+        let txt;
+        if (this._grav) txt = '● Gravando a partir de ' + fmt(this._grav.inicioPos) + ' — toque ● ou ❚❚ para parar';
+        else if (this._contando) txt = 'Contagem…';
+        else {
+          const nomeP = atual >= 0 ? this.partes[atual].nome : '';
+          let comp = '';
+          if (this.grade) { const bt = 60 / this.grade.bpm; const k = Math.floor((p - this.grade.ini) / bt + 1e-4); if (k >= 0) comp = 'Compasso ' + (Math.floor(k / this.grade.comp) + 1) + '.' + ((k % this.grade.comp) + 1); }
+          txt = [nomeP, comp, this.loop.on ? 'repetindo ' + fmt(this.loop.a) + '–' + fmt(this.loop.b) : '', this._pulo ? 'vai pular para ' + (this.partes[this._pulo.idx] || {}).nome : ''].filter(Boolean).join(' · ');
+        }
+        if (this.ui.statusTxt.textContent !== txt) this.ui.statusTxt.textContent = txt;
+        this.ui.status.classList.toggle('gravando', !!this._grav);
+      }
+    }
+    _estadoPadrao() {
+      if (!this.ui || this.tocando) return;
+      if (!this.trilhas.length) return this._estado('');
+      const partes = [];
+      partes.push((this.cfg.contagem && this.grade ? 'Tocar do cursor (' : 'Tocar do cursor (') + fmt(this.pos) + ')');
+      if (this.cfg.contagem && this.grade) partes.push('contagem 1-2-3-4'.slice(0, 9 + this.grade.comp * 2 - 1));
+      if (this.loop.on) partes.push('repetindo ' + fmt(this.loop.a) + '–' + fmt(this.loop.b));
+      this._estado(partes.join(' · '));
+    }
+    _subtitulo() {
+      if (!this.ui) return;
+      const p = [];
+      if (this.musica.tom) p.push('Tom ' + (this.semitons ? transporTom(this.musica.tom, this.semitons) + ' (orig. ' + this.musica.tom + ')' : this.musica.tom));
+      else if (this.semitons) p.push('Tom ' + (this.semitons > 0 ? '+' : '') + this.semitons);
+      if (this.grade) p.push(Math.round(this.grade.bpm * this.rate * 10) / 10 + ' BPM' + (this.rate !== 1 ? ' (' + Math.round(this.rate * 100) + '%)' : ''));
+      else if (this.musica.bpm) p.push(this.musica.bpm + ' BPM');
+      if (this.trilhas.length) p.push(this.trilhas.filter((f) => f.tipo === 'stem').length + ' faixas');
+      this.ui.sub.textContent = p.join(' · ');
+    }
+    _titulo(t) { this.ui.titulo.textContent = t || 'Multitrack'; this.ui.titulo.title = t || ''; }
+    _estado(t) { if (this.ui) { this.ui.statusTxt.textContent = t || ''; this.ui.status.classList.remove('gravando'); } }
+    _espera(t) { this.ui.espera.classList.remove('erro'); this.ui.espera.style.display = ''; this.ui.espera.querySelector('.txt').textContent = t; }
+    _esconderEspera() { this.ui.espera.style.display = 'none'; }
+    _vazio(t) { this.descarregar(); this._estado(''); this.ui.espera.style.display = ''; this.ui.espera.classList.add('erro'); this.ui.espera.querySelector('.txt').textContent = t; if (/procurando|baixando|carregando/i.test(t)) this.ui.espera.classList.remove('erro'); }
+    _habilitar(on) {
+      if (!this.ui) return;
+      [this.ui.play, this.ui.bAnt, this.ui.bProx, this.ui.bLoop, this.ui.bRec, this.ui.zMais, this.ui.zMenos].forEach((b) => { b.disabled = !on; });
+      this.ui.ferr.querySelectorAll('.mte-fb').forEach((b) => { b.disabled = !on; });
+    }
+    _mostrarContagem(t) { this.ui.cont.textContent = t; this.ui.cont.classList.toggle('on', !!t); }
+
+    // ---------- folhas (painéis que sobem de baixo)
+    _folha(id, titulo, icone, ...conteudo) {
+      const f = this.ui.folha; f.innerHTML = '';
+      f.append(el('div', { class: 'alca' }), el('h3', {}, ic(icone), titulo), ...conteudo.filter((x) => x !== null && x !== undefined && x !== false));
+      this._folhaAtual = id;
+      f.classList.add('on'); this.ui.fundo.classList.add('on');
+      f.scrollTop = 0;
+    }
+    _fecharFolha() { this.ui.folha.classList.remove('on'); this.ui.fundo.classList.remove('on'); this._folhaAtual = null; }
+    _interruptor(rot, sub, valor, fn) {
+      const i = el('input', { type: 'checkbox' }); i.checked = !!valor;
+      i.addEventListener('change', () => fn(i.checked));
+      return el('label', { class: 'mte-sw' }, el('span', {}, rot, sub ? el('small', {}, sub) : null), i);
+    }
+    _canal(f, completo) {
+      const m = el('button', { class: 'mte-ms m' + (f.mudo ? ' on' : '') }, 'M');
+      const s = el('button', { class: 'mte-ms s' + (f.solo ? ' on' : '') }, 'S');
+      m.onclick = () => { f.mudo = !f.mudo; m.classList.toggle('on', f.mudo); this._aplicarGanhos(); this._renderCabecas(); this._mudou(); };
+      s.onclick = () => { f.solo = !f.solo; s.classList.toggle('on', f.solo); this._aplicarGanhos(); this._renderCabecas(); this._mudou(); };
+      const vb = el('b', {}, dB(f.vol));
+      const v = el('input', { type: 'range', min: 0, max: 1.5, step: 0.01, value: f.vol, 'aria-label': 'Volume ' + f.nome });
+      v.oninput = () => { f.vol = Number(v.value); vb.textContent = dB(f.vol); this._aplicarGanhos(); };
+      v.onchange = () => this._mudou();
+      v.ondblclick = () => { f.vol = 1; v.value = 1; vb.textContent = dB(1); this._aplicarGanhos(); this._mudou(); };
+      const lado = (x) => Math.abs(x) < 0.04 ? 'C' : (x < 0 ? 'E ' : 'D ') + Math.round(Math.abs(x) * 100);
+      const pb = el('b', {}, lado(f.panV));
+      const pn = el('input', { type: 'range', min: -1, max: 1, step: 0.02, value: f.panV, 'aria-label': 'Lado ' + f.nome });
+      pn.oninput = () => { f.panV = Math.abs(Number(pn.value)) < 0.05 ? 0 : Number(pn.value); pb.textContent = lado(f.panV); this._aplicarGanhos(); };
+      pn.onchange = () => this._mudou();
+      const linhas = [el('div', { class: 'fd' }, 'Volume', v, vb)];
+      if (f.tipo !== 'guia' && (f.panNo || f.tipo === 'click')) linhas.push(el('div', { class: 'fd' }, 'Lado', pn, pb));
+      return el('div', { class: 'mte-canal', style: { '--c': f.cor } }, el('div', { class: 'nm' }, ic(f.icone), f.nome), m, s, ...linhas, completo || null);
+    }
+    _abrirMixer() {
+      const lista = el('div', {}, ...this.trilhas.map((f) => this._canal(f)));
+      this._folha('mixer', 'Mixer', 'fa-sliders',
+        el('p', { class: 'sub' }, 'Volume e lado (esquerdo/direito) de cada faixa. A mixagem fica salva neste aparelho para esta música. Dois toques no volume voltam ao normal.'),
+        this.cfg.autoPan ? el('div', { class: 'mte-aviso' }, 'Modo fone ligado: click e guia no lado esquerdo, música no direito.') : null,
+        lista,
+        el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => { this.trilhas.forEach((f) => { f.vol = f.tipo === 'click' ? 0.8 : 1; f.panV = 0; f.mudo = f.tipo === 'guia'; f.solo = false; }); this._aplicarGanhos(); this._renderCabecas(); this._mudou(); this._abrirMixer(); } }, ic('fa-rotate-left'), 'Zerar mixagem')));
+    }
+    _abrirFaixa(f) {
+      let extra = null;
+      if (f.tipo === 'grav') {
+        const nome = el('input', { type: 'text', value: f.nome, class: 'cresce' });
+        const ajusteTxt = el('b', {}, '');
+        const mostrar = () => { ajusteTxt.textContent = 'começa em ' + fmt(f.inicio) + '.' + String(Math.round((f.inicio % 1) * 1000)).padStart(3, '0'); };
+        mostrar();
+        const mover = (ms) => { const v = Math.max(0, f.inicio + ms / 1000); this._atualizarGravacao(f, { inicio: v }); f.inicio = v; mostrar(); };
+        extra = el('div', {},
+          el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Nome'), el('div', { class: 'mte-lin' }, nome, el('button', { class: 'mte-bt', onclick: () => { const v = nome.value.trim(); if (v) this._atualizarGravacao(f, { nome: v }); } }, 'Salvar'))),
+          el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Sincronia'), el('p', { class: 'sub' }, 'Se a sua gravação ficou atrasada em relação à música, adiante; se ficou adiantada, atrase.'),
+            el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => mover(-50) }, '−50 ms'), el('button', { class: 'mte-bt', onclick: () => mover(-10) }, '−10'), el('button', { class: 'mte-bt', onclick: () => mover(10) }, '+10'), el('button', { class: 'mte-bt', onclick: () => mover(50) }, '+50 ms')),
+            el('div', { class: 'sub' }, ajusteTxt)),
+          el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => this._enviarGravacao(f) }, ic('fa-share-nodes'), 'Enviar / baixar'), el('button', { class: 'mte-bt perigo', onclick: () => this._apagarGravacao(f) }, ic('fa-trash'), 'Apagar')));
+      }
+      if (f.tipo === 'click') extra = el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => this._abrirClick() }, ic('fa-stopwatch'), 'Ajustes do click'));
+      if (f.tipo === 'guia') extra = el('p', { class: 'sub' }, 'A guia fala o nome da próxima parte um compasso antes (voz do próprio celular). Ligue tirando o M.');
+      this._folha('faixa', f.nome, f.icone, this._canal(f), extra);
+    }
+    _abrirVelocidade() {
+      const val = el('b', { style: { fontSize: '28px' } }, '');
+      const bpm = el('div', { class: 'sub' }, '');
+      const r = el('input', { type: 'range', min: 50, max: 125, step: 1, value: Math.round(this.rate * 100) });
+      const mostrar = () => { val.textContent = Math.round(this.rate * 100) + '%'; bpm.textContent = this.grade ? '≈ ' + Math.round(this.grade.bpm * this.rate) + ' BPM (original ' + Math.round(this.grade.bpm) + ')' : 'O tom não muda, só o andamento.'; r.value = Math.round(this.rate * 100); };
+      r.oninput = () => { this.definirVelocidade(Number(r.value) / 100); mostrar(); };
+      const pre = (v) => el('button', { class: 'mte-bt', onclick: () => { this.definirVelocidade(v); mostrar(); } }, Math.round(v * 100) + '%');
+      mostrar();
+      this._folha('vel', 'Velocidade', 'fa-gauge-high', el('p', { class: 'sub' }, 'Toque mais devagar para estudar: o tom continua o mesmo.'),
+        el('div', { class: 'mte-lin' }, val), r, bpm,
+        el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => { this.definirVelocidade(this.rate - 0.05); mostrar(); } }, '−5%'), pre(0.75), pre(0.9), pre(1), el('button', { class: 'mte-bt', onclick: () => { this.definirVelocidade(this.rate + 0.05); mostrar(); } }, '+5%')));
+    }
+    _abrirTom() {
+      const grade = el('div', { class: 'mte-grade' });
+      const desenhar = () => {
+        grade.innerHTML = '';
+        for (let n = -6; n <= 6; n++) {
+          const nome = this.musica.tom ? transporTom(this.musica.tom, n) : (n > 0 ? '+' + n : String(n));
+          grade.append(el('button', { class: 'mte-bt' + (n === this.semitons ? ' on' : ''), onclick: async () => { await this.definirTom(n); desenhar(); } }, n === 0 ? (nome + ' (original)') : nome + (this.musica.tom ? ' (' + (n > 0 ? '+' : '') + n + ')' : '')));
+        }
+      };
+      desenhar();
+      this._folha('tom', 'Tom', 'fa-arrows-up-down', el('p', { class: 'sub' }, 'Sobe ou desce o tom de todas as faixas (o click não muda). A conta é feita no próprio celular e o som pode ficar um pouco metálico.'),
+        grade, el('div', { class: 'mte-aviso am' }, 'Recurso novo (beta). Se travar em celulares mais simples, volte para o tom original.'));
+    }
+    _abrirClick() {
+      const g = this.grade;
+      const click = this._trilha('click'), guia = this._trilha('guia');
+      const bpmIn = el('input', { type: 'number', min: 30, max: 260, step: 0.1, value: g ? g.bpm : (this.musica.bpm || ''), style: { width: '96px' } });
+      const aplicarBpm = (v) => { v = Number(v); if (!(v >= 30 && v <= 260)) return; this.grade = Object.assign({ ini: 0, comp: 4 }, this.grade || {}, { bpm: Math.round(v * 100) / 100 }); bpmIn.value = this.grade.bpm; this._salvarGradeLocal(); this._renderChips(); };
+      bpmIn.onchange = () => aplicarBpm(bpmIn.value);
+      let toques = [];
+      const tap = el('button', { class: 'mte-bt', onclick: () => {
+        const t = performance.now(); toques = toques.filter((x) => t - x < 2500); toques.push(t);
+        if (toques.length >= 3) { const d = (toques[toques.length - 1] - toques[0]) / (toques.length - 1); aplicarBpm(Math.round(60000 / d)); }
+      } }, ic('fa-hand-pointer'), 'Toque o tempo');
+      const moverIni = (s) => { if (!this.grade) return; const b = this.grade.comp * 60 / this.grade.bpm; this.grade.ini = Math.round((((this.grade.ini + s) % b) + b) % b * 1000) / 1000; this._salvarGradeLocal(); };
+      const comps = el('div', { class: 'mte-lin' }, ...[2, 3, 4, 6].map((c) => el('button', { class: 'mte-bt' + (g && g.comp === c ? ' on' : ''), onclick: (e) => { if (!this.grade) return; this.grade.comp = c; this._salvarGradeLocal(); comps.querySelectorAll('.mte-bt').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); } }, c + '/4')));
+      const subs = el('div', { class: 'mte-lin' }, ...[[1, 'Só os tempos'], [2, 'Colcheias']].map(([v, r]) => el('button', { class: 'mte-bt' + ((this.cfg.subdiv || 1) === v ? ' on' : ''), onclick: (e) => { this.cfg.subdiv = v; this._salvarCfg(); subs.querySelectorAll('.mte-bt').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); } }, r)));
+      const pulos = el('div', { class: 'mte-lin' }, ...[['agora', 'Na hora'], ['compasso', 'No fim do compasso'], ['parte', 'No fim da parte']].map(([v, r]) => el('button', { class: 'mte-bt' + (this.cfg.pular === v ? ' on' : ''), onclick: (e) => { this.cfg.pular = v; this._salvarCfg(); pulos.querySelectorAll('.mte-bt').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); } }, r)));
+      const origem = { equipe: 'definido pelo líder', minha: 'ajustado por você', auto: 'detectado na música', bpm: 'BPM do repertório' }[this._origemGrade] || '';
+      this._folha('click', 'Click, contagem e guia', 'fa-stopwatch',
+        el('p', { class: 'sub' }, 'O click é gerado pelo BPM e alinhado à música' + (origem ? ' (' + origem + ')' : '') + '. Para ouvir ou tirar, use o M da faixa Click.'),
+        this._interruptor('Click ligado', null, click && !click.mudo, (v) => { if (click) { click.mudo = !v; this._aplicarGanhos(); this._renderCabecas(); this._mudou(); } }),
+        this._interruptor('Contagem antes de tocar', 'Um compasso de click antes de começar (1-2-3-4).', this.cfg.contagem, (v) => { this.cfg.contagem = v; this._salvarCfg(); this._estadoPadrao(); }),
+        this._interruptor('Guia falada', 'Fala “Refrão”, “Ponte”… um compasso antes de cada parte.', guia && !guia.mudo, (v) => { if (guia) { guia.mudo = !v; this._aplicarGanhos(); this._renderCabecas(); this._mudou(); } }),
+        this._interruptor('Modo fone (click e guia à esquerda)', 'Como nos apps de palco: click no ouvido esquerdo, música no direito.', this.cfg.autoPan, (v) => { this.cfg.autoPan = v; this._salvarCfg(); this._aplicarGanhos(); }),
+        el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Andamento'),
+          el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => aplicarBpm((Number(bpmIn.value) || 0) - 1) }, '−1'), bpmIn, el('button', { class: 'mte-bt', onclick: () => aplicarBpm((Number(bpmIn.value) || 0) + 1) }, '+1'), el('span', {}, 'BPM'), tap)),
+        el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Compasso'), comps, subs),
+        el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Alinhar o click com a música'),
+          el('p', { class: 'sub' }, 'Se o “1” do click não cai no começo do compasso, mova aqui. Os botões finos corrigem atrasos pequenos.'),
+          el('div', { class: 'mte-lin' },
+            el('button', { class: 'mte-bt', onclick: () => moverIni(-60 / ((this.grade && this.grade.bpm) || 120)) }, '◀ 1 tempo'),
+            el('button', { class: 'mte-bt', onclick: () => moverIni(-0.01) }, '−10 ms'),
+            el('button', { class: 'mte-bt', onclick: () => moverIni(0.01) }, '+10 ms'),
+            el('button', { class: 'mte-bt', onclick: () => moverIni(60 / ((this.grade && this.grade.bpm) || 120)) }, '1 tempo ▶')),
+          el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => { gravarLocal('uscGrade:' + this.musica.chave, null); this.grade = null; this._carregarGradeSalva(); if (!this.grade && this._auto && this._auto.grade) { this.grade = Object.assign({}, this._auto.grade); this._origemGrade = 'auto'; } this._subtitulo(); this._sujo = true; this._abrirClick(); } }, ic('fa-rotate-left'), 'Voltar ao automático'))),
+        el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Ao tocar numa parte durante a música, pular…'), pulos));
+    }
+    _abrirGravacoes() {
+      const gravs = this.trilhas.filter((f) => f.tipo === 'grav');
+      const ajTxt = el('b', {}, (this.cfg.ajusteGravMs || 0) + ' ms');
+      const aj = (d) => { this.cfg.ajusteGravMs = limitar((this.cfg.ajusteGravMs || 0) + d, -500, 500); this._salvarCfg(); ajTxt.textContent = this.cfg.ajusteGravMs + ' ms'; };
+      this._folha('grav', 'Gravar a sua parte', 'fa-microphone-lines',
+        el('p', { class: 'sub' }, 'Ponha o cursor onde quer começar e toque ● lá embaixo: vem a contagem 1-2-3-4 e o celular grava pelo microfone (ou pela entrada de áudio) enquanto a música toca. A gravação vira uma faixa nova, só neste aparelho.'),
+        el('div', { class: 'mte-aviso am' }, 'Use fone de ouvido, senão o microfone grava a música junto.'),
+        gravs.length ? el('div', {}, ...gravs.map((f) => el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt cresce', style: { justifyContent: 'flex-start' }, onclick: () => this._abrirFaixa(f) }, ic('fa-circle-dot'), f.nome, el('small', { style: { color: 'var(--sub)', marginLeft: 'auto' } }, 'de ' + fmt(f.inicio) + ' · ' + fmt(f.dur)))))) : el('p', { class: 'sub' }, 'Nenhuma gravação desta música ainda.'),
+        el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Compensação de atraso (novas gravações)'),
+          el('p', { class: 'sub' }, 'Se as gravações saem sempre atrasadas (fone Bluetooth, por exemplo), aumente este valor.'),
+          el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => aj(-10) }, '−10'), ajTxt, el('button', { class: 'mte-bt', onclick: () => aj(10) }, '+10'), el('button', { class: 'mte-bt', onclick: () => aj(50) }, '+50'))));
+    }
+    _abrirCifra() {
+      if (!this.op.aoCifra) return;
+      let html = '';
+      try { html = this.op.aoCifra(this.semitons) || ''; } catch (e) { html = ''; }
+      const box = el('div', { class: 'mte-cifra', html: html || 'Cifra não encontrada.' });
+      this._folha('cifra', 'Cifra' + (this.semitons ? ' (tom ' + (this.semitons > 0 ? '+' : '') + this.semitons + ')' : ''), 'fa-file-lines', box);
+    }
+    _abrirParte(i) {
+      const p = this.partes[i]; if (!p) return;
+      const nome = el('input', { type: 'text', value: p.nome, class: 'cresce' });
+      const renomear = (v) => { v = String(v || '').trim(); if (!v) return; p.nome = v; this._salvarPartesLocais(); this._fecharFolha(); };
+      const sugestoes = el('div', { class: 'mte-grade' }, ...NOMES_PARTE.map((n) => el('button', { class: 'mte-bt', onclick: () => {
+        const iguais = this.partes.filter((q, k) => k !== i && q.nome.replace(/\s+\d+$/, '') === n).length;
+        renomear(iguais && !/^(Intro|Final)$/.test(n) ? n + ' ' + (iguais + 1) : n);
+      } }, n)));
+      this._folha('parte', p.nome + ' · ' + fmt(p.t) + '–' + fmt(this._fimParte(i)), 'fa-flag',
+        el('div', { class: 'rot' }, 'Nome'), sugestoes,
+        el('div', { class: 'mte-lin' }, nome, el('button', { class: 'mte-bt pri', onclick: () => renomear(nome.value) }, 'Salvar')),
+        el('div', { class: 'bloco' }, el('div', { class: 'mte-lin' },
+          el('button', { class: 'mte-bt', onclick: () => { this._fecharFolha(); this.repetirParte(i); } }, ic('fa-repeat'), 'Repetir esta parte'),
+          (i > 0 && this._posAgora() > this.partes[i - 1].t + 0.5 && this._posAgora() < this._fimParte(i) - 0.5) ? el('button', { class: 'mte-bt', onclick: () => { p.t = this._snap(this._posAgora()); this._salvarPartesLocais(); this._fecharFolha(); } }, ic('fa-arrow-pointer'), 'Começar no cursor (' + fmt(this._posAgora()) + ')') : null,
+          this.partes.length > 1 ? el('button', { class: 'mte-bt perigo', onclick: () => { this.partes.splice(i, 1); if (this.partes.length) this.partes[0].t = 0; this._salvarPartesLocais(); this._fecharFolha(); } }, ic('fa-trash'), 'Apagar (junta com a anterior)') : null)));
+    }
+    _novaParteNoCursor() {
+      const t = this._snap(this._posAgora());
+      if (this.partes.some((p) => Math.abs(p.t - t) < 0.5)) return alert('Já existe uma parte começando aqui.');
+      if (!this.partes.length) this.partes.push({ t: 0, nome: 'Intro' });
+      if (t > 0.5) this.partes.push({ t, nome: 'Parte' });
+      this._salvarPartesLocais();
+      const i = this.partes.findIndex((p) => Math.abs(p.t - t) < 0.01);
+      if (i >= 0) this._abrirParte(i);
+    }
+    _abrirSobrePartes() {
+      const fonte = { equipe: 'Estas partes foram marcadas pelo líder.', minhas: 'Estas partes foram ajustadas por você (só neste aparelho).', auto: 'Estas partes foram sugeridas automaticamente: confira os nomes.' }[this.fontePartes] || 'Ainda não há partes marcadas.';
+      const temEquipe = this.musica.equipe && this.musica.equipe.p && this.musica.equipe.p.length;
+      this._folha('sobre', 'Partes da música', 'fa-flag', el('p', { class: 'sub' }, fonte),
+        el('div', { class: 'mte-lin' },
+          el('button', { class: 'mte-bt', onclick: () => { if (this._auto && this._auto.partes && this._auto.partes.length) { this.partes = this._auto.partes.map((p) => Object.assign({}, p)); this._salvarPartesLocais(); this._fecharFolha(); } else alert('A análise ainda não terminou ou não encontrou partes.'); } }, ic('fa-wand-magic-sparkles'), 'Sugerir automaticamente'),
+          temEquipe && this.fontePartes === 'minhas' ? el('button', { class: 'mte-bt', onclick: () => { gravarLocal('uscPartes:' + this.musica.chave, null); this.partes = []; this._carregarPartesSalvas(); this._renderChips(); this._atualizarDica(); this._sujo = true; this._fecharFolha(); } }, ic('fa-rotate-left'), 'Voltar às partes do líder') : null,
+          el('button', { class: 'mte-bt perigo', onclick: () => { if (!confirm('Apagar todas as partes desta música (neste aparelho)?')) return; this.partes = []; this._salvarPartesLocais(); this._fecharFolha(); } }, ic('fa-trash'), 'Apagar todas')),
+        this.op.podeSalvarPartes ? el('div', { class: 'bloco' }, el('p', { class: 'sub' }, '“Salvar para a equipe” envia estas partes e o alinhamento do click para todos os membros.'), el('button', { class: 'mte-bt pri', onclick: () => this._salvarParaEquipe() }, ic('fa-cloud-arrow-up'), 'Salvar para a equipe')) : null);
+    }
+    async _salvarParaEquipe() {
+      if (!this.op.aoSalvarPartes) return;
+      const dados = { p: this.partes.map((p) => [Math.round(p.t * 1000) / 1000, p.nome]), em: Date.now() };
+      if (this.grade) Object.assign(dados, { bpm: this.grade.bpm, ini: this.grade.ini, comp: this.grade.comp });
+      this._estado('Salvando para a equipe…');
+      try { await this.op.aoSalvarPartes(dados); this.musica.equipe = dados; this._estado('Partes salvas para a equipe ✓'); this._fecharFolha(); }
+      catch (e) { this._estado('Não foi possível salvar: ' + (e && e.message || e)); }
+    }
+  }
+
+  global.MultitrackUSC = { drive, driveApi, Player: Estudio, Estudio, nomeFaixa, nomeMusica, _interno: { detectarGrade, sugerirPartes, medir, ataques } };
+})(typeof window !== 'undefined' ? window : this);
