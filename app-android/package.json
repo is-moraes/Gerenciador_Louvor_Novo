@@ -11,7 +11,9 @@
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/screen-orientation": "^8.0.2"
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/screen-orientation": "^8.0.2",
+    "@capacitor/share": "^8.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
