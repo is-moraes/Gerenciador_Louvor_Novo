@@ -17,6 +17,17 @@ App Android para cada músico controlar o próprio retorno (AUX) na mesa Soundcr
   a última configuração baixada e atualiza quando tiver internet.
 - O portal dos membros (`front.html`) mostra o botão **Meu Retorno** quando o ministério tem músicos cadastrados.
   Ele abre o app pelo endereço `meuretorno://` (adicionado no AndroidManifest pelo workflow) ou baixa o APK.
-- `ferramentas/mesa-simulada.js`: Ui24R de mentira para testar no PC (`npm install` e depois `npm run mesa-simulada`;
+- **Tela do retorno:** canais um embaixo do outro, cada um com o fader deitado na largura toda (só mexe pegando
+  a capa do fader), medidor de sinal (mensagens `VU2^` da mesa), M (mudo), ajuste fino (−3/−1/0 dB/+1/+3),
+  pan (só quando o AUX é estéreo), cor e "fixar no topo". O volume geral fica fixo embaixo, com DIM (−20 dB).
+  No alto: **Cena** (guarda e volta o mix do músico; fica no celular), **REC** e ⚙ (tamanho das faixas
+  Compacto/Médio/Grande, medidores, deitar a tela, gravações, técnico, trocar mesa). O cadeado trava a tela
+  (toque trava, segurar destrava).
+- **Gravar o retorno** (`www/gravador.js`): a Ui24R não manda áudio pelo Wi-Fi e a gravação de 2 canais dela só grava
+  o master, então o app grava o que entra no celular — por cabo (receptor do in-ear/fone dividido com um Y numa
+  interface USB-C ou adaptador com entrada de microfone) ou pelo microfone. Salva em pedaços de 4 s na pasta
+  interna do app (AAC .m4a, ou Opus .webm), e "Enviar" abre o Compartilhar do Android. O workflow acrescenta as
+  permissões RECORD_AUDIO e MODIFY_AUDIO_SETTINGS no AndroidManifest.
+- `ferramentas/mesa-simulada.js`: Ui24R de mentira para testar no PC, com medidores de sinal e AUX 7+8 em estéreo (`npm install` e depois `npm run mesa-simulada`;
   abra `www/index.html` no Chrome e conecte em `127.0.0.1:8080`).
 - `ferramentas/debug.keystore.b64`: chave fixa de assinatura do APK (para cada versão instalar por cima da anterior).
