@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>/* já entrou antes neste aparelho? mostra "Abrindo..." em vez da tela de login enquanto o login é confirmado */
+try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.classList.add('entrando'); }catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Um Só Corpo – Gerenciador</title>
@@ -1434,9 +1436,27 @@
   .wa-retratil.wa-fechado .wa-card-header{ margin-bottom:0; padding-bottom:0; border-bottom:none; }
   .wa-retratil.wa-fechado > :not(.wa-card-header):not(input){ display:none; }
   @media(max-width:900px){ .wa-retratil{ padding:1rem .95rem; } }
+
+  /* ── "Abrindo…" ao atualizar a página (no lugar da tela de login) ── */
+  .splash-g{ display:none; }
+  html.entrando #telaLogin{ display:none !important; }
+  html.entrando .splash-g{ display:flex; position:fixed; inset:0; z-index:9999; flex-direction:column; align-items:center; justify-content:center; gap:.35rem;
+    background:linear-gradient(160deg,#1e2564,#11163a); color:#fff; font-family:var(--font);
+    --lg-p:#f1e2c9; --lg-c1:#f3d39a; --lg-c2:#c48a45; }
+  .sg-logo svg{ width:84px; height:84px; display:block; margin-bottom:.4rem; }
+  .splash-g b{ font-size:1.3rem; font-weight:800; letter-spacing:.01em; }
+  .splash-g small{ font-size:.85rem; color:rgba(255,255,255,.75); }
+  .sg-spin{ width:26px; height:26px; margin-top:1rem; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#f5b83d; animation:sgGira .8s linear infinite; }
+  @keyframes sgGira{ to{ transform:rotate(360deg); } }
 </style>
 </head>
 <body>
+<div class="splash-g" id="splashG" aria-live="polite">
+  <div class="sg-logo" id="sgLogo"></div>
+  <b>Um Só Corpo</b>
+  <small>Abrindo o seu ministério…</small>
+  <span class="sg-spin"></span>
+</div>
 
 <!-- LOGIN -->
 <div class="login-wrap" id="telaLogin">
@@ -3565,6 +3585,7 @@ var YT_API = {
       if(token && state === localStorage.getItem('ytOAuthState')){
         localStorage.setItem(this.CHAVE_TOKEN,  token);
         localStorage.setItem(this.CHAVE_EXPIRY, Date.now()+(expiresIn*1000));
+        localStorage.setItem('ytConectado','1');
         this.token = token;
         window.history.replaceState({},'',window.location.pathname);
         ytLog('Conta Google conectada com sucesso!','ok');
@@ -3584,6 +3605,12 @@ var YT_API = {
     if(!this.clientId){
       chip.className='yt-status-chip nao-config'; txt.textContent='Não configurado';
       btnGen.disabled=true; btnLog.style.display='none'; btnOut.style.display='none'; info.style.display='none';
+    } else if(!this.token && localStorage.getItem('ytConectado')==='1'){
+      /* já conectou antes: o acesso do Google dura 1 hora, então ele é renovado sozinho ao gerar a playlist */
+      chip.className='yt-status-chip conectado'; txt.textContent='Conectado';
+      btnGen.disabled=false; btnLog.style.display='none'; btnOut.style.display='';
+      var conta=localStorage.getItem('ytConta');
+      if(conta){ info.textContent='📺 '+conta; info.style.display=''; } else info.style.display='none';
     } else if(!this.token){
       chip.className='yt-status-chip aguardando'; txt.textContent='Não conectado';
       btnGen.disabled=true; btnLog.style.display=''; btnOut.style.display='none'; info.style.display='none';
@@ -3595,6 +3622,7 @@ var YT_API = {
         if(res.items && res.items.length){
           info.textContent = '📺 ' + res.items[0].snippet.title;
           info.style.display='';
+          try{ localStorage.setItem('ytConectado','1'); localStorage.setItem('ytConta', res.items[0].snippet.title); }catch(e){}
         }
       }).catch(function(){});
     }
@@ -3613,8 +3641,36 @@ var YT_API = {
     window.location.href = url;
   },
 
+  /* Pede um acesso novo ao Google sem refazer a conexão (janela rápida que fecha sozinha).
+     Precisa ser chamado direto do clique no botão. */
+  renovarToken: function(){
+    var self=this;
+    return new Promise(function(ok,falha){
+      if(!(window.google&&google.accounts&&google.accounts.oauth2)) return falha(new Error('o login do Google ainda está carregando'));
+      var cli=google.accounts.oauth2.initTokenClient({
+        client_id: self.clientId, scope: self.SCOPES, prompt: '',
+        callback: function(r){
+          if(r && r.access_token){
+            self.token=r.access_token;
+            localStorage.setItem(self.CHAVE_TOKEN, r.access_token);
+            localStorage.setItem(self.CHAVE_EXPIRY, Date.now()+((parseInt(r.expires_in)||3600)*1000));
+            localStorage.setItem('ytConectado','1');
+            ok(r.access_token);
+          } else falha(new Error((r&&(r.error_description||r.error))||'acesso não renovado'));
+        },
+        error_callback: function(e){ falha(new Error(e&&e.type==='popup_closed'?'janela do Google fechada':(e&&e.message)||'não foi possível abrir o Google')); }
+      });
+      cli.requestAccessToken();
+    });
+  },
+  tokenValido: function(){
+    var exp=parseInt(localStorage.getItem(this.CHAVE_EXPIRY)||'0');
+    return !!this.token && Date.now() < exp-60000;
+  },
+
   logout: function(){
     localStorage.removeItem(this.CHAVE_TOKEN); localStorage.removeItem(this.CHAVE_EXPIRY);
+    localStorage.removeItem('ytConectado'); localStorage.removeItem('ytConta');
     this.token = null; this.atualizarUI();
     document.getElementById('ytPlaylistResult').style.display='none';
     ytLog('Desconectado.','warn');
@@ -3658,6 +3714,17 @@ var YT_API = {
   /* Criar playlist e adicionar vídeos */
   gerarPlaylist: async function(){
     var btnGen = document.getElementById('btnGerarPlaylistYt');
+    /* acesso vencido (dura 1 hora): renova antes de começar, ainda dentro do clique */
+    if(!this.tokenValido()){
+      try{ btnGen.disabled=true; btnGen.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Renovando acesso ao YouTube...'; await this.renovarToken(); }
+      catch(e){
+        btnGen.disabled=false; btnGen.innerHTML='<i class="fa-brands fa-youtube"></i> Gerar Playlist da Semana';
+        document.getElementById('ytLog').style.display='block';
+        ytLog('Não deu para renovar o acesso ('+e.message+'). Conecte a conta de novo.','warn');
+        this.token=null; localStorage.removeItem('ytConectado'); this.atualizarUI();
+        return;
+      }
+    }
     btnGen.disabled=true; btnGen.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Gerando...';
     document.getElementById('ytPlaylistResult').style.display='none';
     document.getElementById('ytLog').style.display='block';
@@ -5213,7 +5280,7 @@ function renderizarCalendario(){
   var _ag=abrirGerenciador;
   abrirGerenciador=function(id,u){
     var r=_ag.apply(this,arguments);
-    var n=String((u&&u.liderNome)||'').trim().split(/\s+/)[0];
+    var n=String((u&&u.liderNome)||'').trim().split(/\s+/)[0]; n=n.charAt(0).toUpperCase()+n.slice(1);
     var el=document.getElementById('heroBemvindo'); if(el) el.textContent=n?('Bem-vindo(a), '+n+'!'):'Bem-vindo(a)!';
     return r;
   };
@@ -5284,6 +5351,33 @@ function atualizarResumoEscala(){
   document.addEventListener('DOMContentLoaded', function(){
     if(window.MutationObserver) document.querySelectorAll('#cardEscala .escala-membros').forEach(function(c){ new MutationObserver(agendar).observe(c,{childList:true}); });
     agendar();
+  });
+})();
+
+/* ══ Atualizar a página sem passar pela tela de login ══
+   Quem já entrou neste aparelho vê "Abrindo…" até o Firebase confirmar o login.
+   Se não houver mais sessão (saiu, senha trocada, acesso removido), volta para a tela de login. */
+function sairDoSplash(){ document.documentElement.classList.remove('entrando'); }
+(function(){
+  var _ag=abrirGerenciador;
+  abrirGerenciador=function(){
+    var r=_ag.apply(this,arguments);
+    try{ localStorage.setItem('usc_g_sessao','1'); }catch(e){}
+    sairDoSplash();
+    return r;
+  };
+  var _lo=logout;
+  logout=function(){
+    try{ localStorage.removeItem('usc_g_sessao'); }catch(e){}
+    sairDoSplash();
+    return _lo.apply(this,arguments);
+  };
+  auth.onAuthStateChanged(function(u){ if(!u){ try{ localStorage.removeItem('usc_g_sessao'); }catch(e){} sairDoSplash(); } });
+  /* segurança: se algo travar (sem internet etc.), mostra a tela de login depois de 15 s */
+  setTimeout(function(){ if(!ministerioId) sairDoSplash(); }, 15000);
+  document.addEventListener('DOMContentLoaded', function(){
+    var lg=document.getElementById('sgLogo'), side=document.querySelector('.usc-sym-side');
+    if(lg && side && !lg.firstChild){ var c=side.cloneNode(true); c.removeAttribute('class'); lg.appendChild(c); }
   });
 })();
 </script>
