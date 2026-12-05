@@ -2600,7 +2600,11 @@ function abrirMeuRetorno(){
 }
 function mtAtivo(){ return !!(_recursos.separador&&_mtCfg&&(_mtCfg.url||_mtCfg.pastaId)); }
 function mtNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
-var _mtPlayer=null,_mtFonte=null,_mtLista=null,_mtPasta='';
+var _mtPlayer=null,_mtFonte=null,_mtLista=null,_mtPasta='',_mtListaEm=0;
+function mtObterLista(nova){
+  if(!nova && _mtLista && Date.now()-_mtListaEm<120000) return Promise.resolve(_mtLista);
+  return _mtFonte.listar().then(function(l){ _mtLista=l; _mtListaEm=Date.now(); return l; });
+}
 function mtChaveMix(){ return 'mlMix:'+_idMin+':'+mtNorm(_mtPasta); }
 /* chave das partes salvas pelo líder em ministerios/{id}.multitrack.partes */
 function mtChaveEq(p){ return 'm_'+mtNorm(p).replace(/ /g,'_'); }
@@ -2641,12 +2645,19 @@ function abrirMultitrack(m){
                                         : MultitrackUSC.drive({url:_mtCfg.url,token:_mtCfg.token||''});
   _mtPlayer.descarregar(); _mtPlayer._vazio('Procurando as faixas…');
   var pasta=_mtPasta;
-  (_mtLista?Promise.resolve(_mtLista):_mtFonte.listar().then(function(l){_mtLista=l;return l;}))
-  .then(function(lista){
+  var alvo=mtNorm(pasta);
+  var achar=function(lista){ return (lista||[]).filter(function(x){return mtNorm(x.musica)===alvo;})[0]; };
+  /* a lista do Drive fica guardada por 2 minutos; se a música não aparece, está sem faixas ou ainda
+     separando, pede uma lista nova antes de desistir (a pasta é criada antes das faixas chegarem) */
+  mtObterLista(false).then(function(lista){
+    var mus=achar(lista);
+    if(mus && mus.faixas && mus.faixas.length && !mus.processando) return mus;
+    return mtObterLista(true).then(achar);
+  })
+  .then(function(mus){
     if(pasta!==_mtPasta) return;
-    var alvo=mtNorm(pasta);
-    var mus=lista.filter(function(x){return mtNorm(x.musica)===alvo;})[0];
-    if(!mus){ _mtLista=null; _mtPlayer._vazio('As faixas de “'+pasta+'” ainda não estão no Drive. Avise o líder.'); return; }
+    if(!mus){ _mtPlayer._vazio('As faixas de “'+pasta+'” ainda não estão no Drive. Avise o líder.'); return; }
+    if(!mus.processando && (!mus.faixas || !mus.faixas.length)){ _mtLista=null; _mtPlayer._vazio('A pasta “'+mus.musica+'” está no Drive, mas ainda sem faixas (arquivos .mp3). Se a separação acabou de terminar, espere um minuto e abra de novo.'); return; }
     if(mus.processando) _mtLista=null;
     return _mtPlayer.carregarDoDrive(mus,_mtFonte).then(function(){
       if(pasta!==_mtPasta) return;
