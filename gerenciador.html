@@ -2189,6 +2189,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="multitrack.js?v=2" defer></script>
 <script>
 var firebaseConfig = {
   apiKey:"AIzaSyASRX7kZJUmp7jfx_C7buYnLfpz0reby4E",
@@ -2866,6 +2867,7 @@ function adicionarLinha(dados){
         '<div class="link-row-icon mt"><i class="fa-solid fa-sliders"></i></div>'+
         '<input type="text" class="linkMt" list="mtPastas" value="'+String(dados.mt||'').replace(/"/g,'&quot;')+'" placeholder="Multitrack — pasta da música no Drive">'+
         '<button class="btn-buscar mtb" onclick="sugerirPastaMt(this)" title="Achar a pasta com o nome desta música"><i class="fa-solid fa-wand-magic-sparkles"></i></button>'+
+        '<button class="btn-buscar mtb" onclick="abrirEstudioGer(this)" title="Abrir no estúdio: ouvir e marcar as partes (Intro, Verso, Refrão…) para a equipe"><i class="fa-solid fa-flag"></i></button>'+
       '</div>'+
     '</div>'+
     '<div class="medley-secao">'+
@@ -4954,6 +4956,7 @@ function mtConectarDrive(){
   }).then(function(pastaId){
     var valor={tipo:'drive',pastaId:pastaId,pastaNome:'Um Só Corpo/Multitracks',conectadoEm:Date.now()};
     if(extrasMt.length) valor.pastasExtras=extrasMt;
+    if(mtCfg&&mtCfg.partes) valor.partes=mtCfg.partes;
     return col.doc(ministerioId).update({multitrack:valor}).then(function(){ mtCfg=valor; });
   }).then(function(){
     mtPreencherForm(); carregarPastasMt();
@@ -5028,6 +5031,7 @@ function mtStatusLegado(t,tipo){ var s=document.getElementById('mtStatusLegado')
 function salvarMt(){
   if(!temRecurso('separador')||!ministerioId) return;
   var cfg=mtFormCfg(); var valor=cfg.url?cfg:null;
+  if(valor&&mtCfg&&mtCfg.partes) valor.partes=mtCfg.partes;
   if(mtEhDrive(mtCfg)&&!confirm('Isto troca o Google Drive conectado pela configuração antiga (Apps Script). Continuar?')) return;
   mtStatusLegado('Salvando…');
   col.doc(ministerioId).update({multitrack:valor}).then(function(){
@@ -5051,6 +5055,65 @@ function sugerirPastaMt(btn){
   if(achou){ inp.value=achou; inp.style.borderColor='#8b5cf6'; setTimeout(function(){inp.style.borderColor='';},1200); }
   else { inp.focus(); alert('Não achei uma pasta com o nome "'+cont.querySelector('.nomeMusica').value+'". Escolha na lista.'); }
 }
+/* ══ ESTÚDIO MULTITRACK no gerenciador ══
+   O líder (ou quem tem a área Multitrack) abre a música, confere/ajusta as partes e o click
+   e salva para a equipe em ministerios/{id}.multitrack.partes.{chave}. O portal usa essas partes. */
+var _estGer=null,_estFonte=null,_estFonteCfg='',_estChave='';
+function mtChaveEq(p){ return 'm_'+mtNorm(p).replace(/ /g,'_'); }
+function estOverlay(){
+  var ov=document.getElementById('estOverlay'); if(ov) return ov;
+  var st=document.createElement('style');
+  st.textContent='#estOverlay{position:fixed;inset:0;z-index:5000;background:rgba(5,7,14,.8);display:none;align-items:center;justify-content:center;padding:2vh 2vw}'+
+    '#estOverlay.aberto{display:flex}#estOverlay .est-box{width:100%;max-width:1180px;height:96vh;height:96dvh;border-radius:20px;overflow:hidden;background:#0b1322;box-shadow:0 24px 70px rgba(0,0,0,.55)}'+
+    '#estHost{height:100%}@media(max-width:760px){#estOverlay{padding:0}#estOverlay .est-box{max-width:none;height:100%;border-radius:0}}';
+  document.head.appendChild(st);
+  ov=document.createElement('div'); ov.id='estOverlay';
+  ov.innerHTML='<div class="est-box"><div id="estHost"></div></div>';
+  document.body.appendChild(ov);
+  return ov;
+}
+function abrirEstudioGer(btn){
+  if(!temRecurso('separador')||!mtCfg||!(mtCfg.url||mtCfg.pastaId)){ alert('Conecte o Google Drive em Configuração → Multitrack primeiro.'); return; }
+  if(!window.MultitrackUSC){ alert('O estúdio ainda está carregando. Tente de novo em alguns segundos.'); return; }
+  var card=btn.closest('.musica-card');
+  var pasta=card.querySelector('.linkMt').value.trim();
+  if(!pasta){ alert('Escolha primeiro a pasta do multitrack desta música (a varinha ajuda).'); return; }
+  var nome=(card.querySelector('.nomeMusica')||{}).value||'';
+  var tom=((card.querySelector('.tomMusica')||{}).value||'').trim();
+  var seq=parseInt((card.querySelector('.seqMusica')||{}).value)||0;
+  var ov=estOverlay(); ov.classList.add('aberto'); document.body.style.overflow='hidden';
+  if(!_estGer) _estGer=new MultitrackUSC.Player(document.getElementById('estHost'),{aoFechar:fecharEstudioGer, podeSalvarPartes:true, aoSalvarPartes:salvarPartesEquipe});
+  _estGer.op.podeSalvarPartes = !permissoes || pode('multitrack');
+  _estChave=mtChaveEq(pasta);
+  _estGer.definirMusica({chave:'ger:'+ministerioId+':'+mtNorm(pasta), titulo:nome.trim()||pasta, bpm:seq, tom:tom, equipe:(mtCfg.partes&&mtCfg.partes[_estChave])||null});
+  var cfgTxt=JSON.stringify([mtCfg.pastaId||'',mtCfg.url||'',mtCfg.pastasExtras||[]]);
+  if(!_estFonte||_estFonteCfg!==cfgTxt){
+    _estFonte = mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:mtCfg.pastaId,extras:mtCfg.pastasExtras||[],chave:GOOGLE_API_KEY})
+                              : MultitrackUSC.drive({url:mtCfg.url,token:mtCfg.token||''});
+    _estFonteCfg=cfgTxt;
+  }
+  _estGer.descarregar(); _estGer._vazio('Procurando as faixas…');
+  _estFonte.listar().then(function(lista){
+    var alvo=mtNorm(pasta), mus=lista.filter(function(x){ return mtNorm(x.musica)===alvo; })[0];
+    if(!mus){ _estGer._vazio('As faixas de “'+pasta+'” ainda não estão no Drive.'); return; }
+    return _estGer.carregarDoDrive(mus,_estFonte);
+  }).catch(function(e){ _estGer._vazio('Não foi possível abrir: '+(e&&e.message||e)); });
+}
+function fecharEstudioGer(){
+  if(_estGer) _estGer.pausar();
+  var ov=document.getElementById('estOverlay'); if(ov) ov.classList.remove('aberto');
+  document.body.style.overflow='';
+}
+function salvarPartesEquipe(dados){
+  if(!ministerioId||!_estChave) return Promise.reject(new Error('ministério não carregado'));
+  var k=_estChave;
+  return col.doc(ministerioId).update(new firebase.firestore.FieldPath('multitrack','partes',k), dados).then(function(){
+    if(!mtCfg.partes) mtCfg.partes={};
+    mtCfg.partes[k]=dados;
+  });
+}
+document.addEventListener('keydown',function(e){ var ov=document.getElementById('estOverlay'); if(e.key==='Escape'&&ov&&ov.classList.contains('aberto')) fecharEstudioGer(); });
+
 /* ══ RETORNO (mesa de som): músicos do app Meu Retorno ══
    ministerios/{id}/retorno/canais          → nomes dos canais/AUX enviados pelo app do técnico
    ministerios/{id}/retorno_musicos/{email} → { nome, email, aux, canais:["i.1",...], master }
