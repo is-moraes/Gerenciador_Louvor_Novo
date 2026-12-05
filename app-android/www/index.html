@@ -107,31 +107,66 @@
 
   <!-- ============ TELA 3: O RETORNO DO MÚSICO ============ -->
   <section id="tela-mix" class="tela">
-    <header class="mix-topo">
-      <span id="status-bolinha" class="bolinha" title="status"></span>
-      <div class="mix-titulos">
-        <h1 id="mix-titulo">Meu retorno</h1>
-        <p id="mix-sub" class="sub"></p>
-      </div>
-      <button id="btn-girar" class="btn mini" title="Girar a tela">⟳ Girar</button>
-      <button id="btn-tecnico" class="btn mini escondido">⚙️ Técnico</button>
-      <button id="btn-trocar-mesa" class="btn mini">Trocar mesa</button>
+    <!-- Barra de cima, no estilo de módulo de áudio: marca | cena | gravar | opções -->
+    <header class="mx-topo">
+      <div class="mx-logo" aria-hidden="true"><b>MR</b><span>MEU<br><em>RETORNO</em></span></div>
+      <button id="mx-cena" class="mx-cena" title="Cenas do meu retorno">
+        <small>CENA</small><span id="mx-cena-nome">SEM CENA</span>
+      </button>
+      <button id="mx-rec" class="mx-ico mx-rec" title="Gravar o meu retorno">
+        <i class="mx-rec-ponto"></i><span id="mx-rec-tempo">REC</span>
+      </button>
+      <button id="mx-menu" class="mx-ico" title="Opções">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+      </button>
     </header>
+
+    <div class="mx-info">
+      <span id="status-bolinha" class="bolinha" title="status"></span>
+      <div class="mx-titulos">
+        <b id="mix-titulo">Meu retorno</b>
+        <span id="mix-sub" class="sub"></span>
+      </div>
+      <button id="mx-trava" class="mx-trava" title="Travar a tela (toque) / destravar (segure)">
+        <svg class="ic-aberto" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-9.6-2l1.8.8A3 3 0 0 1 15 7v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1zm-5 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+        <svg class="ic-fechado" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17 9V7A5 5 0 0 0 7 7v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1zM9 7a3 3 0 0 1 6 0v2H9V7zm3 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+      </button>
+    </div>
 
     <div id="aviso-reconectando" class="aviso escondido">Conexão caiu… tentando de novo</div>
     <div id="aviso-teste" class="aviso escondido">Modo teste do técnico</div>
 
-    <!-- Igual à Ui24R: canais lado a lado (arraste para o lado para ver mais) e o geral fixo à direita -->
-    <div class="mesa-area">
+    <!-- Canais um embaixo do outro (rola para cima/baixo) e o volume geral fixo embaixo -->
+    <div id="mesa-area" class="mesa-area">
       <div id="mix-canais" class="mesa-canais"></div>
       <div id="mix-master" class="mesa-master"></div>
     </div>
+    <div id="mx-toast" class="mx-toast"></div>
   </section>
+
+  <!-- Painel que sobe de baixo (opções, cenas, ajuste do canal, gravação) -->
+  <div id="folha" class="folha escondido" aria-hidden="true">
+    <div class="folha-fundo" id="folha-fundo"></div>
+    <div class="folha-caixa" role="dialog">
+      <div class="folha-alca"></div>
+      <div class="folha-cab"><h2 id="folha-titulo"></h2><button id="folha-fechar" class="mx-x" title="Fechar">✕</button></div>
+      <div id="folha-corpo" class="folha-corpo"></div>
+    </div>
+  </div>
+
+  <!-- Botões que antes ficavam no topo do retorno (agora ficam no menu ⚙). Ficam aqui escondidos
+       para o resto do app continuar achando pelos mesmos nomes. -->
+  <div class="escondido">
+    <button id="btn-girar"></button>
+    <button id="btn-tecnico"></button>
+    <button id="btn-trocar-mesa"></button>
+  </div>
 
   <!-- A ordem importa: primeiro o motor, depois a busca, a conta e por último a tela -->
   <script src="mesa.js"></script>
   <script src="descoberta.js"></script>
   <script src="ministerio.js"></script>
+  <script src="gravador.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
