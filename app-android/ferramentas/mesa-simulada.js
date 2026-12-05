@@ -24,11 +24,12 @@ const nomes = ['Bumbo', 'Caixa', 'Over L', 'Over R', 'Baixo', 'Guitarra', 'Viol�
   'Voz Ministro', 'Back 1', 'Back 2'];
 nomes.forEach((n, i) => { estado[`i.${i}.name`] = n; });
 estado['i.7.stereoIndex'] = 0; estado['i.8.stereoIndex'] = 1;   // teclado em estéreo (canais 8 e 9)
-['Ministro', 'Bateria', 'Baixo', 'Guitarra', 'Teclado', 'Backs'].forEach((n, i) => { estado[`a.${i}.name`] = n; });
+['Ministro', 'Bateria', 'Baixo', 'Guitarra', 'Teclado', 'Backs', 'In-ear L', 'In-ear R'].forEach((n, i) => { estado[`a.${i}.name`] = n; });
+estado['a.6.stereoIndex'] = 0; estado['a.7.stereoIndex'] = 1;   // AUX 7+8 em estéreo (in-ear) para testar o pan
 for (let a = 0; a < 10; a++) {
   estado[`a.${a}.mix`] = 0.75;
   estado[`a.${a}.mute`] = 0;
-  for (let c = 0; c < 24; c++) { estado[`i.${c}.aux.${a}.value`] = 0.5; estado[`i.${c}.aux.${a}.mute`] = 0; }
+  for (let c = 0; c < 24; c++) { estado[`i.${c}.aux.${a}.value`] = 0.5; estado[`i.${c}.aux.${a}.mute`] = 0; estado[`i.${c}.aux.${a}.pan`] = 0.5; }
   for (const t of ['l', 'p']) for (let c = 0; c < 2; c++) estado[`${t}.${c}.aux.${a}.value`] = 0;
   for (let c = 0; c < 4; c++) estado[`f.${c}.aux.${a}.value`] = 0.3;
 }
@@ -53,7 +54,7 @@ servidor.on('connection', (ws, req) => {
     const [, tipo, chave, valor] = m;
     estado[chave] = tipo === 'SETD' ? Number(valor) : valor;
 
-    const ehRetorno = /^[ilpf]\.\d+\.aux\.\d+\.(value|mute)$/.test(chave) || /^a\.\d+\.(mix|mute)$/.test(chave);
+    const ehRetorno = /^[ilpf]\.\d+\.aux\.\d+\.(value|mute|pan)$/.test(chave) || /^a\.\d+\.(mix|mute)$/.test(chave);
     console.log(`${ehRetorno ? '🎚️ ' : '⚠️  FORA DO RETORNO:'} ${chave} = ${valor}`);
 
     // Repassa para os outros aparelhos
@@ -62,3 +63,20 @@ servidor.on('connection', (ws, req) => {
 
   ws.on('close', () => console.log(`👋 Aparelho saiu. Total: ${servidor.clients.size}`));
 });
+
+// Medidores de sinal de mentira (formato "VU2^" + base64, igual à mesa): ~12 vezes por segundo.
+let t = 0;
+setInterval(() => {
+  t += 1;
+  const qtd = { i: 24, p: 2, sub: 0, f: 4, a: 10, m: 2, l: 2 };
+  const bytes = [qtd.i, qtd.p, qtd.sub, qtd.f, qtd.a, qtd.m, qtd.l, 0];
+  const nivel = (k, mudo) => (mudo ? 0 : Math.max(0, Math.min(255, Math.round(170 + 50 * Math.sin(t / 6 + k) + 25 * (Math.random() - 0.5)))));
+  for (let c = 0; c < qtd.i; c++) { const v = c < 12 ? nivel(c) : 0; bytes.push(v, v, v, 0, 0, 0); }
+  for (let c = 0; c < qtd.p; c++) bytes.push(0, 0, 0, 0, 0, 0);
+  for (let c = 0; c < qtd.f; c++) { const v = nivel(c + 30) - 40; bytes.push(v, v, v, v, 0, 0, 0); }
+  for (let a = 0; a < qtd.a; a++) { const v = Math.round(nivel(a + 50) * (estado[`a.${a}.mute`] ? 0 : estado[`a.${a}.mix`] || 0)); bytes.push(v, v, 0, 0, 0); }
+  for (let m = 0; m < qtd.m; m++) bytes.push(nivel(m + 70), nivel(m + 70), 0, 0, 0);
+  for (let c = 0; c < qtd.l; c++) bytes.push(0, 0, 0, 0, 0, 0);
+  const msg = '3:::VU2^' + Buffer.from(bytes.map((b) => Math.max(0, b))).toString('base64');
+  for (const ws of servidor.clients) if (ws.readyState === 1) ws.send(msg);
+}, 80);
