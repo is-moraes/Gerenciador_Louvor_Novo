@@ -51,6 +51,15 @@ jobs:
       - name: Copiar a pasta www para dentro do Android
         run: npx cap sync android
 
+      # Plugin próprio (app-android/nativo/): usar o Wi-Fi da mesa mesmo com os dados móveis ligados
+      - name: Colocar o código nativo do app (Wi-Fi da mesa)
+        run: |
+          D=android/app/src/main/java/br/app/umsocorpo/retorno
+          mkdir -p $D
+          rm -f $D/MainActivity.kt
+          cp nativo/*.java $D/
+          ls $D
+
       # Deixa o botão "Meu Retorno" do portal abrir o app (meuretorno://) e libera a conexão sem criptografia com a mesa (ws://)
       - name: Permitir abrir o app pelo portal
         run: |
@@ -67,10 +76,12 @@ jobs:
             fs.writeFileSync(p,x);
           }
           // Gravar o retorno: o app precisa poder usar a entrada de áudio (cabo/interface USB ou microfone)
-          for (const perm of ['android.permission.RECORD_AUDIO','android.permission.MODIFY_AUDIO_SETTINGS']) {
+          // Wi-Fi da mesa: pedir a rede Wi-Fi mesmo sem internet (plugin RedeMesa)
+          for (const perm of ['android.permission.RECORD_AUDIO','android.permission.MODIFY_AUDIO_SETTINGS','android.permission.ACCESS_NETWORK_STATE','android.permission.CHANGE_NETWORK_STATE']) {
             if (!x.includes(perm)) { x=x.replace('</manifest>','    <uses-permission android:name=\"'+perm+'\" />\n</manifest>'); fs.writeFileSync(p,x); }
           }
           console.log(x.includes('RECORD_AUDIO')?'ok: gravar audio':'FALHOU gravar audio');
+          console.log(x.includes('CHANGE_NETWORK_STATE')?'ok: Wi-Fi da mesa':'FALHOU Wi-Fi da mesa');
           console.log(x.includes('meuretorno')?'ok: meuretorno://':'FALHOU');
           console.log(x.includes('usesCleartextTraffic')?'ok: conexao local (ws://) liberada':'FALHOU cleartext');
           "
