@@ -1393,6 +1393,47 @@
     #linhasRepertorio .musica-head{ gap:.45rem; padding:.6rem .45rem .6rem .6rem; }
     #linhasRepertorio .musica-head .m-num{ width:28px; height:28px; font-size:.76rem; }
   }
+
+  /* ── Escala em caixas retráteis (como o Repertório) ── */
+  #cardEscala .escala-grid-2{ gap:.6rem; align-items:start; }
+  #cardEscala .escala-grupo{ padding:0; border-radius:16px; overflow:hidden; background:var(--surface2); }
+  [data-theme="claro"] #cardEscala .escala-grupo{ background:#fff; }
+  .eg-cab{ display:flex; align-items:center; gap:.7rem; padding:.7rem .75rem .7rem .8rem; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .eg-cab:hover{ background:color-mix(in srgb,var(--accent) 5%,transparent); }
+  .eg-ic{ width:36px; height:36px; border-radius:11px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--tile-ic); color:var(--accent); font-size:.9rem; }
+  .eg-t{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .eg-t b{ font-size:.9rem; font-weight:800; color:var(--fg); }
+  .eg-resumo{ font-size:.72rem; color:var(--fg2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .eg-qtd{ min-width:24px; height:24px; padding:0 .4rem; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:800;
+    background:var(--surface); color:var(--fg2); border:1px solid var(--border); }
+  .escala-grupo.tem-gente .eg-qtd{ background:var(--grad); color:#fff; border-color:transparent; }
+  .eg-add{ width:32px; height:32px; border-radius:10px; flex-shrink:0; border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border)); background:transparent; color:var(--accent); cursor:pointer; font-size:.8rem; }
+  .eg-add:hover{ background:var(--tile-ic); }
+  .eg-seta{ color:var(--fg2); font-size:.78rem; transition:transform .2s; }
+  .escala-grupo:not(.eg-fechado) .eg-seta{ transform:rotate(180deg); }
+  .escala-grupo:not(.eg-fechado) .eg-cab{ border-bottom:1px solid var(--border); }
+  .eg-corpo{ padding:.6rem .6rem .7rem; }
+  .escala-grupo.eg-fechado .eg-corpo{ display:none; }
+  .perm-leitura .eg-add{ display:none !important; }
+  #cardEscala .escala-membros{ display:flex; flex-direction:column; gap:.4rem; margin-bottom:0; }
+  #cardEscala .escala-linha{ display:flex; flex-wrap:nowrap !important; align-items:center; gap:.45rem; margin:0; padding:.35rem .4rem .35rem .45rem; border-radius:13px; background:var(--surface); border:1px solid var(--border); }
+  [data-theme="claro"] #cardEscala .escala-linha{ background:var(--surface2); }
+  .em-ini{ width:30px; height:30px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--grad); color:#fff; font-size:.78rem; font-weight:800; }
+  .em-ini.vazio{ background:var(--tile-ic); color:var(--accent); font-size:.7rem; }
+  #cardEscala .escala-linha .membroSelect{ order:0 !important; flex:1 1 auto !important; min-width:0; padding:.35rem .2rem; border:none; background:transparent; font-weight:700; font-size:.88rem; color:var(--fg); }
+  #cardEscala .escala-linha .funcaoSelect, #cardEscala .escala-linha .funcaoOutro{ order:0 !important; flex:0 0 auto !important; width:auto !important; max-width:118px; padding:.32rem .55rem !important;
+    border-radius:20px; font-size:.72rem; font-weight:700; text-align:left; }
+  #cardEscala .escala-linha .btn-del-membro{ order:0 !important; width:30px; height:30px; flex-shrink:0; border:none; background:transparent; color:var(--fg2); border-radius:9px; font-size:.78rem; }
+  #cardEscala .escala-linha .btn-del-membro:hover{ background:rgba(239,68,68,.12); color:var(--danger); }
+  #cardEscala .btn-add-membro{ margin-top:.5rem; padding:.5rem; font-size:.8rem; }
+  .wa-retratil .wa-card-header{ cursor:pointer; margin-bottom:.8rem; }
+  .wa-retratil .wa-card-header h2{ flex:1; }
+  .wa-retratil .h2-txt small{ color:var(--fg2); font-weight:500; }
+  .wa-seta{ color:var(--fg2); font-size:.8rem; transition:transform .2s; }
+  .wa-retratil:not(.wa-fechado) .wa-seta{ transform:rotate(180deg); }
+  .wa-retratil.wa-fechado .wa-card-header{ margin-bottom:0; padding-bottom:0; border-bottom:none; }
+  .wa-retratil.wa-fechado > :not(.wa-card-header):not(input){ display:none; }
+  @media(max-width:900px){ .wa-retratil{ padding:1rem .95rem; } }
 </style>
 </head>
 <body>
@@ -1610,39 +1651,72 @@
 <!-- Escala -->
   <div class="card" id="cardEscala">
     <div class="card-header clicavel" onclick="toggleCard('cardEscala', event)">
-      <h2><i class="fa-solid fa-users"></i> Escala de Serviço</h2>
+      <h2><i class="fa-solid fa-users"></i> <span class="h2-txt">Escala de Serviço<small id="escContagem">—</small></span></h2>
       <i class="fa-solid fa-chevron-down card-collapse-icon"></i>
     </div>
     <div class="card-body-collapse">
     <div class="escala-grid-2">
-      <div class="escala-grupo">
-        <div class="escala-grupo-label"><i class="fa-solid fa-microphone"></i> Vocal</div>
-        <div class="escala-membros" id="membros-vocal"></div>
-        <button class="btn-add-membro" onclick="addMembro('vocal')"><i class="fa-solid fa-plus"></i> Adicionar</button>
+      <div class="escala-grupo eg-fechado" data-grupo="vocal">
+        <div class="eg-cab" onclick="alternarGrupoEscala(this)" role="button" aria-expanded="false">
+          <span class="eg-ic"><i class="fa-solid fa-microphone"></i></span>
+          <span class="eg-t"><b>Vocal</b><small class="eg-resumo">Ninguém escalado</small></span>
+          <span class="eg-qtd">0</span>
+          <button type="button" class="eg-add" onclick="event.stopPropagation();addMembroAbrindo('vocal')" title="Adicionar pessoa" aria-label="Adicionar pessoa em Vocal"><i class="fa-solid fa-plus"></i></button>
+          <i class="fa-solid fa-chevron-down eg-seta"></i>
+        </div>
+        <div class="eg-corpo">
+          <div class="escala-membros" id="membros-vocal"></div>
+          <button class="btn-add-membro" onclick="addMembro('vocal')"><i class="fa-solid fa-plus"></i> Adicionar pessoa</button>
+        </div>
       </div>
-      <div class="escala-grupo">
-        <div class="escala-grupo-label"><i class="fa-solid fa-guitar"></i> Instrumental</div>
-        <div class="escala-membros" id="membros-instrumental"></div>
-        <button class="btn-add-membro" onclick="addMembro('instrumental')"><i class="fa-solid fa-plus"></i> Adicionar</button>
+      <div class="escala-grupo eg-fechado" data-grupo="instrumental">
+        <div class="eg-cab" onclick="alternarGrupoEscala(this)" role="button" aria-expanded="false">
+          <span class="eg-ic"><i class="fa-solid fa-guitar"></i></span>
+          <span class="eg-t"><b>Instrumental</b><small class="eg-resumo">Ninguém escalado</small></span>
+          <span class="eg-qtd">0</span>
+          <button type="button" class="eg-add" onclick="event.stopPropagation();addMembroAbrindo('instrumental')" title="Adicionar pessoa" aria-label="Adicionar pessoa em Instrumental"><i class="fa-solid fa-plus"></i></button>
+          <i class="fa-solid fa-chevron-down eg-seta"></i>
+        </div>
+        <div class="eg-corpo">
+          <div class="escala-membros" id="membros-instrumental"></div>
+          <button class="btn-add-membro" onclick="addMembro('instrumental')"><i class="fa-solid fa-plus"></i> Adicionar pessoa</button>
+        </div>
       </div>
-      <div class="escala-grupo">
-        <div class="escala-grupo-label"><i class="fa-solid fa-display"></i> Multimídia</div>
-        <div class="escala-membros" id="membros-multimidia"></div>
-        <button class="btn-add-membro" onclick="addMembro('multimidia')"><i class="fa-solid fa-plus"></i> Adicionar</button>
+      <div class="escala-grupo eg-fechado" data-grupo="multimidia">
+        <div class="eg-cab" onclick="alternarGrupoEscala(this)" role="button" aria-expanded="false">
+          <span class="eg-ic"><i class="fa-solid fa-display"></i></span>
+          <span class="eg-t"><b>Multimídia</b><small class="eg-resumo">Ninguém escalado</small></span>
+          <span class="eg-qtd">0</span>
+          <button type="button" class="eg-add" onclick="event.stopPropagation();addMembroAbrindo('multimidia')" title="Adicionar pessoa" aria-label="Adicionar pessoa em Multimídia"><i class="fa-solid fa-plus"></i></button>
+          <i class="fa-solid fa-chevron-down eg-seta"></i>
+        </div>
+        <div class="eg-corpo">
+          <div class="escala-membros" id="membros-multimidia"></div>
+          <button class="btn-add-membro" onclick="addMembro('multimidia')"><i class="fa-solid fa-plus"></i> Adicionar pessoa</button>
+        </div>
       </div>
-      <div class="escala-grupo">
-        <div class="escala-grupo-label"><i class="fa-solid fa-video"></i> Mídia · Live / Som</div>
-        <div class="escala-membros" id="membros-midia"></div>
-        <button class="btn-add-membro" onclick="addMembro('midia')"><i class="fa-solid fa-plus"></i> Adicionar</button>
+      <div class="escala-grupo eg-fechado" data-grupo="midia">
+        <div class="eg-cab" onclick="alternarGrupoEscala(this)" role="button" aria-expanded="false">
+          <span class="eg-ic"><i class="fa-solid fa-video"></i></span>
+          <span class="eg-t"><b>Mídia · Live / Som</b><small class="eg-resumo">Ninguém escalado</small></span>
+          <span class="eg-qtd">0</span>
+          <button type="button" class="eg-add" onclick="event.stopPropagation();addMembroAbrindo('midia')" title="Adicionar pessoa" aria-label="Adicionar pessoa em Mídia · Live / Som"><i class="fa-solid fa-plus"></i></button>
+          <i class="fa-solid fa-chevron-down eg-seta"></i>
+        </div>
+        <div class="eg-corpo">
+          <div class="escala-membros" id="membros-midia"></div>
+          <button class="btn-add-membro" onclick="addMembro('midia')"><i class="fa-solid fa-plus"></i> Adicionar pessoa</button>
+        </div>
       </div>
     </div>
     </div>
   </div>
 
   <!-- Avisar Escalados via WhatsApp -->
-  <div class="wa-card" id="whatsappCard">
-    <div class="wa-card-header">
-      <h2><i class="fa-brands fa-whatsapp"></i> Avisar Escalados</h2>
+  <div class="wa-card wa-retratil wa-fechado" id="whatsappCard">
+    <div class="wa-card-header" onclick="this.parentNode.classList.toggle('wa-fechado')" role="button">
+      <h2><i class="fa-brands fa-whatsapp"></i> <span class="h2-txt">Avisar Escalados<small>Mensagem pronta pelo WhatsApp</small></span></h2>
+      <i class="fa-solid fa-chevron-down wa-seta"></i>
     </div>
     <p class="wa-desc">Envie um aviso pronto pelo WhatsApp para cada pessoa escalada nesta semana. Os contatos vêm do cadastro em Configuração.</p>
 
@@ -4002,7 +4076,8 @@ function addMembro(grupo, valorInicial, funcaoInicial){
   var c=document.getElementById('membros-'+grupo);
   var l=document.createElement('div'); l.className='escala-linha';
   var lista=FUNCOES_ESCALA[grupo];
-  var html='<select class="membroSelect">'+opcoesContatos(valorInicial||'')+'</select>';
+  var ini=String(valorInicial||'').trim().charAt(0).toUpperCase();
+  var html='<span class="em-ini'+(ini?'':' vazio')+'">'+(ini||'<i class="fa-solid fa-user"></i>')+'</span><select class="membroSelect">'+opcoesContatos(valorInicial||'')+'</select>';
   if(lista){
     var f=(funcaoInicial||'').trim();
     var outro=f && lista.indexOf(f)<0;
@@ -4013,7 +4088,7 @@ function addMembro(grupo, valorInicial, funcaoInicial){
       '<input type="text" class="funcaoOutro'+(outro?'':' oculto')+'" maxlength="24" placeholder="Qual função?" value="'+(outro?f.replace(/"/g,'&quot;'):'')+'" onblur="fecharOutro(this)">';
     l.className+=' tem-funcao';
   }
-  html+='<button class="btn-del-membro" onclick="delMembro(this)"><i class="fa-solid fa-xmark"></i></button>';
+  html+='<button class="btn-del-membro" onclick="delMembro(this)" title="Tirar da escala" aria-label="Tirar da escala"><i class="fa-solid fa-trash-can"></i></button>';
   l.innerHTML=html; c.appendChild(l);
 }
 function mudarFuncao(sel){
@@ -5165,6 +5240,51 @@ function renderizarCalendario(){
     if(hero) hero.classList.toggle('sem-titulo', !(bannerCfg && bannerCfg.titulo));
     return r;
   };
+})();
+
+/* ══ Escala em caixas retráteis: resumo de cada grupo, contagem e abrir/fechar ══ */
+function alternarGrupoEscala(cab, abrir){
+  var g=cab.closest('.escala-grupo'); if(!g) return;
+  var fechar = (abrir===undefined) ? !g.classList.contains('eg-fechado') : !abrir;
+  g.classList.toggle('eg-fechado', fechar);
+  cab.setAttribute('aria-expanded', fechar?'false':'true');
+}
+function addMembroAbrindo(grupo){
+  var g=document.querySelector('.escala-grupo[data-grupo="'+grupo+'"]');
+  if(g) alternarGrupoEscala(g.querySelector('.eg-cab'), true);
+  addMembro(grupo);
+  var linhas=document.querySelectorAll('#membros-'+grupo+' .escala-linha');
+  var ult=linhas[linhas.length-1]; if(ult){ var s=ult.querySelector('.membroSelect'); if(s) setTimeout(function(){ s.focus(); },30); }
+}
+function atualizarResumoEscala(){
+  var total=0;
+  document.querySelectorAll('#cardEscala .escala-grupo[data-grupo]').forEach(function(g){
+    var nomes=[];
+    g.querySelectorAll('.escala-linha').forEach(function(l){
+      var s=l.querySelector('.membroSelect'), v=s?s.value.trim():'';
+      var ini=l.querySelector('.em-ini');
+      if(ini){ var c=v.charAt(0).toUpperCase(); ini.classList.toggle('vazio',!c); ini.innerHTML=c||'<i class="fa-solid fa-user"></i>'; }
+      if(!v) return;
+      var f=(typeof funcaoDaLinha==='function')?funcaoDaLinha(l):'';
+      nomes.push(v.split(/\s+/)[0]+(f?' ('+f+')':''));
+    });
+    total+=nomes.length;
+    var r=g.querySelector('.eg-resumo'); if(r) r.textContent=nomes.length?nomes.join(', '):'Ninguém escalado';
+    var q=g.querySelector('.eg-qtd'); if(q) q.textContent=nomes.length;
+    g.classList.toggle('tem-gente', nomes.length>0);
+  });
+  var el=document.getElementById('escContagem');
+  if(el) el.textContent=total?(total+(total===1?' pessoa escalada':' pessoas escaladas')):'Ninguém escalado ainda';
+}
+(function(){
+  var agendado=false;
+  function agendar(){ if(agendado) return; agendado=true; setTimeout(function(){ agendado=false; atualizarResumoEscala(); },40); }
+  document.addEventListener('change', function(e){ if(e.target && e.target.closest && e.target.closest('#cardEscala')) agendar(); });
+  document.addEventListener('input', function(e){ if(e.target && e.target.closest && e.target.closest('#cardEscala')) agendar(); });
+  document.addEventListener('DOMContentLoaded', function(){
+    if(window.MutationObserver) document.querySelectorAll('#cardEscala .escala-membros').forEach(function(c){ new MutationObserver(agendar).observe(c,{childList:true}); });
+    agendar();
+  });
 })();
 </script>
 
