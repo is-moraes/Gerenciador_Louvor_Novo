@@ -314,6 +314,7 @@ function abrirMix(retorno) {
   retornoAtual = retorno;
   // A TRAVA: a partir daqui, esta conexão só consegue mexer neste AUX.
   mesa.travarNoAux(Number(retorno.aux));
+  travar(false, true);
   montarMix();
   atualizarStatus(mesa.status);
   $('aviso-teste').classList.toggle('escondido', !modoTeste);
@@ -321,6 +322,7 @@ function abrirMix(retorno) {
   mostrarTela('tela-mix');
   manterTelaLigada();
   girar(preferenciaGiro());
+  iniciarMedidores();
 }
 
 /* ---------- Girar a tela (opcional; por padrão segue o celular) ---------- */
@@ -342,12 +344,14 @@ async function girar(modo) {
     else if (modo && screen.orientation && screen.orientation.lock) await screen.orientation.lock(modo);
   } catch (e) {}
 }
-$('btn-girar').onclick = () => {
+function alternarGiro() {
   // Alterna entre "deitada" e "livre" (segue o celular).
   const novo = preferenciaGiro() === 'landscape' ? null : 'landscape';
   try { if (novo) localStorage.setItem('meuRetorno.giro', novo); else localStorage.removeItem('meuRetorno.giro'); } catch (e) {}
   girar(novo);
-};
+  return novo;
+}
+$('btn-girar').onclick = alternarGiro;
 // Saiu da tela do retorno? Volta a deixar o celular girar livremente.
 const _mostrarTelaOriginal = mostrarTela;
 mostrarTela = function (id) {
@@ -355,100 +359,216 @@ mostrarTela = function (id) {
   _mostrarTelaOriginal(id);
 };
 
+/* =====================================================================
+   Preferências e dados guardados no aparelho
+     meuRetorno.prefs                  -> { tam: 'P'|'M'|'G', medidores, entrada }
+     meuRetorno.local.<min>|<quem>|<aux> -> { cores, fixos, cenas, cenaAtiva, cenaAlterada }
+   ===================================================================== */
+const CHAVE_PREFS = 'meuRetorno.prefs';
+function lerJson(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function gravarJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+let prefs = Object.assign({ tam: 'M', medidores: true, entrada: null }, lerJson(CHAVE_PREFS) || {});
+function salvarPrefs() { gravarJson(CHAVE_PREFS, prefs); }
+
+function chaveLocal() {
+  const r = retornoAtual || {};
+  return 'meuRetorno.local.' + ((perfil && perfil.ministerioId) || '') + '|' + (r.email || r.nome || 'eu') + '|' + r.aux;
+}
+let local = null;
+function carregarLocal() { local = Object.assign({ cores: {}, fixos: [], cenas: [], cenaAtiva: null, cenaAlterada: false }, lerJson(chaveLocal()) || {}); }
+function salvarLocal() { gravarJson(chaveLocal(), local); }
+
+const CORES = ['#29d9ec', '#3ddc97', '#ffd166', '#ff9f43', '#ff5d5d', '#b48cff', '#ff7ac6', '#e9ecf1'];
+const COR_PADRAO = { i: '#29d9ec', l: '#3ddc97', p: '#3ddc97', f: '#b48cff' };
+
+/* ---------- Atalhos de tela ---------- */
+function mk(tag, cls, texto) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+let timerToast = null;
+function toast(msg) {
+  const t = $('mx-toast');
+  t.textContent = msg; t.classList.add('vis');
+  clearTimeout(timerToast); timerToast = setTimeout(() => t.classList.remove('vis'), 2200);
+}
+
+/* ---------- Painel que sobe de baixo ---------- */
+let folhaAoFechar = null;
+function abrirFolha(titulo, montar) {
+  if (folhaAoFechar) { const f = folhaAoFechar; folhaAoFechar = null; f(); }
+  $('folha-titulo').textContent = titulo;
+  const corpo = $('folha-corpo');
+  corpo.innerHTML = '';
+  montar(corpo);
+  const folha = $('folha');
+  folha.classList.remove('escondido');
+  requestAnimationFrame(() => folha.classList.add('aberta'));
+}
+function fecharFolha() {
+  const folha = $('folha');
+  if (folha.classList.contains('escondido')) return;
+  folha.classList.remove('aberta');
+  setTimeout(() => { if (!folha.classList.contains('aberta')) folha.classList.add('escondido'); }, 220);
+  if (folhaAoFechar) { const f = folhaAoFechar; folhaAoFechar = null; f(); }
+}
+$('folha-fundo').onclick = fecharFolha;
+$('folha-fechar').onclick = fecharFolha;
+// Botão "voltar" do Android fecha o painel primeiro.
+document.addEventListener('backbutton', (e) => { if (!$('folha').classList.contains('escondido')) { e.preventDefault(); fecharFolha(); } });
+
+/* =====================================================================
+   TELA 3 — O RETORNO
+   ===================================================================== */
+let faixas = [];          // faixas dos canais (na ordem da tela)
+let faixaMaster = null;   // volume geral do retorno (se liberado)
+let auxEstereo = false;
+
 function montarMix() {
   faixasPorChave = {};
+  faixas = [];
+  faixaMaster = null;
+  dimDe = null;
+  carregarLocal();
   const r = retornoAtual;
   const aux = Number(r.aux);
   const par = mesa.parEstereo('a', aux);
+  auxEstereo = !!par;
 
   $('mix-titulo').textContent = r.nome ? `Retorno de ${r.nome}` : 'Meu retorno';
-  $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par : ''} — ${mesa.nomeDoCanal('a', aux)}`;
+  $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par + ' (estéreo)' : ''} · ${mesa.nomeDoCanal('a', aux)} · ${(mesa.modelo || '').toUpperCase()} ${mesa.endereco}`;
+  const area = $('mesa-area');
+  area.dataset.tam = prefs.tam;
+  area.classList.toggle('sem-medidor', !prefs.medidores);
 
-  // Volume geral do retorno
-  const master = $('mix-master');
-  master.innerHTML = '';
-  master.className = 'mesa-master';
-  if (r.master !== false) {
-    const div = document.createElement('div');
-    div.className = 'faixa master';
-    master.appendChild(div);
-    criarFaixa(div, 'GERAL',
-      mesa.chavesDoMasterAux(aux, 'mix'), mesa.chavesDoMasterAux(aux, 'mute'));
-  } else {
-    master.classList.add('escondido');
-  }
-
-  // Só os canais liberados pelo responsável pela mesa
+  // Só os canais liberados pelo responsável pela mesa (os fixados pelo músico vêm primeiro)
   const lista = $('mix-canais');
   lista.innerHTML = '';
-  const ids = Array.isArray(r.canais) ? r.canais : [];
-  let mostrados = 0;
-  for (const id of ids) {
+  const validos = [];
+  for (const id of (Array.isArray(r.canais) ? r.canais : [])) {
     const [tipo, numeroTexto] = String(id).split('.');
     const numero = Number(numeroTexto);
     if (!mesa.capacidades[tipo] || numero < 1 || numero > mesa.capacidades[tipo]) continue;
     if (mesa.ehLadoDireitoDeUmPar(tipo, numero)) continue;
-    const div = document.createElement('div');
-    div.className = 'faixa';
-    lista.appendChild(div);
-    criarFaixa(div, rotuloCanal(tipo, numero),
-      mesa.chavesDoEnvio(tipo, numero, aux, 'value'),
-      mesa.chavesDoEnvio(tipo, numero, aux, 'mute'));
-    mostrados++;
+    validos.push({ id: `${tipo}.${numero}`, tipo, numero });
   }
-  if (!mostrados) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao responsável pela mesa para escolher os seus canais no gerenciador.</p>';
+  const fixos = local.fixos.filter((id) => validos.some((c) => c.id === id));
+  const ordem = [...fixos.map((id) => validos.find((c) => c.id === id)), ...validos.filter((c) => !fixos.includes(c.id))];
+  for (const c of ordem) {
+    const div = mk('div');
+    lista.appendChild(div);
+    faixas.push(criarFaixa(div, {
+      id: c.id, tipo: c.tipo, numero: c.numero,
+      titulo: rotuloCanal(c.tipo, c.numero),
+      cor: local.cores[c.id] || COR_PADRAO[c.tipo],
+      fixo: fixos.includes(c.id),
+      chavesValor: mesa.chavesDoEnvio(c.tipo, c.numero, aux, 'value'),
+      chavesMute: mesa.chavesDoEnvio(c.tipo, c.numero, aux, 'mute'),
+      chavesPan: auxEstereo ? mesa.chavesDoPan(c.tipo, c.numero, aux) : null,
+    }));
+  }
+  if (!faixas.length) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao responsável pela mesa para escolher os seus canais no gerenciador.</p>';
+
+  // Volume geral do retorno (fica fixo embaixo, perto do polegar)
+  const master = $('mix-master');
+  master.innerHTML = '';
+  master.classList.toggle('escondido', r.master === false);
+  if (r.master !== false) {
+    const div = mk('div');
+    master.appendChild(div);
+    faixaMaster = criarFaixa(div, {
+      id: 'master', master: true, titulo: 'GERAL',
+      chavesValor: mesa.chavesDoMasterAux(aux, 'mix'), chavesMute: mesa.chavesDoMasterAux(aux, 'mute'),
+    });
+  }
+  atualizarCena();
 }
 
 // Converte dB → posição do fader (0..1), procurando pela curva da própria mesa.
 function dbParaFader(db) {
+  if (db === -Infinity) return 0;
   let a = 0, b = 1;
   for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (faderParaDb(m) < db) a = m; else b = m; }
   return (a + b) / 2;
 }
-const MARCAS_DB = [10, 0, -10, -30];
+const MARCAS_DB = { P: [10, 0, -10, -30], M: [10, 0, -10, -20, -30, -50], G: [10, 5, 0, -5, -10, -20, -30, -50] };
 
-// Cria uma faixa no estilo da Ui24R, deitada (nome, MUTE, fader horizontal, dB) e liga à mesa.
-//  chavesValor: chaves que mudam quando arrasta (1ª é a usada para ler)
-//  chavesMute:  chaves que mudam quando aperta M
+function textoPan(p) {
+  const c = Math.round((p - 0.5) * 200);
+  if (Math.abs(c) < 3) return 'C';
+  return (c < 0 ? 'E' : 'D') + Math.abs(c);
+}
+
+const SVG_AJUSTE = '<svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M3 17h6v2H3v-2zm0-12h10v2H3V5zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>';
+
+// Cria uma faixa (nome, M, ajustes, dB e o fader deitado na largura toda) e liga à mesa.
 //
 // O fader SÓ se mexe quando você pega a "capa" (o botão do fader) e arrasta — e ele anda
 // junto com o dedo, sem pular. Encostar na trilha ou arrastar para cima/baixo não muda nada:
 // assim dá para rolar a lista de canais sem mexer em volume sem querer.
-function criarFaixa(div, titulo, chavesValor, chavesMute) {
+function criarFaixa(div, o) {
   div.innerHTML = '';
-  const db = document.createElement('div'); db.className = 'db';
-  const mute = document.createElement('button'); mute.className = 'mute'; mute.textContent = 'MUTE';
-  const fader = document.createElement('div'); fader.className = 'fader';
-  const escala = document.createElement('div'); escala.className = 'escala';
-  const trilho = document.createElement('div'); trilho.className = 'trilho';
-  const capa = document.createElement('div'); capa.className = 'capa';
-  capa.innerHTML = '<i></i><i></i><i></i>';
-  const nome = document.createElement('div'); nome.className = 'nome'; nome.textContent = titulo;
-  fader.append(escala, trilho, capa);
-  div.append(nome, mute, fader, db);
+  div.className = 'faixa' + (o.master ? ' master' : '') + (o.fixo ? ' fixa' : '');
+  if (o.cor) div.style.setProperty('--cor', o.cor);
+  const f = {
+    id: o.id, tipo: o.tipo, numero: o.numero, titulo: o.titulo, master: !!o.master,
+    chavesValor: o.chavesValor, chavesMute: o.chavesMute, chavesPan: o.chavesPan || null,
+    el: div, valor: 0, mutado: false, pan: 0.5, nv: 0, nvR: 0,
+  };
 
-  let valor = 0, arrastando = false;
-  const LARG_CAPA = 30;
-  const curso = () => Math.max(1, fader.clientWidth - LARG_CAPA);
-  const posicionar = () => { capa.style.transform = `translateX(${valor * curso()}px)`; };
+  const cab = mk('div', 'fx-cab');
+  const nome = mk('button', 'nome');
+  nome.append(mk('span', 'fx-cor'), mk('span', 'fx-nome-txt', o.titulo));
+  cab.append(nome);
+  let panBtn = null, dimBtn = null;
+  if (f.chavesPan) { panBtn = mk('button', 'fx-pan'); cab.append(panBtn); }
+  if (f.master) { dimBtn = mk('button', 'fx-dim', 'DIM'); cab.append(dimBtn); }
+  const mute = mk('button', 'mute', f.master ? 'MUTE' : 'M');
+  cab.append(mute);
+  if (!f.master) { const aj = mk('button', 'fx-aj'); aj.innerHTML = SVG_AJUSTE; aj.title = 'Ajustes do canal'; aj.onclick = () => abrirAjuste(f); cab.append(aj); }
+  const db = mk('div', 'db');
+  cab.append(db);
+
+  const fader = mk('div', 'fader');
+  const med = mk('div', 'medidor' + (f.master ? ' l' : '')); const medCapa = mk('i', 'med-capa'); med.append(medCapa);
+  fader.append(med);
+  if (f.master) { const medR = mk('div', 'medidor r'); f.medCapaR = mk('i', 'med-capa'); medR.append(f.medCapaR); fader.append(medR); }
+  const escala = mk('div', 'escala');
+  const trilho = mk('div', 'trilho'); const luz = mk('i', 'trilho-luz'); trilho.append(luz);
+  const capa = mk('div', 'capa'); capa.innerHTML = '<i></i><b></b><i></i>';
+  fader.append(escala, trilho, capa);
+  div.append(cab, fader);
+  f.medCapa = medCapa;
+
+  let arrastando = false, larguraCapa = 34;
+  const curso = () => Math.max(1, fader.clientWidth - larguraCapa);
+  const posicionar = () => {
+    const x = f.valor * curso();
+    capa.style.transform = `translateX(${x}px)`;
+    luz.style.width = Math.max(0, x) + 'px';
+  };
   const desenharEscala = () => {
+    larguraCapa = capa.offsetWidth || 34;
+    fader.style.setProperty('--meia', (larguraCapa / 2) + 'px');
     escala.innerHTML = '';
-    for (const d of MARCAS_DB) {
-      const x = LARG_CAPA / 2 + dbParaFader(d) * curso();
-      const m = document.createElement('span');
-      m.style.left = x + 'px';
-      m.textContent = d > 0 ? '+' + d : String(d);
-      if (d === 0) m.className = 'zero';
+    for (const d of MARCAS_DB[prefs.tam] || MARCAS_DB.M) {
+      const m = mk('span', d === 0 ? 'zero' : '', d > 0 ? '+' + d : String(d));
+      m.style.left = (larguraCapa / 2 + dbParaFader(d) * curso()) + 'px';
       escala.appendChild(m);
     }
   };
-  const mostrarValor = (v) => { valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(valor); posicionar(); };
-  const mostrarMute = (m) => div.classList.toggle('mutado', !!m);
+  const mostrarValor = (v) => { f.valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(f.valor); posicionar(); };
+  const mostrarMute = (m) => { f.mutado = !!m; div.classList.toggle('mutado', f.mutado); };
+  const mostrarPan = (p) => { f.pan = Math.min(1, Math.max(0, Number(p))); if (!isFinite(f.pan)) f.pan = 0.5; if (panBtn) panBtn.textContent = 'PAN ' + textoPan(f.pan); };
+  f.mostrarValor = mostrarValor;
 
-  mostrarValor(mesa.estado[chavesValor[0]] ?? 0);
-  mostrarMute(mesa.estado[chavesMute[0]]);
-  // A altura só é conhecida depois de desenhar a tela (e muda ao girar o celular).
-  const redesenhar = () => { posicionar(); desenharEscala(); };
+  mostrarValor(mesa.estado[f.chavesValor[0]] ?? 0);
+  mostrarMute(mesa.estado[f.chavesMute[0]]);
+  if (f.chavesPan) mostrarPan(mesa.estado[f.chavesPan[0]] ?? 0.5);
+  // A largura só é conhecida depois de desenhar a tela (e muda ao girar o celular).
+  const redesenhar = () => { desenharEscala(); posicionar(); };
   requestAnimationFrame(redesenhar);
   if (window.ResizeObserver) new ResizeObserver(redesenhar).observe(fader);
 
@@ -460,25 +580,33 @@ function criarFaixa(div, titulo, chavesValor, chavesMute) {
     agendado = true;
     setTimeout(() => {
       agendado = false;
-      for (const chave of chavesValor) mesa.enviar(chave, pendente);
+      for (const chave of f.chavesValor) mesa.enviar(chave, pendente);
     }, 40);
   };
 
-  let yInicio = 0, vInicio = 0, idToque = null, timerSoltar = null;
+  // Usado pelas cenas, pelo ajuste fino e pelo DIM
+  f.definir = (v) => { mostrarValor(Math.round(v * 1000) / 1000); for (const chave of f.chavesValor) mesa.enviar(chave, f.valor); };
+  f.definirMute = (m) => { m = m ? 1 : 0; for (const chave of f.chavesMute) mesa.enviar(chave, m); mostrarMute(m); };
+  f.definirPan = (p) => { if (!f.chavesPan) return; p = Math.round(Math.min(1, Math.max(0, p)) * 1000) / 1000; for (const chave of f.chavesPan) mesa.enviar(chave, p); mostrarPan(p); };
+
+  let xInicio = 0, vInicio = 0, idToque = null, timerSoltar = null;
   capa.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (travado) return avisarTrava();
     idToque = e.pointerId;
     try { capa.setPointerCapture(e.pointerId); } catch (x) {}
-    yInicio = e.clientX; vInicio = valor;
+    xInicio = e.clientX; vInicio = f.valor;
     arrastando = true; clearTimeout(timerSoltar);
     div.classList.add('mexendo');
   });
   capa.addEventListener('pointermove', (e) => {
     if (!arrastando || e.pointerId !== idToque) return;
-    const v = Math.round(Math.min(1, Math.max(0, vInicio + (e.clientX - yInicio) / curso())) * 1000) / 1000;
-    if (v === valor) return;
-    valor = v; db.textContent = textoDb(v); posicionar();
+    const v = Math.round(Math.min(1, Math.max(0, vInicio + (e.clientX - xInicio) / curso())) * 1000) / 1000;
+    if (v === f.valor) return;
+    mostrarValor(v);
     enviarSuave(v);
+    if (f.master) cancelarDim();
+    marcarAlterada();
   });
   const soltar = (e) => {
     if (e.pointerId !== idToque) return;
@@ -491,14 +619,457 @@ function criarFaixa(div, titulo, chavesValor, chavesMute) {
   capa.addEventListener('pointercancel', soltar);
 
   mute.onclick = () => {
-    const novo = div.classList.contains('mutado') ? 0 : 1;
-    for (const chave of chavesMute) mesa.enviar(chave, novo);
-    mostrarMute(novo);
+    if (travado) return avisarTrava();
+    f.definirMute(f.mutado ? 0 : 1);
+    marcarAlterada();
   };
+  if (panBtn) panBtn.onclick = () => abrirAjuste(f);
+  nome.onclick = () => { if (f.master) abrirOpcoes(); else abrirAjuste(f); };
+  if (dimBtn) dimBtn.onclick = () => { if (travado) return avisarTrava(); alternarDim(); };
 
   // Quando a MESA avisar que mudou (ex.: o técnico mexeu), atualiza a tela.
-  faixasPorChave[chavesValor[0]] = (v) => { if (!arrastando) mostrarValor(v); };
-  faixasPorChave[chavesMute[0]] = (m) => mostrarMute(m);
+  faixasPorChave[f.chavesValor[0]] = (v) => { if (!arrastando) mostrarValor(v); };
+  faixasPorChave[f.chavesMute[0]] = (m) => mostrarMute(m);
+  if (f.chavesPan) faixasPorChave[f.chavesPan[0]] = (p) => mostrarPan(p);
+  return f;
+}
+
+/* ---------- Medidores de sinal (cada canal e a saída do retorno) ---------- */
+let loopVu = null;
+function nivelMedidor(v) {
+  if (!v) return 0;
+  const db = v * 80 - 80;               // 0..1 da mesa = -80..0 dB
+  return Math.max(0, Math.min(1, (db + 60) / 60));   // mostra de -60 a 0 dB
+}
+function suavizar(atual, alvo) { return alvo > atual ? alvo : atual * 0.88 + alvo * 0.12; }
+function desenharMedidor(capa, nv) { capa.style.transform = `scaleX(${(1 - nv).toFixed(3)})`; }
+function iniciarMedidores() {
+  if (loopVu) return;
+  const passo = () => {
+    if (!$('tela-mix').classList.contains('ativa') || !mesa) { loopVu = null; return; }
+    if (prefs.medidores) {
+      for (const f of faixas) {
+        const nv = suavizar(f.nv, nivelMedidor(mesa.sinalDoCanal(f.tipo, f.numero)));
+        if (Math.abs(nv - f.nv) > 0.004 || (nv === 0 && f.nv !== 0)) { f.nv = nv < 0.004 ? 0 : nv; desenharMedidor(f.medCapa, f.nv); }
+      }
+      if (faixaMaster) {
+        const [l, r] = mesa.sinalDoAux(Number(retornoAtual.aux));
+        faixaMaster.nv = suavizar(faixaMaster.nv, nivelMedidor(l));
+        faixaMaster.nvR = suavizar(faixaMaster.nvR, nivelMedidor(r));
+        desenharMedidor(faixaMaster.medCapa, faixaMaster.nv);
+        desenharMedidor(faixaMaster.medCapaR, faixaMaster.nvR);
+      }
+    }
+    loopVu = requestAnimationFrame(passo);
+  };
+  loopVu = requestAnimationFrame(passo);
+}
+
+/* ---------- Trava (evita mexer sem querer durante o culto) ---------- */
+let travado = false;
+function travar(sim, silencioso) {
+  travado = !!sim;
+  $('tela-mix').classList.toggle('travada', travado);
+  if (!silencioso) toast(travado ? 'Tela travada. Para destravar, segure o cadeado.' : 'Tela destravada.');
+}
+function avisarTrava() { toast('Tela travada: segure o cadeado para destravar.'); }
+(function ligarCadeado() {
+  const b = $('mx-trava');
+  let timer = null;
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!travado) { travar(true); return; }
+    b.classList.add('segurando');
+    timer = setTimeout(() => { timer = null; b.classList.remove('segurando'); travar(false); }, 700);
+  });
+  const parar = () => { if (timer) { clearTimeout(timer); timer = null; avisarTrava(); } b.classList.remove('segurando'); };
+  b.addEventListener('pointerup', parar);
+  b.addEventListener('pointercancel', parar);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+})();
+
+/* ---------- DIM: baixa o volume geral 20 dB por um momento (ex.: para conversar) ---------- */
+let dimDe = null;
+function alternarDim() {
+  if (!faixaMaster) return;
+  if (dimDe == null) {
+    dimDe = faixaMaster.valor;
+    const db = faderParaDb(dimDe);
+    faixaMaster.definir(db === -Infinity ? 0 : dbParaFader(Math.max(-70, db - 20)));
+    faixaMaster.el.classList.add('dim');
+  } else {
+    const volta = dimDe;
+    dimDe = null;
+    faixaMaster.definir(volta);
+    faixaMaster.el.classList.remove('dim');
+  }
+}
+function cancelarDim() { if (dimDe != null) { dimDe = null; if (faixaMaster) faixaMaster.el.classList.remove('dim'); } }
+
+/* ---------- Cenas: guardar e voltar o mix do músico (fica no celular) ---------- */
+function lerMixAtual() {
+  const v = {};
+  for (const f of faixas) v[f.id] = { v: f.valor, m: f.mutado ? 1 : 0, p: f.chavesPan ? f.pan : null };
+  if (faixaMaster) v.master = { v: dimDe != null ? dimDe : faixaMaster.valor, m: faixaMaster.mutado ? 1 : 0 };
+  return v;
+}
+function aplicarCena(c) {
+  let k = 0;
+  const lista = faixaMaster ? [...faixas, faixaMaster] : faixas;
+  cancelarDim();
+  for (const f of lista) {
+    const x = c.valores[f.id];
+    if (!x) continue;
+    // Um pouquinho de intervalo entre os canais para não afogar o Wi-Fi da mesa
+    setTimeout(() => {
+      f.definir(x.v);
+      if (!!x.m !== f.mutado) f.definirMute(x.m);
+      if (f.chavesPan && x.p != null) f.definirPan(x.p);
+    }, 25 * k++);
+  }
+  local.cenaAtiva = c.nome; local.cenaAlterada = false; salvarLocal();
+  atualizarCena();
+  toast('Cena "' + c.nome + '" aplicada.');
+}
+function marcarAlterada() {
+  if (!local || !local.cenaAtiva || local.cenaAlterada) return;
+  local.cenaAlterada = true; salvarLocal(); atualizarCena();
+}
+function atualizarCena() {
+  const el = $('mx-cena-nome');
+  if (!local || !local.cenaAtiva) { el.textContent = local && local.cenas.length ? 'ESCOLHER CENA' : 'SEM CENA'; $('mx-cena').classList.remove('alterada'); return; }
+  el.textContent = local.cenaAtiva.toUpperCase() + (local.cenaAlterada ? ' *' : '');
+  $('mx-cena').classList.toggle('alterada', !!local.cenaAlterada);
+}
+function abrirCenas() {
+  abrirFolha('Cenas do meu retorno', (c) => {
+    c.append(mk('p', 'dica', 'Guarde o seu mix (ensaio, culto, só voz e violão…) e volte a ele com um toque. Fica salvo neste celular.'));
+    const salvar = mk('button', 'btn principal grande', '＋ Salvar o mix atual como cena');
+    salvar.onclick = () => {
+      const nome = (prompt('Nome da cena (ex.: Culto domingo):', '') || '').trim().slice(0, 24);
+      if (!nome) return;
+      const existe = local.cenas.find((x) => x.nome.toLowerCase() === nome.toLowerCase());
+      if (existe && !confirm('Já existe a cena "' + existe.nome + '". Substituir pelo mix atual?')) return;
+      const nova = { nome: existe ? existe.nome : nome, em: Date.now(), valores: lerMixAtual() };
+      if (existe) Object.assign(existe, nova); else local.cenas.push(nova);
+      local.cenaAtiva = nova.nome; local.cenaAlterada = false; salvarLocal(); atualizarCena();
+      toast('Cena "' + nova.nome + '" salva.');
+      abrirCenas();
+    };
+    c.append(salvar);
+    if (local.cenaAtiva && local.cenaAlterada) {
+      const at = mk('button', 'btn grande', '↻ Atualizar "' + local.cenaAtiva + '" com o mix atual');
+      at.style.marginTop = '8px';
+      at.onclick = () => {
+        const x = local.cenas.find((y) => y.nome === local.cenaAtiva);
+        if (x) { x.valores = lerMixAtual(); x.em = Date.now(); }
+        local.cenaAlterada = false; salvarLocal(); atualizarCena(); toast('Cena atualizada.'); abrirCenas();
+      };
+      c.append(at);
+    }
+    if (!local.cenas.length) { c.append(mk('p', 'dica', 'Nenhuma cena salva ainda.')); return; }
+    const ul = mk('div', 'fl-lista');
+    for (const cena of local.cenas) {
+      const li = mk('div', 'fl-item' + (cena.nome === local.cenaAtiva ? ' ativo' : ''));
+      const info = mk('div', 'fl-info');
+      info.append(mk('b', '', cena.nome), mk('small', '', 'Salva em ' + new Date(cena.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })));
+      const usar = mk('button', 'btn mini principal', 'Aplicar');
+      usar.onclick = () => { if (travado) return avisarTrava(); aplicarCena(cena); fecharFolha(); };
+      const apagar = mk('button', 'btn mini', 'Apagar');
+      apagar.onclick = () => {
+        if (!confirm('Apagar a cena "' + cena.nome + '"?')) return;
+        local.cenas = local.cenas.filter((x) => x !== cena);
+        if (local.cenaAtiva === cena.nome) { local.cenaAtiva = null; local.cenaAlterada = false; }
+        salvarLocal(); atualizarCena(); abrirCenas();
+      };
+      li.append(info, usar, apagar);
+      ul.append(li);
+    }
+    c.append(ul);
+  });
+}
+$('mx-cena').onclick = abrirCenas;
+
+/* ---------- Ajustes de um canal (ajuste fino, pan, cor, fixar no topo) ---------- */
+function abrirAjuste(f) {
+  if (travado) return avisarTrava();
+  abrirFolha(f.titulo, (c) => {
+    const visor = mk('div', 'aj-visor');
+    const valorTxt = mk('b', '', textoDb(f.valor) + ' dB');
+    visor.append(mk('small', '', 'Volume no meu retorno'), valorTxt);
+    c.append(visor);
+    const passos = mk('div', 'aj-passos');
+    const mudar = (d) => {
+      let atual = faderParaDb(f.valor);
+      if (atual === -Infinity) atual = -60;
+      f.definir(dbParaFader(Math.min(10, Math.max(-70, atual + d))));
+      valorTxt.textContent = textoDb(f.valor) + ' dB';
+      marcarAlterada();
+    };
+    for (const [rot, d] of [['−3', -3], ['−1', -1], ['0 dB', null], ['+1', 1], ['+3', 3]]) {
+      const b = mk('button', 'btn' + (d == null ? ' principal' : ''), rot);
+      b.onclick = () => {
+        if (d == null) { f.definir(dbParaFader(0)); valorTxt.textContent = textoDb(f.valor) + ' dB'; marcarAlterada(); }
+        else mudar(d);
+      };
+      passos.append(b);
+    }
+    c.append(passos);
+
+    const mudo = mk('button', 'btn grande' + (f.mutado ? ' perigo' : ''), f.mutado ? 'Canal mudo (toque para ligar)' : 'Silenciar este canal');
+    mudo.onclick = () => { f.definirMute(f.mutado ? 0 : 1); marcarAlterada(); abrirAjuste(f); };
+    c.append(mudo);
+
+    // Pan (só quando o retorno é estéreo)
+    c.append(mk('h3', 'aj-tit', 'Pan (esquerda / direita)'));
+    if (f.chavesPan) {
+      const linha = mk('div', 'aj-pan');
+      const rot = mk('b', '', textoPan(f.pan));
+      const r = document.createElement('input');
+      r.type = 'range'; r.min = 0; r.max = 100; r.step = 1; r.value = Math.round(f.pan * 100);
+      r.oninput = () => { f.definirPan(Number(r.value) / 100); rot.textContent = textoPan(f.pan); marcarAlterada(); };
+      const centro = mk('button', 'btn mini', 'Centro');
+      centro.onclick = () => { r.value = 50; f.definirPan(0.5); rot.textContent = 'C'; marcarAlterada(); };
+      linha.append(mk('span', '', 'E'), r, mk('span', '', 'D'), rot, centro);
+      c.append(linha);
+    } else {
+      c.append(mk('p', 'dica', 'O pan aparece quando o seu retorno é estéreo (dois AUX em par, ex.: in-ear estéreo). Fale com o responsável pela mesa.'));
+    }
+
+    // Cor e fixar no topo (só neste celular)
+    c.append(mk('h3', 'aj-tit', 'Cor e posição'));
+    const cores = mk('div', 'aj-cores');
+    const atual = local.cores[f.id] || COR_PADRAO[f.tipo];
+    for (const cor of CORES) {
+      const b = mk('button', 'aj-cor' + (cor === atual ? ' sel' : ''));
+      b.style.background = cor;
+      b.title = 'Usar esta cor';
+      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); abrirAjuste(f); };
+      cores.append(b);
+    }
+    c.append(cores);
+    const fixo = local.fixos.includes(f.id);
+    const bf = mk('button', 'btn grande', fixo ? '📌 Desafixar do topo' : '📌 Fixar no topo da lista');
+    bf.onclick = () => {
+      local.fixos = fixo ? local.fixos.filter((x) => x !== f.id) : [...local.fixos, f.id];
+      salvarLocal(); fecharFolha(); montarMix();
+    };
+    c.append(bf);
+  });
+}
+
+/* ---------- Menu ⚙ (opções do retorno) ---------- */
+function abrirOpcoes() {
+  abrirFolha('Opções', (c) => {
+    c.append(mk('h3', 'aj-tit', 'Tamanho das faixas'));
+    const tam = mk('div', 'seg');
+    for (const [v, rot] of [['P', 'Compacto'], ['M', 'Médio'], ['G', 'Grande']]) {
+      const b = mk('button', prefs.tam === v ? 'sel' : '', rot);
+      b.onclick = () => { prefs.tam = v; salvarPrefs(); montarMix(); abrirOpcoes(); };
+      tam.append(b);
+    }
+    c.append(tam);
+    c.append(mk('p', 'dica', 'Compacto mostra mais canais na tela; Grande deixa o fader maior e mais fácil de pegar.'));
+
+    const med = mk('button', 'btn grande', prefs.medidores ? 'Medidores de sinal: ligados' : 'Medidores de sinal: desligados');
+    med.onclick = () => { prefs.medidores = !prefs.medidores; salvarPrefs(); $('mesa-area').classList.toggle('sem-medidor', !prefs.medidores); abrirOpcoes(); };
+    c.append(med);
+
+    const gir = mk('button', 'btn grande', preferenciaGiro() === 'landscape' ? '⟳ Tela deitada (toque para liberar)' : '⟳ Deitar a tela');
+    gir.onclick = () => { alternarGiro(); abrirOpcoes(); };
+    c.append(gir);
+
+    const grav = mk('button', 'btn grande', '🎙️ Minhas gravações (' + Gravador.lista().length + ')');
+    grav.onclick = abrirGravacoes;
+    c.append(grav);
+
+    if (local && (Object.keys(local.cores).length || local.fixos.length)) {
+      const rest = mk('button', 'btn grande', 'Voltar cores e ordem ao padrão');
+      rest.onclick = () => { local.cores = {}; local.fixos = []; salvarLocal(); fecharFolha(); montarMix(); };
+      c.append(rest);
+    }
+    if (perfil && perfil.tecnico) {
+      const tec = mk('button', 'btn grande', '⚙️ Área do técnico');
+      tec.onclick = () => { fecharFolha(); abrirTecnico(); };
+      c.append(tec);
+    }
+    const troca = mk('button', 'btn grande', 'Trocar mesa');
+    troca.onclick = () => { fecharFolha(); if (mesa) mesa.desconectar(); mesa = null; mostrarTela('tela-conectar'); };
+    c.append(troca);
+  });
+}
+$('mx-menu').onclick = abrirOpcoes;
+
+/* =====================================================================
+   GRAVAR O RETORNO
+   A Ui24R não manda áudio pelo Wi-Fi (só os comandos). Então o app grava o
+   que ENTRA no celular: com um cabo vindo do retorno (fone/receptor do in-ear
+   ou saída AUX) numa interface/adaptador USB-C, grava exatamente o que o
+   músico ouve; sem cabo, grava pelo microfone (som do ambiente).
+   ===================================================================== */
+function tempoTexto(s) {
+  s = Math.max(0, Math.floor(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0');
+}
+function tamanhoTexto(b) { return b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' kB'; }
+
+let timerRec = null;
+function atualizarBotaoRec() {
+  const b = $('mx-rec');
+  b.classList.toggle('gravando', Gravador.gravando);
+  $('mx-rec-tempo').textContent = Gravador.gravando ? tempoTexto(Gravador.tempo()) : 'REC';
+}
+function nomeDaGravacao() {
+  const r = retornoAtual || {};
+  const quando = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return 'Retorno' + (r.nome ? ' ' + r.nome : '') + ' ' + quando;
+}
+
+function abrirGravacao() {
+  if (!Gravador.suportado()) { toast('Este celular não permite gravar áudio pelo app.'); return; }
+  abrirFolha('Gravar meu retorno', (c) => {
+    let loop = null;
+    const visor = mk('div', 'gv-visor');
+    const tempo = mk('b', 'gv-tempo', Gravador.gravando ? tempoTexto(Gravador.tempo()) : '00:00');
+    const medidor = mk('div', 'gv-medidor'); const medCapa = mk('i', 'med-capa'); medidor.append(medCapa);
+    const estado = mk('small', 'gv-estado', Gravador.gravando ? '● Gravando' : 'Pronto para gravar');
+    if (Gravador.gravando) estado.style.color = '#ff6b5e';
+    visor.append(estado, tempo, medidor);
+    c.append(visor);
+    const alerta = mk('p', 'gv-alerta');
+    c.append(alerta);
+
+    if (Gravador.gravando) {
+      const parar = mk('button', 'btn perigo grande', '■ Parar e salvar');
+      parar.onclick = async () => {
+        parar.disabled = true; parar.textContent = 'Salvando…';
+        clearInterval(timerRec); timerRec = null;
+        const g = await Gravador.parar();
+        atualizarBotaoRec();
+        if (g && g.erro) toast('A gravação foi salva com problema: ' + g.erro);
+        else toast('Gravação salva (' + tempoTexto(g ? g.dur : 0) + ').');
+        abrirGravacoes();
+      };
+      c.append(parar);
+      c.append(mk('p', 'dica', 'Deixe o app aberto nesta tela até terminar: se o celular sair do app, a gravação pode parar.'));
+    } else {
+      c.append(mk('label', '', 'De onde vem o som'));
+      const sel = document.createElement('select');
+      sel.append(new Option('Procurando entradas…', ''));
+      c.append(sel);
+      const ini = mk('button', 'btn principal grande', '● Começar a gravar');
+      ini.style.marginTop = '10px';
+      ini.disabled = true;
+      ini.onclick = async () => {
+        try {
+          await Gravador.iniciar(nomeDaGravacao());
+          clearInterval(timerRec);
+          timerRec = setInterval(atualizarBotaoRec, 500);
+          atualizarBotaoRec();
+          manterTelaLigada();
+          abrirGravacao();
+        } catch (e) { alerta.textContent = 'Não consegui começar: ' + (e.message || e); }
+      };
+      c.append(ini);
+      const ajuda = mk('details', 'gv-ajuda');
+      ajuda.innerHTML = '<summary>Como ligar o cabo para gravar o que eu ouço?</summary>' +
+        '<p>A mesa não manda o som pelo Wi-Fi, então o som precisa entrar no celular por cabo:</p>' +
+        '<ul><li><b>In-ear sem fio:</b> do fone de saída do receptor (bodypack), use um cabo divisor (Y): um lado no seu fone, o outro numa <b>interface de áudio USB-C</b> ou adaptador com entrada de microfone ligado no celular.</li>' +
+        '<li><b>Fone com fio / amplificador de fone:</b> mesma ideia, dividindo a saída que vai para o seu fone.</li>' +
+        '<li><b>Direto da mesa:</b> o técnico pode mandar uma saída AUX para a interface ligada no celular.</li></ul>' +
+        '<p>Saída de fone é mais forte que microfone: comece com o volume baixo e suba até o medidor ficar verde/amarelo, sem chegar no vermelho.</p>' +
+        '<p>Sem cabo, o app grava pelo microfone do celular (som do ambiente).</p>';
+      c.append(ajuda);
+
+      const preencher = async () => {
+        try {
+          await Gravador.abrirEntrada(prefs.entrada);
+        } catch (e) {
+          try { prefs.entrada = null; salvarPrefs(); await Gravador.abrirEntrada(null); }
+          catch (e2) { sel.innerHTML = ''; sel.append(new Option('Sem acesso ao microfone', '')); alerta.textContent = 'Permita o acesso ao microfone para o app gravar (Configurações do Android → Apps → Meu Retorno → Permissões).'; return; }
+        }
+        const entradas = await Gravador.listarEntradas();
+        sel.innerHTML = '';
+        sel.append(new Option('Automático (cabo, se estiver ligado)', ''));
+        for (const x of entradas) if (x.id && x.id !== 'default') sel.append(new Option(x.nome, x.id));
+        sel.value = prefs.entrada && entradas.some((x) => x.id === prefs.entrada) ? prefs.entrada : '';
+        ini.disabled = false;
+      };
+      sel.onchange = async () => {
+        prefs.entrada = sel.value || null; salvarPrefs();
+        try { await Gravador.abrirEntrada(prefs.entrada); alerta.textContent = ''; }
+        catch (e) { alerta.textContent = 'Não consegui abrir esta entrada: ' + (e.message || e); }
+      };
+      preencher();
+    }
+
+    const lista = mk('button', 'btn link', 'Minhas gravações (' + Gravador.lista().length + ')');
+    lista.onclick = abrirGravacoes;
+    c.append(lista);
+
+    // Medidor da entrada enquanto o painel está aberto
+    let pico = 0, nv = 0, picoEm = 0;
+    const passo = () => {
+      const n = Gravador.nivel();
+      const alvo = n.pico > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(n.pico) + 60) / 60)) : 0;
+      nv = suavizar(nv, alvo);
+      desenharMedidor(medCapa, nv);
+      if (n.pico > 0.98) { pico = 1; picoEm = Date.now(); }
+      else if (Date.now() - picoEm > 1500) pico = 0;
+      alerta.textContent = pico ? 'Sinal alto demais (vai distorcer): abaixe o volume da saída que entra no celular.' : (alerta.textContent.startsWith('Sinal alto') ? '' : alerta.textContent);
+      if (Gravador.gravando) tempo.textContent = tempoTexto(Gravador.tempo());
+      loop = requestAnimationFrame(passo);
+    };
+    loop = requestAnimationFrame(passo);
+    folhaAoFechar = () => { cancelAnimationFrame(loop); if (!Gravador.gravando) Gravador.fecharEntrada(); };
+  });
+}
+$('mx-rec').onclick = abrirGravacao;
+
+let audioTocando = null;
+function abrirGravacoes() {
+  abrirFolha('Minhas gravações', (c) => {
+    const lista = Gravador.lista();
+    if (!lista.length) { c.append(mk('p', 'dica', 'Nenhuma gravação ainda. Toque em REC, no alto da tela do retorno, para gravar.')); return; }
+    c.append(mk('p', 'dica', 'Ficam guardadas neste celular. Use "Enviar" para mandar pelo WhatsApp, salvar no Drive etc.'));
+    const ul = mk('div', 'fl-lista');
+    for (const g of lista) {
+      const li = mk('div', 'fl-item gv-item');
+      const info = mk('div', 'fl-info');
+      const det = [new Date(g.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })];
+      if (g.dur) det.push(tempoTexto(g.dur));
+      if (g.bytes) det.push(tamanhoTexto(g.bytes));
+      if (g.andamento) det.push(Gravador.gravando && Gravador.idAtual() === g.id ? 'gravando…' : 'interrompida');
+      info.append(mk('b', '', g.nome), mk('small', '', det.join(' · ')));
+      const botoes = mk('div', 'gv-botoes');
+      const ouvir = mk('button', 'btn mini', '▶ Ouvir');
+      const enviar = mk('button', 'btn mini principal', 'Enviar');
+      const apagar = mk('button', 'btn mini', 'Apagar');
+      const emAndamento = Gravador.gravando && Gravador.idAtual() === g.id;
+      ouvir.disabled = enviar.disabled = apagar.disabled = emAndamento;
+      ouvir.onclick = async () => {
+        try {
+          const url = await Gravador.urlPara(g);
+          if (audioTocando) audioTocando.pause();
+          const a = li.querySelector('audio') || document.createElement('audio');
+          a.controls = true; a.src = url; li.append(a); a.play().catch(() => {});
+          audioTocando = a;
+        } catch (e) { toast('Não consegui abrir: ' + (e.message || e)); }
+      };
+      enviar.onclick = async () => { try { await Gravador.compartilhar(g); } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Não consegui enviar: ' + (e.message || e)); } };
+      apagar.onclick = async () => {
+        if (!confirm('Apagar "' + g.nome + '"?')) return;
+        await Gravador.apagar(g);
+        abrirGravacoes();
+      };
+      botoes.append(ouvir, enviar, apagar);
+      li.append(info, botoes);
+      ul.append(li);
+    }
+    c.append(ul);
+    folhaAoFechar = () => { if (audioTocando) { audioTocando.pause(); audioTocando = null; } };
+  });
 }
 
 /* ---------- Mudanças vindas da mesa ---------- */
@@ -520,7 +1091,7 @@ function atualizarStatus(status) {
   $('aviso-reconectando').classList.toggle('escondido', status !== 'reconectando');
 }
 
-/* ---------- Botões do rodapé ---------- */
+/* ---------- Botões antigos (continuam funcionando pelo menu) ---------- */
 
 $('btn-trocar-mesa').onclick = () => {
   if (mesa) mesa.desconectar();
@@ -538,7 +1109,8 @@ async function manterTelaLigada() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if ($('tela-mix').classList.contains('ativa')) manterTelaLigada();
+  if ($('tela-mix').classList.contains('ativa') || Gravador.gravando) manterTelaLigada();
+  if ($('tela-mix').classList.contains('ativa')) iniciarMedidores();
   if (Conta.logado()) carregarPerfil(false);   // pega mudanças feitas no gerenciador (se tiver internet)
 });
 
