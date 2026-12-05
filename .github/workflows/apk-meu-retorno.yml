@@ -66,6 +66,11 @@ jobs:
             x=x.replace('<application','<application android:usesCleartextTraffic=\"true\"');
             fs.writeFileSync(p,x);
           }
+          // Gravar o retorno: o app precisa poder usar a entrada de áudio (cabo/interface USB ou microfone)
+          for (const perm of ['android.permission.RECORD_AUDIO','android.permission.MODIFY_AUDIO_SETTINGS']) {
+            if (!x.includes(perm)) { x=x.replace('</manifest>','    <uses-permission android:name=\"'+perm+'\" />\n</manifest>'); fs.writeFileSync(p,x); }
+          }
+          console.log(x.includes('RECORD_AUDIO')?'ok: gravar audio':'FALHOU gravar audio');
           console.log(x.includes('meuretorno')?'ok: meuretorno://':'FALHOU');
           console.log(x.includes('usesCleartextTraffic')?'ok: conexao local (ws://) liberada':'FALHOU cleartext');
           "
