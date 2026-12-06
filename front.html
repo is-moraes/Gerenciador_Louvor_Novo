@@ -935,6 +935,16 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
 #mtPlayer{height:100%}
 @media(max-width:760px){.mt-ov{padding:0}.mt-box{max-width:none;height:100%;border-radius:0;border:none}}
 
+
+/* ── Ordem do culto retrátil, no fim da página (06/12/2026) ── */
+.setlist .sl-h{cursor:pointer;border-radius:12px;margin:0;padding:.15rem .2rem;-webkit-tap-highlight-color:transparent}
+.setlist .sl-h:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.setlist .sl-h .count-pill{margin-left:auto}
+.setlist .sl-seta{color:var(--fg3);font-size:.8rem;transition:transform .2s;flex-shrink:0}
+.setlist:not(.sl-fechado) .sl-seta{transform:rotate(180deg)}
+.setlist:not(.sl-fechado) .sl-h{margin-bottom:.55rem}
+.setlist.sl-fechado{padding-bottom:1rem}
+.setlist.sl-fechado .sl-list{display:none}
 </style>
 </head>
 <body>
@@ -1018,11 +1028,6 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
       <div class="alt-wrap" id="cultoAlt"></div>
     </div>
 
-    <div class="setlist" id="setlistBox">
-        <div class="sl-h"><h3><i class="fa-solid fa-list-ol"></i> Ordem do culto</h3><span class="count-pill" id="slCount" style="display:none"></span></div>
-        <ol class="sl-list" id="setlist"><li class="sl-vazio">Carregando…</li></ol>
-      </div>
-
     <div class="panel" id="secRepertorio">
       <div class="sec-h">
         <h2>
@@ -1055,6 +1060,12 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
         <button class="q" onclick="irPara('ajuda')"><span class="q-i"><i class="fa-solid fa-circle-question"></i></span>Ajuda</button>
         <button class="q ret-link" style="display:none" onclick="abrirMeuRetorno()"><span class="q-i"><i class="fa-solid fa-headphones"></i></span>Meu Retorno</button>
       </div>
+    </div>
+
+    <!-- Ordem do culto: no fim da página, fechada; abre ao tocar -->
+    <div class="setlist sl-fechado" id="setlistBox">
+      <div class="sl-h" role="button" tabindex="0" aria-expanded="false" aria-controls="setlist" onclick="alternarOrdem()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();alternarOrdem();}"><h3><i class="fa-solid fa-list-ol"></i> Ordem do culto</h3><span class="count-pill" id="slCount" style="display:none"></span><i class="fa-solid fa-chevron-down sl-seta" aria-hidden="true"></i></div>
+      <ol class="sl-list" id="setlist"><li class="sl-vazio">Carregando…</li></ol>
     </div>
   </section>
 
@@ -2673,6 +2684,14 @@ function fecharMultitrack(){
   document.body.style.overflow='';
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&el('mtOverlay').classList.contains('aberto')) fecharMultitrack(); });
+
+/* Ordem do culto: abre e fecha ao tocar no título */
+function alternarOrdem(){
+  var b=el('setlistBox'); if(!b) return;
+  var abrir=b.classList.contains('sl-fechado');
+  b.classList.toggle('sl-fechado',!abrir);
+  var h=b.querySelector('.sl-h'); if(h) h.setAttribute('aria-expanded',abrir?'true':'false');
+}
 </script>
 
 <!-- Modal Metrônomo -->
