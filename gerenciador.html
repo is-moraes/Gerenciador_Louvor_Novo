@@ -1448,6 +1448,119 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .splash-g small{ font-size:.85rem; color:rgba(255,255,255,.75); }
   .sg-spin{ width:26px; height:26px; margin-top:1rem; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#f5b83d; animation:sgGira .8s linear infinite; }
   @keyframes sgGira{ to{ transform:rotate(360deg); } }
+
+  /* ══ REDESIGN A (12/2026) · etapa 1 — cores, componentes, 5 módulos e barra Publicar (só apresentação) ══ */
+  :root{
+    --bg:#0E1117; --surface:#171B23; --surface2:#1E232D; --fg:#E8EBF2; --fg2:#9CA5B4; --border:#2A303C;
+    --accent:#8F7BFF; --accent2:#8F7BFF; --grad:linear-gradient(#6D55F0,#6D55F0); --tile-ic:rgba(143,123,255,.15);
+    --radius:14px; --radius-sm:10px; --shadow:none; --shadow-lg:0 10px 30px rgba(0,0,0,.45); --danger:#F87171;
+    --c-mus:#A898FF; --c-age:#7AAAF7; --c-equ:#45C2B1; --c-adm:#A3ACBA; --c-age-f:#2F6FD8;
+    --c-mus-s:rgba(143,123,255,.15); --c-age-s:rgba(122,170,247,.15); --c-equ-s:rgba(69,194,177,.15); --c-adm-s:rgba(163,172,186,.15);
+    --c-ok:#4ADE80; --c-ok-s:rgba(74,222,128,.13); --c-warn:#F0A04B; --c-warn-s:rgba(240,160,75,.15); --c-err:#F87171; --c-err-s:rgba(248,113,113,.13);
+    --destaque:var(--c-age); --destaque-grad:var(--c-age-f); --destaque-fg:#fff; --destaque-suave:var(--c-age-s); --destaque-txt:var(--c-age);
+    --appbar-cor:var(--surface); --appbar:var(--surface);
+    --lg-p:#f1e2c9; --lg-c1:#f3d39a; --lg-c2:#c48a45;
+  }
+  [data-theme="claro"]{
+    --bg:#F5F6FA; --surface:#FFFFFF; --surface2:#F0F2F7; --fg:#121826; --fg2:#566072; --border:#E3E6ED;
+    --accent:#5B3FE0; --accent2:#5B3FE0; --grad:linear-gradient(#5B3FE0,#5B3FE0); --tile-ic:#EEEAFD;
+    --shadow:none; --shadow-lg:0 10px 30px rgba(18,24,38,.14); --danger:#C22B2B;
+    --c-mus:#5B3FE0; --c-age:#1C64D6; --c-equ:#0B7568; --c-adm:#4B5563; --c-age-f:#1C64D6;
+    --c-mus-s:#EEEAFD; --c-age-s:#E6EFFC; --c-equ-s:#E1F3F0; --c-adm-s:#EDEFF2;
+    --c-ok:#15803D; --c-ok-s:#E7F5EC; --c-warn:#A3520A; --c-warn-s:#FDF1E1; --c-err:#C22B2B; --c-err-s:#FCEBEB;
+    --lg-p:#5b3d28; --lg-c1:#d9a85c; --lg-c2:#8a5a30;
+  }
+  body{ --mod:var(--accent); --mod-s:var(--tile-ic); }
+  body[data-secao="agenda"]{ --mod:var(--c-age); --mod-s:var(--c-age-s); }
+  body[data-secao="musicas"]{ --mod:var(--c-mus); --mod-s:var(--c-mus-s); }
+  body[data-secao="escalas"]{ --mod:var(--c-equ); --mod-s:var(--c-equ-s); }
+  body[data-secao="config"], body[data-secao="plano"]{ --mod:var(--c-adm); --mod-s:var(--c-adm-s); }
+
+  /* Componentes base: cartão com linha fina, sem sombra; botões de 40 px */
+  .card{ border-radius:var(--radius); box-shadow:none; animation:none; }
+  .secao .card-header h2 > i:first-child{ color:var(--mod); }
+  .secao-titulo i{ color:var(--mod); }
+  .btn-add{ box-shadow:none !important; border-radius:var(--radius-sm) !important; }
+  .btn-grande{ width:auto; display:inline-flex; height:40px; padding:0 1rem; border-radius:var(--radius-sm); background:var(--tile-ic) !important; color:var(--accent) !important;
+    box-shadow:none !important; font-size:.88rem; font-weight:600; }
+  .btn-grande:hover{ transform:none; filter:brightness(.97); }
+  .selo{ display:inline-flex; align-items:center; padding:.18rem .6rem; border-radius:999px; background:var(--surface2); color:var(--fg); font-size:.74rem; font-weight:600; white-space:nowrap; }
+  .side-nav-item.ativo{ background:var(--mod-s); color:var(--mod); box-shadow:none; }
+  .side-nav-item[data-secao="agenda"].ativo{ background:var(--c-age-s); color:var(--c-age); }
+  .side-nav-item[data-secao="musicas"].ativo{ background:var(--c-mus-s); color:var(--c-mus); }
+  .side-nav-item[data-secao="escalas"].ativo{ background:var(--c-equ-s); color:var(--c-equ); }
+  .side-nav-item[data-secao="config"].ativo, .side-nav-item[data-secao="plano"].ativo{ background:var(--c-adm-s); color:var(--c-adm); }
+  .btn-salvar{ background:var(--grad) !important; color:#fff !important; box-shadow:none !important; position:relative; }
+  .btn-salvar i{ color:#fff !important; }
+  .btn-salvar.tem-alteracao::after{ content:''; position:absolute; top:8px; right:10px; width:8px; height:8px; border-radius:50%; background:var(--c-warn); box-shadow:0 0 0 2px var(--surface); }
+  .btn-salvar-mob{ display:none !important; }
+
+  /* Culto escolhido (vale para Músicas e Equipes; troca-se na Agenda) */
+  .culto-pill{ display:inline-flex; align-items:center; gap:.45rem; max-width:100%; height:36px; padding:0 .7rem 0 .8rem; margin:0 0 .9rem; border-radius:999px;
+    border:1px solid var(--border); background:var(--surface); color:var(--fg); font:600 .82rem var(--font); cursor:pointer; }
+  .culto-pill > i:first-child{ color:var(--c-age); }
+  .culto-pill .cp-txt{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .culto-pill .cp-seta{ color:var(--fg2); font-size:.68rem; }
+  .culto-pill:hover{ border-color:var(--c-age); }
+
+  /* Agenda: calendário na cor do módulo e resumo do culto */
+  #cardSemana{ --grad:linear-gradient(var(--c-age-f),var(--c-age-f)); --accent:var(--c-age); --tile-ic:var(--c-age-s); }
+  .cg-d.sel{ box-shadow:none; }
+  .ag-resumo{ padding:0 !important; overflow:hidden; }
+  .ag-cab{ display:flex; align-items:center; gap:.6rem; padding:.85rem 1rem; }
+  .ag-cab b{ flex:1; min-width:0; font-size:1rem; font-weight:700; color:var(--fg); }
+  .ag-cab b::first-letter{ text-transform:uppercase; }
+  .ag-linha{ display:flex; align-items:center; gap:.75rem; width:100%; min-height:56px; padding:.55rem 1rem; border:0; border-top:1px solid var(--border);
+    background:transparent; color:var(--fg); font-family:var(--font); text-align:left; cursor:pointer; }
+  .ag-linha:hover{ background:var(--surface2); }
+  .ag-ic{ width:34px; height:34px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.9rem; }
+  .ag-ic.mus{ background:var(--c-mus-s); color:var(--c-mus); } .ag-ic.equ{ background:var(--c-equ-s); color:var(--c-equ); } .ag-ic.age{ background:var(--c-age-s); color:var(--c-age); }
+  .ag-t{ flex:1; min-width:0; display:flex; flex-direction:column; gap:.1rem; }
+  .ag-t b{ font-size:.92rem; font-weight:600; }
+  .ag-t small{ font-size:.78rem; color:var(--fg2); }
+  .ag-linha > .fa-chevron-right{ color:var(--fg2); font-size:.75rem; }
+
+  /* Barra Publicar (no lugar do botão Salvar flutuante) */
+  .pub-barra{ display:none; position:fixed; z-index:149; left:12px; right:12px; bottom:calc(64px + env(safe-area-inset-bottom)); align-items:center; gap:.65rem;
+    padding:.45rem .45rem .45rem .9rem; border-radius:var(--radius-sm); background:#121826; color:#fff; font:500 .84rem var(--font); box-shadow:var(--shadow-lg); }
+  [data-theme="claro"] .pub-barra{ background:#121826; }
+  :root:not([data-theme="claro"]) .pub-barra{ background:#E8EBF2; color:#121826; }
+  .pub-barra.visivel{ display:flex; }
+  .pb-ponto{ width:8px; height:8px; border-radius:50%; flex-shrink:0; background:#F0A04B; }
+  .pb-txt{ flex:1; min-width:0; }
+  .pb-btn{ height:34px; padding:0 .95rem; border:0; border-radius:8px; background:#5B3FE0; color:#fff; font:700 .84rem var(--font); cursor:pointer; flex-shrink:0; }
+  .pb-btn:disabled{ opacity:.6; cursor:default; }
+  .pub-barra.pb-ok .pb-ponto{ background:#4ADE80; }
+  .pub-barra.pb-ok .pb-btn{ display:none; }
+  .pub-barra.pb-erro .pb-ponto{ background:#F87171; }
+  @media(min-width:901px){ .pub-barra{ left:auto; right:24px; bottom:24px; width:380px; } }
+
+  /* ── Celular ── */
+  @media(max-width:900px){
+    .topbar{ height:60px; background:var(--surface); color:var(--fg); border-bottom:1px solid var(--border); }
+    .ab-marca b{ color:var(--fg); font-weight:700; }
+    .ab-marca small{ color:var(--fg2); }
+    .ab-voltar{ color:var(--fg); }
+    .ab-voltar:active{ background:var(--surface2); }
+    .ab-titulo{ color:var(--fg); font-size:1.15rem; font-weight:700; }
+    .ab-titulo > i{ width:34px; height:34px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--mod-s); color:var(--mod); font-size:.92rem; }
+    .topbar .hbtn{ background:transparent; border-color:transparent; color:var(--fg2); }
+    .topbar #btnTema{ color:var(--fg2); }
+    .topbar .hbtn.sync-ok{ color:var(--c-ok); background:transparent; border-color:transparent; }
+    .topbar .avatar{ width:34px; height:34px; background:var(--tile-ic); color:var(--accent); border:none; font-weight:700; }
+    .app-main{ background:none; }
+    .app-content{ border-radius:0; padding:1rem 1rem calc(8rem + env(safe-area-inset-bottom)); min-height:calc(100vh - 60px); }
+    .card{ padding:1rem; margin-bottom:.9rem; }
+    .bottom-nav{ padding:0 0 env(safe-area-inset-bottom); gap:0; box-shadow:none; }
+    .bottom-nav-item{ position:relative; min-height:58px; justify-content:center; padding:.35rem .1rem; border-radius:0; gap:.22rem; font-size:.7rem; font-weight:500; color:var(--fg2); }
+    .bottom-nav-item i{ font-size:1.12rem; }
+    .bottom-nav-item.ativo{ background:none; box-shadow:none; color:var(--accent); font-weight:700; }
+    .bottom-nav-item.ativo::before{ content:''; position:absolute; top:0; left:28%; right:28%; height:3px; border-radius:0 0 3px 3px; background:currentColor; }
+    .bottom-nav-item[data-secao="agenda"].ativo{ color:var(--c-age); }
+    .bottom-nav-item[data-secao="musicas"].ativo{ color:var(--c-mus); }
+    .bottom-nav-item[data-secao="escalas"].ativo{ color:var(--c-equ); }
+    .bottom-nav-item[data-secao="config"].ativo{ color:var(--c-adm); }
+  }
 </style>
 </head>
 <body>
@@ -1506,9 +1619,10 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
         <small class="usc-sub">Louvor em unidade</small>
       </div>
       <button class="side-nav-item ativo" data-secao="inicio" onclick="trocarSecao('inicio')"><i class="fa-solid fa-house"></i> Início</button>
-      <button class="side-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-list-ul"></i> Músicas &amp; Avisos</button>
-      <button class="side-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Escalas</button>
-      <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-gear"></i> Configuração</button>
+      <button class="side-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
+      <button class="side-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
+      <button class="side-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
+      <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Administração</button>
       <button class="side-nav-item" data-secao="plano" onclick="trocarSecao('plano')"><i class="fa-solid fa-crown"></i> Meu plano</button>
       <div class="side-foot">
         <div class="side-nav-salvar">
@@ -1572,17 +1686,9 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
         </div>
       </section>
 
-      <!-- ═══ SEÇÃO 1: MÚSICAS ═══ -->
-      <section class="secao" id="secao-musicas">
-        <div class="secao-titulo"><i class="fa-solid fa-list-ul"></i> Músicas &amp; Avisos</div>
-<!-- URL do Front -->
-  <div class="card card-share">
-    <span class="sh-ic"><i class="fa-solid fa-link"></i></span>
-    <div class="sh-txt"><b>Compartilhe com a equipe</b><small>Envie o link do repertório e avisos.</small><span class="url-texto" id="urlFrontTexto">—</span></div>
-    <button class="sh-btn sec" id="btnCopyUrl" onclick="copiarUrlFront()" title="Copiar o link"><i class="fa-solid fa-copy"></i> Copiar</button>
-    <button class="sh-btn" onclick="compartilharUrlFront()" title="Compartilhar" aria-label="Compartilhar"><i class="fa-solid fa-share-nodes"></i></button>
-  </div>
-
+      <!-- ═══ AGENDA (cultos, calendário e avisos) ═══ -->
+      <section class="secao" id="secao-agenda">
+        <div class="secao-titulo"><i class="fa-regular fa-calendar"></i> Agenda</div>
 <!-- Semana / Mês -->
   <div class="card" id="cardSemana">
     <div class="card-header">
@@ -1637,18 +1743,12 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
     </div>
   </div>
 
-<!-- Repertório -->
-  <div class="card" id="cardRepertorio">
-    <div class="card-header clicavel" onclick="toggleCard('cardRepertorio', event)">
-      <h2><i class="fa-solid fa-music"></i> <span class="h2-txt">Repertório Atual<small id="repContagem">—</small></span></h2>
-      <button class="btn-icone" onclick="event.stopPropagation();alternarBuscaRep()" title="Buscar no repertório" aria-label="Buscar no repertório"><i class="fa-solid fa-magnifying-glass"></i></button>
-      <i class="fa-solid fa-chevron-down card-collapse-icon"></i>
-    </div>
-    <div class="card-body-collapse">
-      <div class="rep-busca oculto" id="repBusca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="repBuscaInput" placeholder="Buscar no repertório..." oninput="filtrarMusicasGestor(this.value)"></div>
-      <div id="linhasRepertorio"></div>
-      <button class="btn-grande" id="btnAdicionarMusica"><i class="fa-solid fa-plus"></i> Adicionar Música</button>
-    </div>
+<!-- Resumo do culto escolhido -->
+  <div class="card ag-resumo" id="agResumo">
+    <div class="ag-cab"><b id="agResumoTit">Culto selecionado</b><span class="selo" id="agResumoSem"></span></div>
+    <button type="button" class="ag-linha" data-secao="musicas" onclick="trocarSecao('musicas')"><span class="ag-ic mus"><i class="fa-solid fa-music"></i></span><span class="ag-t"><b>Repertório</b><small id="agResumoMus">—</small></span><i class="fa-solid fa-chevron-right"></i></button>
+    <button type="button" class="ag-linha" data-secao="escalas" onclick="trocarSecao('escalas')"><span class="ag-ic equ"><i class="fa-solid fa-users"></i></span><span class="ag-t"><b>Escala</b><small id="agResumoEsc">—</small></span><i class="fa-solid fa-chevron-right"></i></button>
+    <button type="button" class="ag-linha" onclick="irSecaoCard('agenda','cardAvisos')"><span class="ag-ic age"><i class="fa-solid fa-bullhorn"></i></span><span class="ag-t"><b>Avisos</b><small id="agResumoAv">—</small></span><i class="fa-solid fa-chevron-right"></i></button>
   </div>
 
 <!-- Quadro de Avisos -->
@@ -1665,9 +1765,38 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   </div>
       </section>
 
+      <!-- ═══ SEÇÃO 1: MÚSICAS ═══ -->
+      <section class="secao" id="secao-musicas">
+        <div class="secao-titulo"><i class="fa-solid fa-music"></i> Músicas</div>
+        <button type="button" class="culto-pill" onclick="trocarSecao('agenda')" title="Trocar o culto na Agenda"><i class="fa-regular fa-calendar"></i><span class="cp-txt">Escolher culto</span><i class="fa-solid fa-chevron-down cp-seta"></i></button>
+<!-- URL do Front -->
+  <div class="card card-share">
+    <span class="sh-ic"><i class="fa-solid fa-link"></i></span>
+    <div class="sh-txt"><b>Compartilhe com a equipe</b><small>Envie o link do repertório e avisos.</small><span class="url-texto" id="urlFrontTexto">—</span></div>
+    <button class="sh-btn sec" id="btnCopyUrl" onclick="copiarUrlFront()" title="Copiar o link"><i class="fa-solid fa-copy"></i> Copiar</button>
+    <button class="sh-btn" onclick="compartilharUrlFront()" title="Compartilhar" aria-label="Compartilhar"><i class="fa-solid fa-share-nodes"></i></button>
+  </div>
+
+<!-- Repertório -->
+  <div class="card" id="cardRepertorio">
+    <div class="card-header clicavel" onclick="toggleCard('cardRepertorio', event)">
+      <h2><i class="fa-solid fa-music"></i> <span class="h2-txt">Repertório Atual<small id="repContagem">—</small></span></h2>
+      <button class="btn-icone" onclick="event.stopPropagation();alternarBuscaRep()" title="Buscar no repertório" aria-label="Buscar no repertório"><i class="fa-solid fa-magnifying-glass"></i></button>
+      <i class="fa-solid fa-chevron-down card-collapse-icon"></i>
+    </div>
+    <div class="card-body-collapse">
+      <div class="rep-busca oculto" id="repBusca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="repBuscaInput" placeholder="Buscar no repertório..." oninput="filtrarMusicasGestor(this.value)"></div>
+      <div id="linhasRepertorio"></div>
+      <button class="btn-grande" id="btnAdicionarMusica"><i class="fa-solid fa-plus"></i> Adicionar Música</button>
+    </div>
+  </div>
+
+      </section>
+
       <!-- ═══ SEÇÃO 2: ESCALAS ═══ -->
       <section class="secao" id="secao-escalas">
-        <div class="secao-titulo"><i class="fa-solid fa-users"></i> Escalas</div>
+        <div class="secao-titulo"><i class="fa-solid fa-users"></i> Equipes</div>
+        <button type="button" class="culto-pill" onclick="trocarSecao('agenda')" title="Trocar o culto na Agenda"><i class="fa-regular fa-calendar"></i><span class="cp-txt">Escolher culto</span><i class="fa-solid fa-chevron-down cp-seta"></i></button>
 <!-- Escala -->
   <div class="card" id="cardEscala">
     <div class="card-header clicavel" onclick="toggleCard('cardEscala', event)">
@@ -2042,11 +2171,14 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   </div><!-- /app-shell -->
 
   <!-- Bottom nav (mobile) -->
-  <nav class="bottom-nav">
+  <!-- Barra Publicar: só aparece quando há alterações -->
+  <div class="pub-barra" id="pubBarra" role="status" aria-live="polite"><span class="pb-ponto"></span><span class="pb-txt" id="pubTxt">Alterações não publicadas</span><button type="button" class="pb-btn" id="pubBtn" onclick="publicar()">Publicar</button></div>
+  <nav class="bottom-nav" aria-label="Menu principal">
     <button class="bottom-nav-item ativo" data-secao="inicio" onclick="trocarSecao('inicio')"><i class="fa-solid fa-house"></i> Início</button>
+    <button class="bottom-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
     <button class="bottom-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
-    <button class="bottom-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-regular fa-calendar-check"></i> Escalas</button>
-    <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-gear"></i> Config</button>
+    <button class="bottom-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
+    <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Admin</button>
   </nav>
 </div>
 
@@ -5442,6 +5574,126 @@ function sairDoSplash(){ document.documentElement.classList.remove('entrando'); 
     var lg=document.getElementById('sgLogo'), side=document.querySelector('.usc-sym-side');
     if(lg && side && !lg.firstChild){ var c=side.cloneNode(true); c.removeAttribute('class'); lg.appendChild(c); }
   });
+})();
+
+/* ══ REDESIGN A (12/2026) · etapa 1 — Agenda, 5 módulos e barra Publicar. Só apresentação: dados, regras e gravação continuam iguais ══ */
+_TITULOS_SECAO.agenda=['fa-regular fa-calendar','Agenda'];
+_TITULOS_SECAO.musicas=['fa-music','Músicas'];
+_TITULOS_SECAO.escalas=['fa-users','Equipes'];
+_TITULOS_SECAO.config=['fa-sliders','Administração'];
+(function(){
+  /* cartões que agora moram na Agenda */
+  var NA_AGENDA=['cardSemana','cardAvisos','listaAvisos','semanaCtx','agResumo'];
+  var _irc=irSecaoCard;
+  irSecaoCard=function(secao,id){ if(NA_AGENDA.indexOf(id)>-1) secao='agenda'; return _irc.call(this,secao,id); };
+
+  /* Agenda aparece para quem pode mexer em Músicas ou em Escalas (os dois precisam escolher o culto) */
+  var _perm=aplicarPermissoes;
+  aplicarPermissoes=function(){
+    _perm.apply(this,arguments);
+    var ok=pode('musicas')||pode('escalas');
+    document.querySelectorAll('[data-secao="agenda"]').forEach(function(el){ el.classList.toggle('perm-oculto', !ok); });
+    var at=document.querySelector('.secao.ativa'); if(at && at.id==='secao-agenda' && !ok) trocarSecao('inicio');
+    pubAtualizar();
+  };
+
+  /* Texto do culto escolhido (pílula de Músicas/Equipes e resumo da Agenda) */
+  function maiuscula(t){ return t ? t.charAt(0).toUpperCase()+t.slice(1) : t; }
+  function cultoTxt(){
+    if(modoAvulso && avulsoAtualId && avulsosPorId[avulsoAtualId]){
+      var av=avulsosPorId[avulsoAtualId];
+      var d=av.data ? new Date(av.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}) : '';
+      return { pill:(av.nome||'Culto avulso')+(d?' · '+d:''), tit:av.nome||'Culto avulso', selo:d?maiuscula(d):'Culto avulso' };
+    }
+    if(semanaSelecionada){
+      var dom=inicioSemanaISO(new Date().getFullYear(),semanaSelecionada); dom.setDate(dom.getDate()+6);
+      return { pill:maiuscula(dom.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}))+' · Semana '+semanaSelecionada,
+               tit:dom.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'short'}), selo:'Semana '+semanaSelecionada };
+    }
+    return { pill:'Escolher culto', tit:'Nenhum culto escolhido', selo:'' };
+  }
+  function plural(n,um,varios){ return n+' '+(n===1?um:varios); }
+  function cultoAtualizar(){
+    var c=cultoTxt();
+    document.querySelectorAll('.culto-pill .cp-txt').forEach(function(el){ el.textContent=c.pill; });
+    function $(i){ return document.getElementById(i); }
+    if(!$('agResumo')) return;
+    $('agResumoTit').textContent=c.tit;
+    $('agResumoSem').textContent=c.selo; $('agResumoSem').style.display=c.selo?'':'none';
+    var nM=0; document.querySelectorAll('#linhasRepertorio .musica-card').forEach(function(m){ var n=m.querySelector('.nomeMusica'); if(n&&n.value.trim()) nM++; });
+    var nE=0; document.querySelectorAll('.membroSelect').forEach(function(s){ if(s.value) nE++; });
+    var nA=document.querySelectorAll('#listaAvisos .aviso-bloco').length;
+    $('agResumoMus').textContent=plural(nM,'música','músicas');
+    $('agResumoEsc').textContent=plural(nE,'pessoa escalada','pessoas escaladas');
+    $('agResumoAv').textContent=nA?plural(nA,'aviso','avisos'):'Nenhum aviso';
+  }
+  window.cultoAtualizar=cultoAtualizar;
+  var _ctx=atualizarCtx;
+  atualizarCtx=function(){ var r=_ctx.apply(this,arguments); try{ cultoAtualizar(); }catch(e){} return r; };
+  var _sec=trocarSecao;
+  trocarSecao=function(s){ var r=_sec.apply(this,arguments); try{ cultoAtualizar(); }catch(e){} return r; };
+
+  /* ── Alterações não publicadas ──
+     Compara o que está na tela com o que foi carregado (por culto). Não muda o que é salvo. */
+  var _base={}, _baseX=null, _sujo=false, _estado='', _okAte=0, _t=null;
+  function semCarimbo(k,v){ return (k==='atualizadoEm'||k==='mes'||k==='semana') ? undefined : v; }
+  function chaveAtual(){ return (modoAvulso&&avulsoAtualId) ? 'av:'+avulsoAtualId : (semanaSelecionada ? chaveS(semanaSelecionada) : ''); }
+  function telaJson(){ try{ return JSON.stringify(coletarDados(), semCarimbo); }catch(e){ return null; } }
+  function extraJson(){
+    try{
+      var av={}; Object.keys(avulsosPorId).forEach(function(id){ var a=avulsosPorId[id]||{}; av[id]=[a.nome||'', a.data||'']; });
+      var g=document.getElementById('waGrupoLink');
+      return JSON.stringify([coletarContatos(), g?g.value.trim():'', av]);
+    }catch(e){ return null; }
+  }
+  function registrarBase(){
+    var k=chaveAtual(); if(k && !(k in _base)) _base[k]=telaJson();
+    if(_baseX===null) _baseX=extraJson();
+  }
+  function verificar(){
+    if(!ministerioId || _sujo) return;
+    var k=chaveAtual();
+    if(k && (k in _base) && _base[k]!==null && telaJson()!==_base[k]) _sujo=true;
+    else if(_baseX!==null && extraJson()!==_baseX) _sujo=true;
+    if(_sujo) pubAtualizar();
+  }
+  function agendar(){ clearTimeout(_t); _t=setTimeout(verificar,150); }
+  document.addEventListener('input', agendar, true);
+  document.addEventListener('change', agendar, true);
+  document.addEventListener('click', function(){ setTimeout(agendar,40); }, true);
+  ['carregarSemanaLocal','carregarAvulsoLocal'].forEach(function(n){
+    var f=window[n]; if(typeof f!=='function') return;
+    window[n]=function(){ var r=f.apply(this,arguments); try{ registrarBase(); cultoAtualizar(); }catch(e){} return r; };
+  });
+  var _cd=carregarDados;
+  carregarDados=function(){ _base={}; _baseX=null; _sujo=false; _estado=''; pubAtualizar(); return _cd.apply(this,arguments); };
+  var _ssb=setSyncBadge;
+  setSyncBadge=function(e){
+    var r=_ssb.apply(this,arguments);
+    _estado=e;
+    if(e==='ok'){ _base={}; _baseX=null; _sujo=false; registrarBase(); _okAte=Date.now()+2500; setTimeout(pubAtualizar,2600); }
+    pubAtualizar();
+    return r;
+  };
+  function pubAtualizar(){
+    var b=document.getElementById('pubBarra'); if(!b) return;
+    var bs=document.getElementById('btnSalvar');
+    var permitido=!!ministerioId && !(bs && bs.classList.contains('perm-oculto'));
+    var publicando=_estado==='salvando', erro=_estado==='erro'&&_sujo, ok=_estado==='ok'&&Date.now()<_okAte;
+    var mostrar=permitido && (_sujo||publicando||ok);
+    b.classList.toggle('visivel', mostrar);
+    b.classList.toggle('pb-ok', ok&&!_sujo);
+    b.classList.toggle('pb-erro', erro);
+    var tx=document.getElementById('pubTxt'), bt=document.getElementById('pubBtn');
+    if(publicando){ tx.textContent='Publicando…'; bt.disabled=true; bt.textContent='Publicar'; }
+    else if(ok&&!_sujo){ tx.textContent='Publicado para a equipe'; bt.disabled=false; }
+    else if(erro){ tx.textContent='Não foi possível publicar'; bt.disabled=false; bt.textContent='Tentar de novo'; }
+    else { tx.textContent='Alterações não publicadas'; bt.disabled=false; bt.textContent='Publicar'; }
+    document.body.classList.toggle('pub-visivel', mostrar);
+    var side=document.getElementById('btnSalvarSide'); if(side) side.classList.toggle('tem-alteracao', _sujo);
+  }
+  window.pubAtualizar=pubAtualizar;
+  window.temAlteracoes=function(){ verificar(); return _sujo; };
 })();
 </script>
 
