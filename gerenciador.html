@@ -1561,6 +1561,72 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
     .bottom-nav-item[data-secao="escalas"].ativo{ color:var(--c-equ); }
     .bottom-nav-item[data-secao="config"].ativo{ color:var(--c-adm); }
   }
+
+  /* ══ REDESIGN A · ajustes 06/12/2026 — listras alternadas nas listas e avisos compactos ══ */
+  :root{ --row-a:rgba(140,160,255,.03); --row-b:rgba(140,160,255,.10); }
+  [data-theme="claro"]{ --row-a:#F8FAFE; --row-b:#EAEFF9; }
+  /* Listas: uma linha azulada clara, a seguinte um pouco mais forte */
+  #linhasRepertorio > .musica-card{ background:var(--row-a) !important; }
+  #linhasRepertorio > .musica-card:nth-child(odd){ background:var(--row-b) !important; }
+  #semanasInner > .sem-btn:not(.ativa), #avulsosLista > .avulso-item:not(.ativo){ background:var(--row-a); }
+  #semanasInner > .sem-btn:not(.ativa):nth-child(odd), #avulsosLista > .avulso-item:not(.ativo):nth-child(odd){ background:var(--row-b); }
+  #cardEscala [id^="membros-"] > .escala-linha{ background:var(--row-a); }
+  #cardEscala [id^="membros-"] > .escala-linha:nth-child(odd){ background:var(--row-b); }
+  #cardEscala .escala-grid-2 > .escala-grupo{ background:var(--row-a); }
+  #cardEscala .escala-grid-2 > .escala-grupo:nth-child(odd){ background:var(--row-b); }
+  #cardEscala .escala-grid-2 > .escala-grupo:not(.eg-fechado){ background:var(--surface); }
+  .wa-contato-linha{ padding:.45rem; border-radius:10px; background:var(--row-a); }
+  .wa-contato-linha:nth-child(odd){ background:var(--row-b); }
+  .wa-escalado-item, .eq-item{ background:var(--row-a); }
+  .wa-escalado-item:nth-child(odd), .eq-item:nth-child(odd){ background:var(--row-b); }
+  .qa-mais > .qa-linha{ background:var(--row-a); }
+  .qa-mais > .qa-linha:nth-child(odd){ background:var(--row-b); }
+  #agResumo > .ag-linha{ background:var(--row-a); }
+  #agResumo > .ag-linha:nth-of-type(odd){ background:var(--row-b); }
+  .qa-mais > .qa-linha:hover, #agResumo > .ag-linha:hover{ filter:brightness(.98); }
+
+  /* Quadro de avisos: lista compacta; o formulário só abre ao tocar */
+  #cardAvisos .card-header{ display:flex; align-items:center; gap:.6rem; }
+  .btn-novo-aviso{ margin-left:auto; flex-shrink:0; height:34px; padding:0 .8rem; border:0; border-radius:10px; background:var(--c-age-s); color:var(--c-age);
+    font:700 .82rem var(--font); display:inline-flex; align-items:center; gap:.35rem; cursor:pointer; }
+  .btn-novo-aviso:hover{ filter:brightness(.96); }
+  #listaAvisos{ display:flex; flex-direction:column; gap:.5rem; }
+  #listaAvisos .aviso-bloco.av-v2{ padding:0; margin:0; border:1px solid var(--border); border-radius:12px; background:var(--row-a); overflow:hidden; transition:box-shadow .15s, border-color .15s; }
+  #listaAvisos .aviso-bloco.av-v2:nth-child(odd){ background:var(--row-b); }
+  #listaAvisos .aviso-bloco.av-v2:not(.av-fechado){ background:var(--surface); border-color:var(--c-age); box-shadow:0 0 0 3px var(--c-age-s); }
+  .av-v2 .av-topo{ display:none !important; }
+  .av-resumo{ display:flex; align-items:center; gap:.7rem; width:100%; min-height:58px; padding:.6rem .75rem; border:0; background:transparent;
+    color:var(--fg); font-family:var(--font); text-align:left; cursor:pointer; }
+  .av-ic{ width:36px; height:36px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.92rem;
+    background:var(--c-age-s); color:var(--c-age); }
+  .av-ic.t-comemorativa{ background:var(--c-warn-s); color:var(--c-warn); }
+  .av-ic.t-futura{ background:var(--c-mus-s); color:var(--c-mus); }
+  .av-ic.t-playlist{ background:var(--c-equ-s); color:var(--c-equ); }
+  .av-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:.12rem; }
+  .av-r-tit{ font-size:.93rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .av-r-tit.vazio{ color:var(--c-warn); }
+  .av-r-msg{ font-size:.78rem; color:var(--fg2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .av-r-data{ flex-shrink:0; display:inline-flex; align-items:center; gap:.3rem; padding:.2rem .55rem; border-radius:999px; border:1px solid var(--border);
+    background:var(--surface); color:var(--fg2); font-size:.72rem; font-weight:600; }
+  .av-r-seta{ flex-shrink:0; color:var(--fg2); font-size:.72rem; transition:transform .2s; }
+  .av-v2:not(.av-fechado) .av-r-seta{ transform:rotate(180deg); }
+  .av-corpo{ padding:0 .75rem .75rem; border-top:1px solid var(--border); }
+  .av-fechado .av-corpo{ display:none; }
+  #listaAvisos .av-v2 .aviso-bloco-header .av-campo:nth-child(2){ order:-1; }
+  #listaAvisos .av-v2 .av-campo{ margin:.6rem 0 0; gap:.25rem; }
+  #listaAvisos .av-v2 .av-campo > span{ font-size:.72rem; font-weight:600; color:var(--fg2); }
+  #listaAvisos .av-v2 .av-campo select, #listaAvisos .av-v2 .av-campo input{ height:40px; padding:0 .7rem; border-radius:10px; font-size:.86rem; }
+  #listaAvisos .av-v2 .av-campo textarea{ min-height:64px; padding:.55rem .7rem; border-radius:10px; font-size:.86rem; }
+  #listaAvisos .av-v2 .aviso-extra{ margin:.6rem 0 0; }
+  .av-rodape{ display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-top:.75rem; }
+  .av-remover{ height:36px; padding:0 .75rem; border-radius:10px; border:1px solid var(--c-err-s); background:transparent; color:var(--c-err);
+    font:600 .82rem var(--font); display:inline-flex; align-items:center; gap:.4rem; cursor:pointer; }
+  .av-remover:hover{ background:var(--c-err-s); }
+  .av-pronto{ height:36px; padding:0 1.1rem; border:0; border-radius:10px; background:var(--tile-ic); color:var(--accent); font:700 .84rem var(--font); cursor:pointer; }
+  .av-vazio{ display:flex; align-items:center; gap:.7rem; padding:.75rem; border:1px dashed var(--border); border-radius:12px; background:var(--row-a); }
+  .av-vazio .av-ic{ background:var(--surface2); color:var(--fg2); }
+  .av-vazio b{ display:block; font-size:.88rem; color:var(--fg); }
+  .av-vazio small{ display:block; margin-top:.1rem; font-size:.77rem; line-height:1.4; color:var(--fg2); }
 </style>
 </head>
 <body>
@@ -1754,14 +1820,11 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
 <!-- Quadro de Avisos -->
   <div class="card" id="cardAvisos">
     <div class="card-header">
-      <h2><i class="fa-solid fa-bullhorn"></i> Quadro de Avisos</h2>
+      <h2><i class="fa-solid fa-bullhorn"></i> <span class="h2-txt">Quadro de Avisos<small id="avContagem">Nenhum aviso</small></span></h2>
+      <button type="button" class="btn-novo-aviso" onclick="adicionarAviso(null)"><i class="fa-solid fa-plus"></i> Novo</button>
     </div>
     <div id="listaAvisos"></div>
-    <button class="btn-grande btn-add-aviso" onclick="adicionarAviso(null)"><i class="fa-solid fa-plus"></i> Novo Aviso</button>
-    <div class="avisos-hint">
-      <i class="fa-solid fa-circle-info" style="color:var(--accent);flex-shrink:0;margin-top:.1rem;"></i>
-      Use para datas comemorativas, músicas futuras, playlists do dia e comunicados gerais.
-    </div>
+    <div class="av-vazio" id="avVazio"><span class="av-ic"><i class="fa-regular fa-bell"></i></span><div><b>Nenhum aviso neste culto</b><small>Use para datas comemorativas, músicas futuras, playlists do dia e comunicados gerais.</small></div></div>
   </div>
       </section>
 
@@ -5694,6 +5757,67 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
   }
   window.pubAtualizar=pubAtualizar;
   window.temAlteracoes=function(){ verificar(); return _sujo; };
+})();
+
+/* ══ REDESIGN A · ajustes 06/12/2026 — avisos compactos (os mesmos campos; só muda a apresentação) ══ */
+(function(){
+  var TIPOS={ geral:['fa-bullhorn','Aviso geral'], comemorativa:['fa-cake-candles','Data comemorativa'],
+              futura:['fa-music','Música futura'], playlist:['fa-headphones','Playlist do dia'] };
+  function dataCurta(v){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); return m ? m[3]+'/'+m[2] : ''; }
+  function resumir(l){
+    var t=l.querySelector('.avisoTipo').value, info=TIPOS[t]||TIPOS.geral;
+    var ic=l.querySelector('.av-resumo .av-ic'); ic.className='av-ic t-'+t; ic.innerHTML='<i class="fa-solid '+info[0]+'"></i>';
+    var tit=l.querySelector('.avisoTitulo').value.trim(), msg=l.querySelector('.avisoDescricao').value.trim();
+    var et=l.querySelector('.av-r-tit'); et.textContent=tit||'Sem título (não será publicado)'; et.classList.toggle('vazio',!tit);
+    l.querySelector('.av-r-msg').textContent=info[1]+(msg?' · '+msg.replace(/\s+/g,' '):'');
+    var d=dataCurta(l.querySelector('.avisoData').value), ed=l.querySelector('.av-r-data');
+    ed.innerHTML=d?'<i class="fa-regular fa-calendar"></i> '+d:''; ed.style.display=d?'':'none';
+  }
+  function abrir(l,sim){ l.classList.toggle('av-fechado',!sim); l.querySelector('.av-resumo').setAttribute('aria-expanded',sim?'true':'false'); }
+  function compactar(l,aberto){
+    if(l.classList.contains('av-v2')) return;
+    l.classList.add('av-v2');
+    var corpo=document.createElement('div'); corpo.className='av-corpo';
+    while(l.firstChild) corpo.appendChild(l.firstChild);
+    var rod=document.createElement('div'); rod.className='av-rodape';
+    rod.innerHTML='<button type="button" class="av-remover"><i class="fa-solid fa-trash-can"></i> Remover</button><button type="button" class="av-pronto">Pronto</button>';
+    corpo.appendChild(rod);
+    var res=document.createElement('button'); res.type='button'; res.className='av-resumo';
+    res.innerHTML='<span class="av-ic"></span><span class="av-txt"><b class="av-r-tit"></b><small class="av-r-msg"></small></span><span class="av-r-data"></span><i class="fa-solid fa-chevron-down av-r-seta"></i>';
+    l.appendChild(res); l.appendChild(corpo);
+    res.addEventListener('click',function(){ abrir(l,l.classList.contains('av-fechado')); });
+    rod.querySelector('.av-pronto').addEventListener('click',function(){ abrir(l,false); });
+    rod.querySelector('.av-remover').addEventListener('click',function(){
+      var t=l.querySelector('.avisoTitulo').value.trim();
+      if(t && !confirm('Remover o aviso "'+t+'"?')) return;
+      l.remove(); try{ cultoAtualizar(); }catch(e){}
+    });
+    l.addEventListener('input',function(){ resumir(l); });
+    l.addEventListener('change',function(){ resumir(l); });
+    resumir(l); abrir(l,aberto);
+  }
+  var _ad=adicionarAviso;
+  adicionarAviso=function(dados){
+    var r=_ad.apply(this,arguments);
+    var lista=document.getElementById('listaAvisos'), l=lista&&lista.lastElementChild;
+    if(l){
+      compactar(l,!dados);
+      if(!dados) setTimeout(function(){ l.scrollIntoView({behavior:'smooth',block:'center'}); var i=l.querySelector('.avisoTitulo'); if(i) i.focus({preventScroll:true}); },60);
+    }
+    return r;
+  };
+  function contar(){
+    var lista=document.getElementById('listaAvisos'); if(!lista) return;
+    var n=lista.querySelectorAll('.aviso-bloco').length;
+    var v=document.getElementById('avVazio'); if(v) v.style.display=n?'none':'';
+    var c=document.getElementById('avContagem'); if(c) c.textContent=n?(n+(n===1?' aviso':' avisos')):'Nenhum aviso';
+  }
+  var lista=document.getElementById('listaAvisos');
+  if(lista){
+    new MutationObserver(contar).observe(lista,{childList:true});
+    lista.querySelectorAll('.aviso-bloco').forEach(function(l){ compactar(l,false); });
+    contar();
+  }
 })();
 </script>
 
