@@ -1627,6 +1627,34 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .av-vazio .av-ic{ background:var(--surface2); color:var(--fg2); }
   .av-vazio b{ display:block; font-size:.88rem; color:var(--fg); }
   .av-vazio small{ display:block; margin-top:.1rem; font-size:.77rem; line-height:1.4; color:var(--fg2); }
+
+  /* ══ REDESIGN A · ajustes 06/12/2026 (2) — calendário retrátil e ações da música sempre à mostra ══ */
+  .cal-toggle{ grid-column:1/-1; display:flex; align-items:center; gap:.7rem; width:100%; min-height:54px; padding:.55rem .8rem; border:1px solid var(--border);
+    border-radius:12px; background:var(--row-b); color:var(--fg); font-family:var(--font); text-align:left; cursor:pointer; }
+  .cal-toggle:hover{ border-color:var(--c-age); }
+  .cal-toggle > i:first-child{ width:34px; height:34px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--c-age-s); color:var(--c-age); font-size:.9rem; }
+  .cal-toggle .ct-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:.1rem; }
+  .cal-toggle .ct-txt b{ font-size:.92rem; font-weight:700; }
+  .cal-toggle .ct-txt small{ font-size:.76rem; color:var(--fg2); }
+  .cal-toggle .ct-seta{ color:var(--fg2); font-size:.75rem; transition:transform .2s; }
+  .cal-wrap.cal-aberto .cal-toggle .ct-seta{ transform:rotate(180deg); }
+  .cal-wrap:not(.cal-aberto) > .cal{ display:none; }
+  .cal-wrap:not(.cal-aberto){ grid-template-columns:1fr; }
+
+  #linhasRepertorio .musica-head{ grid-template-columns:auto minmax(0,1fr) auto auto !important; row-gap:.45rem; }
+  #linhasRepertorio .musica-head > .m-acoes{ grid-row:2 !important; grid-column:2 / -1 !important; display:flex; align-items:center; gap:.4rem; min-width:0; }
+  #linhasRepertorio .musica-head .m-acoes .m-reorder{ display:flex !important; flex-direction:row; gap:.3rem; margin-right:auto; }
+  #linhasRepertorio .musica-head .m-acoes .m-reorder button{ width:34px; height:34px; font-size:.75rem; border-radius:10px; }
+  #linhasRepertorio .musica-head .m-acoes .btn-medley-toggle, #linhasRepertorio .musica-head .m-acoes .btn-links-toggle,
+  #linhasRepertorio .musica-head .m-acoes .btn-remover{ display:flex !important; width:34px; height:34px; flex-shrink:0; }
+  #linhasRepertorio .m-editar{ width:34px; height:34px; flex-shrink:0; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--fg2);
+    display:flex; align-items:center; justify-content:center; font-size:.78rem; cursor:pointer; }
+  #linhasRepertorio .m-editar:hover{ color:var(--accent); border-color:var(--accent); }
+  #linhasRepertorio .musica-card.editando-nome .m-editar{ background:var(--tile-ic); color:var(--accent); border-color:transparent; }
+  #linhasRepertorio .m-nomebox{ cursor:pointer; }
+  #linhasRepertorio .musica-head input.m-nome[readonly]{ pointer-events:none; cursor:pointer; }
+  #linhasRepertorio .musica-card.editando-nome .musica-head input.m-nome{ background:var(--surface); border:1px solid var(--accent); border-radius:8px; padding:.3rem .5rem; box-shadow:none; }
+  #linhasRepertorio .musica-card.links-abertos .btn-links-toggle{ box-shadow:0 0 0 3px var(--c-ok-s); }
 </style>
 </head>
 <body>
@@ -1779,6 +1807,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
     <!-- Painel Domingos -->
     <div class="tab-painel ativo" id="painelDomingos">
       <div class="cal-wrap">
+        <button type="button" class="cal-toggle" id="calToggle" aria-expanded="false" onclick="alternarCalendario()"><i class="fa-regular fa-calendar"></i><span class="ct-txt"><b id="calToggleMes">Calendário do mês</b><small>Toque para ver o calendário do mês</small></span><i class="fa-solid fa-chevron-down ct-seta"></i></button>
         <div class="cal">
           <div class="cal-nav">
             <button id="mbPrev" onclick="mudarMes(-1)" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
@@ -5818,6 +5847,75 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     lista.querySelectorAll('.aviso-bloco').forEach(function(l){ compactar(l,false); });
     contar();
   }
+})();
+
+/* ══ REDESIGN A · ajustes 06/12/2026 (2) — calendário retrátil; ações da música sempre à mostra; tocar no nome abre os links ══ */
+(function(){
+  /* Calendário: começa fechado e abre ao tocar na barra do mês */
+  window.alternarCalendario=function(forcar){
+    var w=document.querySelector('#cardSemana .cal-wrap'), b=document.getElementById('calToggle'); if(!w||!b) return;
+    var abrir=typeof forcar==='boolean'?forcar:!w.classList.contains('cal-aberto');
+    w.classList.toggle('cal-aberto',abrir);
+    b.setAttribute('aria-expanded',abrir?'true':'false');
+    b.querySelector('small').textContent=abrir?'Toque para esconder o calendário':'Toque para ver o calendário do mês';
+  };
+  function calMes(){
+    var m=document.getElementById('mbMes'), a=document.getElementById('mbAno'), t=document.getElementById('calToggleMes');
+    if(t&&m&&m.textContent.trim()&&m.textContent.trim()!=='—') t.textContent=m.textContent.trim()+(a&&a.textContent.trim()?' de '+a.textContent.trim():'');
+  }
+  ['mbMes','mbAno'].forEach(function(id){ var el=document.getElementById(id); if(el) new MutationObserver(calMes).observe(el,{childList:true,characterData:true,subtree:true}); });
+  calMes();
+
+  /* Músicas: botões sempre visíveis, lápis para editar o nome e toque no nome abre/fecha os links */
+  function prepararMusica(card){
+    if(!card||!card.classList||!card.classList.contains('musica-card')||card.dataset.v3) return;
+    var head=card.querySelector('.musica-head'), nome=card.querySelector('.nomeMusica'), box=card.querySelector('.m-nomebox');
+    if(!head||!nome||!box) return;
+    card.dataset.v3='1';
+    var ed=document.createElement('button'); ed.type='button'; ed.className='m-editar';
+    ed.title='Editar o nome da música'; ed.setAttribute('aria-label','Editar o nome da música'); ed.innerHTML='<i class="fa-solid fa-pen"></i>';
+    var acoes=document.createElement('div'); acoes.className='m-acoes';
+    [head.querySelector('.m-reorder'), ed, head.querySelector('.btn-medley-toggle'), head.querySelector('.btn-links-toggle'), head.querySelector('.btn-remover')]
+      .forEach(function(el){ if(el) acoes.appendChild(el); });
+    head.appendChild(acoes);
+    var mais=head.querySelector('.m-mais'); if(mais) mais.remove();
+    function travar(){ if(nome.value.trim()){ nome.readOnly=true; card.classList.remove('editando-nome'); } }
+    function editar(){
+      nome.readOnly=false; card.classList.add('editando-nome'); nome.focus();
+      try{ var n=nome.value.length; nome.setSelectionRange(n,n); }catch(e){}
+    }
+    ed.addEventListener('mousedown',function(e){ e.preventDefault(); });
+    ed.addEventListener('click',function(){ if(card.classList.contains('editando-nome')&&nome.value.trim()){ nome.blur(); travar(); } else editar(); });
+    nome.addEventListener('blur',function(){ setTimeout(travar,0); });
+    nome.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); nome.blur(); } });
+    box.addEventListener('click',function(){ if(nome.readOnly) card.classList.toggle('links-abertos'); });
+    if(nome.value.trim()) nome.readOnly=true; else card.classList.add('editando-nome');
+  }
+  var _al=adicionarLinha;
+  adicionarLinha=function(){
+    var r=_al.apply(this,arguments);
+    var c=document.getElementById('linhasRepertorio'); if(c) prepararMusica(c.lastElementChild);
+    return r;
+  };
+  document.querySelectorAll('#linhasRepertorio .musica-card').forEach(prepararMusica);
+  var bAdd=document.getElementById('btnAdicionarMusica');
+  if(bAdd) bAdd.addEventListener('click',function(){
+    setTimeout(function(){ var c=document.getElementById('linhasRepertorio'), l=c&&c.lastElementChild, n=l&&l.querySelector('.nomeMusica'); if(n&&!n.value) n.focus(); },60);
+  });
+  /* com a lixeira sempre à mostra, pede confirmação antes de tirar uma música que tem nome */
+  var _rl=removerLinha;
+  removerLinha=function(btn){
+    var card=btn&&btn.closest&&btn.closest('.musica-card'), n=card&&card.querySelector('.nomeMusica');
+    var nm=n?n.value.trim():'';
+    if(nm && !confirm('Remover "'+nm+'" do repertório?')) return;
+    return _rl.apply(this,arguments);
+  };
+  var _sub=repAtualizarSub;
+  repAtualizarSub=function(card){
+    var r=_sub.apply(this,arguments);
+    var s=card&&card.querySelector('.m-sub'); if(s&&/^Sem links/.test(s.textContent)) s.textContent='Sem links — toque no nome para adicionar';
+    return r;
+  };
 })();
 </script>
 
