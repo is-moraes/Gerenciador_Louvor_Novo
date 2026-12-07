@@ -31,8 +31,11 @@ for (let a = 0; a < 10; a++) {
   estado[`a.${a}.mute`] = 0;
   for (let c = 0; c < 24; c++) { estado[`i.${c}.aux.${a}.value`] = 0.5; estado[`i.${c}.aux.${a}.mute`] = 0; estado[`i.${c}.aux.${a}.pan`] = 0.5; }
   for (const t of ['l', 'p']) for (let c = 0; c < 2; c++) estado[`${t}.${c}.aux.${a}.value`] = 0;
-  for (let c = 0; c < 4; c++) estado[`f.${c}.aux.${a}.value`] = 0.3;
+  for (let c = 0; c < 4; c++) { estado[`f.${c}.aux.${a}.value`] = 0.3; estado[`f.${c}.aux.${a}.mute`] = 0; }
 }
+// Efeitos: FX 1 reverb, FX 2 delay, FX 3 chorus, FX 4 room; todos no PA; ninguém mandando para o FX 4
+['Reverb', 'Delay', 'Chorus', 'Room'].forEach((n, c) => { estado[`f.${c}.name`] = n; estado[`f.${c}.fxtype`] = c; estado[`f.${c}.mix`] = 0.6; });
+for (let c = 0; c < 24; c++) for (let f = 0; f < 4; f++) estado[`i.${c}.fx.${f}.value`] = f === 3 ? 0 : 0.3;
 
 const servidor = new WebSocketServer({ port: PORTA });
 console.log(`🎛️  Mesa simulada ouvindo em ws://127.0.0.1:${PORTA}`);
@@ -55,7 +58,8 @@ servidor.on('connection', (ws, req) => {
     estado[chave] = tipo === 'SETD' ? Number(valor) : valor;
 
     const ehRetorno = /^[ilpf]\.\d+\.aux\.\d+\.(value|mute|pan)$/.test(chave) || /^a\.\d+\.(mix|mute)$/.test(chave);
-    console.log(`${ehRetorno ? '🎚️ ' : '⚠️  FORA DO RETORNO:'} ${chave} = ${valor}`);
+    const ehReverb = /^[ilp]\.\d+\.fx\.\d+\.(value|mute)$/.test(chave) || /^f\.\d+\.(mix|mute)$/.test(chave);
+    console.log(`${ehRetorno ? '🎚️ ' : ehReverb ? '〰️  TÉCNICO (reverb):' : '⚠️  FORA DO RETORNO:'} ${chave} = ${valor}`);
 
     // Repassa para os outros aparelhos
     for (const outro of servidor.clients) if (outro !== ws && outro.readyState === 1) outro.send('3:::' + cmd);
