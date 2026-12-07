@@ -227,6 +227,36 @@ class MesaUi {
     return false;
   }
 
+  /* ---------- Reverb dos retornos (só a Área do técnico) ----------
+     O reverb dos retornos é um dos 4 efeitos da mesa (FX 1 a 4). O quanto de cada canal
+     entra nele e se ele aparece no som da igreja (PA) vale para TODOS, por isso fica fora
+     da trava do músico: só estas chaves, e só do efeito escolhido no gerenciador.
+       i.0.fx.3.value  -> quanto do canal 1 vai para o FX 4      f.3.mix -> FX 4 no PA
+       f.3.fxtype      -> tipo do efeito (0 reverb, 1 delay, 2 chorus, 3 room; só leitura) */
+  permitidoTecnico(chave, fx) {
+    const m1 = chave.match(/^[ilp]\.\d+\.fx\.(\d+)\.(value|mute)$/);
+    if (m1) return Number(m1[1]) === fx - 1;
+    const m2 = chave.match(/^f\.(\d+)\.(mix|mute)$/);
+    if (m2) return Number(m2[1]) === fx - 1;
+    return false;
+  }
+
+  enviarTecnico(chave, valor, fx) {
+    if (!this.permitidoTecnico(chave, fx)) { console.warn('🚫 Bloqueado (técnico):', chave); return; }
+    this._enviarBruto(`SETD^${chave}^${valor}`);
+    this.estado[chave] = valor;
+  }
+
+  tipoDoEfeito(fx) { const t = this.estado[`f.${fx - 1}.fxtype`]; return t == null ? null : Number(t); }
+
+  // Envio de um canal (e do par estéreo) para o efeito fx (1 a 4).
+  chavesDoEnvioFx(tipo, numero, fx, campo) {
+    const canais = [numero - 1];
+    const par = this.parEstereo(tipo, numero);
+    if (par) canais.push(par - 1);
+    return canais.map((c) => `${tipo}.${c}.fx.${fx - 1}.${campo}`);
+  }
+
   enviar(chave, valor) {
     if (!this.permitido(chave)) {
       console.warn('🚫 Bloqueado pela trava de segurança:', chave);
