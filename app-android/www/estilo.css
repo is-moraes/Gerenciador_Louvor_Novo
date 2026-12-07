@@ -396,3 +396,12 @@ body:has(#tela-mix.ativa) { background: var(--mx-fundo, #05080c); }
 .rv-check input { width: 20px; height: 20px; accent-color: #b48cff; flex: 0 0 auto; }
 .rv-canais { max-height: 42vh; overflow-y: auto; margin-bottom: 12px; }
 .aviso-rv { background: #2a2410; border: 1px solid #5a4a16; color: #f4dd9a; border-radius: 10px; padding: 9px 11px; font-size: .88rem; }
+
+/* ---------- Mesa de treino ---------- */
+.btn-treino { background: #1d2a3a; border-color: #34567a; color: #cfe4ff; }
+.aviso-treino { display: flex; align-items: center; gap: 8px; background: #16233a; border: 1px solid #2f4d78; border-radius: 12px; padding: 6px 8px; margin-bottom: 8px; }
+.aviso-treino.escondido { display: none; }
+.aviso-treino .tr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.aviso-treino .tr-txt b { font-size: .85rem; color: #cfe4ff; }
+.aviso-treino .tr-txt small { font-size: .75rem; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aviso-treino .tr-btn { background: #24395a; border: 1px solid #3b5f8f; color: #e6f0ff; border-radius: 9px; min-width: 40px; height: 36px; padding: 0 10px; font-size: .9rem; }
