@@ -2102,6 +2102,12 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> Retorno (mesa de som)</h2></div>
     <p class="wa-desc">Cada músico controla o próprio retorno (fone ou monitor) na mesa Soundcraft Ui24R pelo app <b>Meu Retorno</b>, entrando com o <b>e-mail dele</b>. Aqui você escolhe qual retorno (AUX) e quais canais cada um pode mexer.</p>
     <p class="wa-contatos-hint" id="rmCanaisStatus"><i class="fa-solid fa-circle-info"></i> <span>Carregando…</span></p>
+    <div class="rm-form" style="margin-bottom:.8rem;">
+      <label class="rm-l">Reverb dos retornos
+        <select id="rmReverbFx" onchange="rmSalvarReverb()"></select>
+      </label>
+      <p class="wa-contatos-hint" style="margin:0;"><i class="fa-solid fa-wave-square"></i> <span>Escolha um dos 4 efeitos da mesa para ser o reverb só dos retornos (o som da igreja não muda). Cada músico liberado ganha a faixa <b>REVERB</b> no app; o técnico prepara a mesa em <b>⚙️ Técnico → Preparar reverb do retorno</b>. Dica: use o FX 4 se ele estiver livre.</span></p>
+    </div>
     <div class="rm-form">
       <input type="text" id="rmNome" placeholder="Nome do músico (ex.: João – bateria)" autocomplete="off">
       <input type="email" id="rmEmail" placeholder="E-mail do músico" autocomplete="off">
@@ -2109,6 +2115,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
         <select id="rmAux"></select>
       </label>
       <label class="eq-perm rm-master"><input type="checkbox" id="rmMaster" checked> Pode mexer no volume geral do retorno</label>
+      <label class="eq-perm rm-master"><input type="checkbox" id="rmReverb" checked> Pode ajustar o reverb no retorno dele</label>
       <div class="rm-canais-tit"><span>Canais que ele pode mexer</span><span><button type="button" class="rm-mini" onclick="rmMarcar(true)">Todos</button><button type="button" class="rm-mini" onclick="rmMarcar(false)">Nenhum</button></span></div>
       <div class="rm-canais" id="rmCanais"></div>
       <div class="eq-acoes">
@@ -5344,7 +5351,7 @@ document.addEventListener('keydown',function(e){ var ov=document.getElementById(
    retorno_convites/{email}                 → { ministerioId } (o app descobre o ministério pelo e-mail)
    ministerios/{id}.retorno.ativo           → mostra o botão "Meu Retorno" no portal dos membros */
 var APP_RETORNO_APK='https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/latest/download/meu-retorno.apk';
-var _rmCanais=null, _rmLista=[], _rmEditando=null;
+var _rmCanais=null, _rmLista=[], _rmEditando=null, _rmReverbFx=0;
 function rmRefCanais(){ return col.doc(ministerioId).collection('retorno').doc('canais'); }
 function rmRefMusicos(){ return col.doc(ministerioId).collection('retorno_musicos'); }
 function rmMsg(t,tipo){ var m=document.getElementById('rmMsg'); if(m){ m.className='eq-msg '+(tipo||''); m.textContent=t||''; } }
@@ -5359,9 +5366,11 @@ function rmCarregar(){
   if(!ministerioId) return;
   Promise.all([
     rmRefCanais().get().then(function(d){ return d.exists?d.data():null; }).catch(function(){ return null; }),
-    rmRefMusicos().get().then(function(q){ var l=[]; q.forEach(function(d){ l.push(Object.assign({email:d.id}, d.data())); }); return l; })
+    rmRefMusicos().get().then(function(q){ var l=[]; q.forEach(function(d){ l.push(Object.assign({email:d.id}, d.data())); }); return l; }),
+    col.doc(ministerioId).get().then(function(d){ var r=(d.exists&&d.data().retorno)||{}; return Number(r.reverbFx)||0; }).catch(function(){ return 0; })
   ]).then(function(r){
-    _rmCanais=r[0]; _rmLista=r[1].sort(function(a,b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email),'pt-BR'); });
+    _rmCanais=r[0]; _rmReverbFx=r[2]; rmMontarReverb();
+    _rmLista=r[1].sort(function(a,b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email),'pt-BR'); });
     var st=document.querySelector('#rmCanaisStatus span');
     if(st) st.innerHTML=_rmCanais
       ? 'Canais da mesa '+eqEsc(String(_rmCanais.modelo||'').toUpperCase())+' enviados em '+new Date(_rmCanais.em).toLocaleDateString('pt-BR')+'. Se renomear canais na mesa, envie de novo pelo app (⚙️ Técnico).'
@@ -5378,10 +5387,25 @@ function rmMontarForm(sel){
     return '<label class="eq-perm"><input type="checkbox" value="'+eqEsc(c.id)+'" '+(marc[c.id]?'checked':'')+'> '+eqEsc(c.nome)+'</label>';
   }).join('');
 }
+function rmNomeFx(n){ var c=rmListaCanais().filter(function(x){ return x.id==='f.'+n; })[0]; return 'FX '+n+(c&&c.nome&&c.nome!=='FX '+n?' — '+c.nome:''); }
+function rmMontarReverb(){
+  var s=document.getElementById('rmReverbFx'); if(!s) return;
+  var h='<option value="0">Sem reverb nos retornos</option>';
+  for(var n=1;n<=4;n++) h+='<option value="'+n+'">'+eqEsc(rmNomeFx(n))+'</option>';
+  s.innerHTML=h; s.value=String(_rmReverbFx||0);
+}
+function rmSalvarReverb(){
+  var n=Number(document.getElementById('rmReverbFx').value)||0;
+  rmMsg('Salvando o reverb...');
+  col.doc(ministerioId).update({'retorno.reverbFx':n, 'retorno.em':Date.now()}).then(function(){
+    _rmReverbFx=n; rmRender();
+    rmMsg(n?('Reverb dos retornos: '+rmNomeFx(n)+'. Os apps pegam a mudança quando tiverem internet; o técnico prepara a mesa em ⚙️ Técnico → Preparar reverb do retorno.'):'Reverb dos retornos desligado.','ok');
+  }).catch(function(err){ rmMontarReverb(); rmMsg('Não consegui salvar: '+err.message,'erro'); });
+}
 function rmMarcar(v){ document.querySelectorAll('#rmCanais input').forEach(function(i){ i.checked=v; }); }
 function rmLimpar(){
   _rmEditando=null; document.getElementById('rmNome').value=''; var e=document.getElementById('rmEmail'); e.value=''; e.disabled=false;
-  document.getElementById('rmMaster').checked=true; rmMontarForm(); document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar músico'; rmMsg('');
+  document.getElementById('rmMaster').checked=true; document.getElementById('rmReverb').checked=true; rmMontarForm(); document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar músico'; rmMsg('');
 }
 function rmRender(){
   var box=document.getElementById('rmLista'); if(!box) return;
@@ -5389,21 +5413,21 @@ function rmRender(){
   box.innerHTML=_rmLista.map(function(m,i){
     var canais=(m.canais||[]).map(rmNomeCanal);
     return '<div class="eq-item"><div class="eq-topo"><div class="av"><i class="fa-solid fa-headphones"></i></div><div class="nm"><b>'+eqEsc(m.nome||'(sem nome)')+'</b><small>'+eqEsc(m.email)+'</small></div></div>'+
-      '<div class="rm-resumo"><b>'+eqEsc(m.aux?rmNomeAux(m.aux):'sem AUX')+'</b> · '+(canais.length?eqEsc(canais.join(', ')):'nenhum canal')+(m.master===false?' · sem volume geral':'')+'</div>'+
+      '<div class="rm-resumo"><b>'+eqEsc(m.aux?rmNomeAux(m.aux):'sem AUX')+'</b> · '+(canais.length?eqEsc(canais.join(', ')):'nenhum canal')+(m.master===false?' · sem volume geral':'')+(_rmReverbFx&&m.reverb!==false?' · reverb':'')+'</div>'+
       '<div class="eq-acoes"><button onclick="rmEditar('+i+')"><i class="fa-solid fa-pen"></i> Editar</button><button onclick="rmConvite('+i+')"><i class="fa-brands fa-whatsapp"></i> Enviar convite</button><button onclick="rmConvite('+i+',true)"><i class="fa-solid fa-copy"></i> Copiar convite</button><button class="rem" onclick="rmRemover('+i+')"><i class="fa-solid fa-user-minus"></i> Remover</button></div></div>';
   }).join('');
 }
 function rmEditar(i){
   var m=_rmLista[i]; if(!m) return; _rmEditando=m.email;
   document.getElementById('rmNome').value=m.nome||''; var e=document.getElementById('rmEmail'); e.value=m.email; e.disabled=true;
-  document.getElementById('rmMaster').checked=m.master!==false; rmMontarForm(m);
+  document.getElementById('rmMaster').checked=m.master!==false; document.getElementById('rmReverb').checked=m.reverb!==false; rmMontarForm(m);
   document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar alterações';
   rmMsg('Editando '+(m.nome||m.email)+'. Mude o que precisar e salve.');
   document.getElementById('retornoCfgCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function rmSalvar(){
   var nome=document.getElementById('rmNome').value.trim(), email=document.getElementById('rmEmail').value.trim().toLowerCase();
-  var aux=Number(document.getElementById('rmAux').value)||null, master=document.getElementById('rmMaster').checked;
+  var aux=Number(document.getElementById('rmAux').value)||null, master=document.getElementById('rmMaster').checked, reverb=document.getElementById('rmReverb').checked;
   var canais=[].map.call(document.querySelectorAll('#rmCanais input:checked'),function(i){ return i.value; });
   if(!nome||!email){ rmMsg('Preencha o nome e o e-mail do músico.','erro'); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ rmMsg('E-mail inválido.','erro'); return; }
@@ -5411,7 +5435,7 @@ function rmSalvar(){
   if(!canais.length && !confirm('Nenhum canal marcado: ele só vai ver o volume geral. Salvar assim mesmo?')) return;
   rmMsg('Salvando...');
   var lote=db.batch();
-  lote.set(rmRefMusicos().doc(email), {nome:nome, email:email, aux:aux, canais:canais, master:master, atualizadoEm:Date.now()});
+  lote.set(rmRefMusicos().doc(email), {nome:nome, email:email, aux:aux, canais:canais, master:master, reverb:reverb, atualizadoEm:Date.now()});
   lote.set(db.collection('retorno_convites').doc(email), {ministerioId:ministerioId, nome:nome});
   lote.commit().then(function(){
     col.doc(ministerioId).update({'retorno.ativo':true, 'retorno.em':Date.now()}).catch(function(){});
