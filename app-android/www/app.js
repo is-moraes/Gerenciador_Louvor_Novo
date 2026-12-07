@@ -185,7 +185,7 @@ async function carregarPerfil(irParaConectar) {
   mostrarQuem();
   if (irParaConectar) abrirConectar();
   // Se a tela do retorno está aberta e o responsável mudou algo, redesenha.
-  if (mesa && $('tela-mix').classList.contains('ativa') && !modoTeste && perfil.musico) abrirMix(perfil.musico);
+  if (mesa && !mesa.treino && $('tela-mix').classList.contains('ativa') && !modoTeste && perfil.musico) abrirMix(perfil.musico);
   return true;
 }
 
@@ -469,6 +469,7 @@ function abrirMix(retorno) {
   atualizarStatus(mesa.status);
   $('aviso-teste').classList.toggle('escondido', !modoTeste);
   if (modoTeste) $('aviso-teste').textContent = 'Modo teste do técnico: você está vendo o retorno de ' + (retorno.nome || retorno.email);
+  mostrarTreino();
   mostrarTela('tela-mix');
   manterTelaLigada();
   girar(preferenciaGiro());
@@ -644,7 +645,7 @@ function montarMix() {
    QUANTO desse reverb entra no ouvido dele (o retorno do efeito dentro do AUX dele). Quanto de cada
    canal vai para o reverb é igual para todos e fica com o técnico ("Preparar reverb do retorno"). */
 const PRESETS_REVERB = [['Seco', -Infinity], ['Pouco', -18], ['Médio', -10], ['Muito', -4]];
-function fxReverb() { const n = Number(perfil && perfil.reverbFx) || 0; return n >= 1 && n <= 4 ? n : 0; }
+function fxReverb() { const n = Number(perfil && perfil.reverbFx) || (mesa && mesa.treino ? mesa.reverbFx : 0); return n >= 1 && n <= 4 ? n : 0; }
 function retornoTemReverb(r) { return !!fxReverb() && !!r && r.reverb !== false; }
 function criarFaixaReverb(lista, fx, aux) {
   const div = mk('div');
@@ -1397,6 +1398,89 @@ $('btn-trocar-mesa').onclick = () => {
 };
 
 $('btn-tecnico').onclick = () => abrirTecnico();
+
+/* =====================================================================
+   MESA DE TREINO — o celular vira uma Ui24R de mentira (treino.js)
+   Toca uma música e mistura o AUX da tela no fone. Não usa Wi-Fi e não
+   mexe em nada da igreja; as cenas do treino ficam separadas.
+   ===================================================================== */
+function retornoDeTreino() {
+  const m = perfil && perfil.musico;
+  return { nome: (m && m.nome) || '', email: '__treino', aux: Number(m && m.aux) || 1, canais: mesa.todosCanais(), master: true, reverb: true };
+}
+async function abrirTreino() {
+  tentativa++;
+  if (mesa) mesa.desconectar();
+  const nova = new MesaTreino();
+  nova.reverbFx = Number(perfil && perfil.reverbFx) || 4;
+  nova.prepararAudio();                       // precisa ser já no toque do botão
+  mesa = nova;
+  nova.aoMudar(aoMudarNaMesa);
+  nova.aoTrocarMusica = () => { if (mesa === nova && $('tela-mix').classList.contains('ativa')) abrirMix(retornoDeTreino()); };
+  $('erro-conexao').textContent = '';
+  $('auto-texto').textContent = 'Preparando a mesa de treino…';
+  $('auto-conexao').classList.remove('escondido');
+  try {
+    await nova.conectar();
+  } catch (e) {
+    $('auto-conexao').classList.add('escondido');
+    if (mesa === nova) mesa = null;
+    $('erro-conexao').textContent = 'Não consegui abrir a mesa de treino (' + e.message + ').';
+    return;
+  }
+  $('auto-conexao').classList.add('escondido');
+  if (mesa !== nova) return;
+  modoTeste = false;
+  abrirMix(retornoDeTreino());
+  toast('Coloque o fone. Mexa nos volumes e ouça a diferença.');
+}
+function mostrarTreino() {
+  const t = !!(mesa && mesa.treino);
+  $('aviso-treino').classList.toggle('escondido', !t);
+  if (!t) return;
+  $('tr-musica').textContent = mesa.musica ? mesa.musica.nome : '';
+  $('tr-tocar').textContent = mesa.tocando ? '❚❚' : '▶';
+}
+$('btn-treino').onclick = abrirTreino;
+// Apagou a tela ou saiu do app: o treino pausa (não fica tocando escondido).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' && mesa && mesa.treino && mesa.tocando) { mesa.pausar(); mostrarTreino(); }
+});
+$('tr-tocar').onclick = () => {
+  if (!mesa || !mesa.treino) return;
+  if (mesa.tocando) mesa.pausar(); else mesa.continuar();
+  mostrarTreino();
+};
+$('tr-sair').onclick = () => { if (mesa) mesa.desconectar(); mesa = null; abrirConectar(); };
+$('tr-musica-btn').onclick = () => {
+  if (!mesa || !mesa.treino) return;
+  abrirFolha('Música do treino', (c) => {
+    const b1 = mk('button', 'btn grande', '🎶 Música de treino (gerada no app)');
+    b1.onclick = () => { fecharFolha(); mesa.trocarMusica(gerarMusicaTreino()); };
+    c.append(b1);
+    c.append(mk('p', 'dica', 'Bateria, baixo, violão, guitarra, teclado (estéreo), voz, back e click. Tom G, 90 BPM, verso e refrão.'));
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'audio/*,.mp3,.wav,.m4a,.ogg'; inp.multiple = true; inp.style.display = 'none';
+    const b2 = mk('button', 'btn grande', '📂 Usar faixas do celular…');
+    b2.onclick = () => inp.click();
+    const msg = mk('p', 'dica', 'Escolha vários arquivos de uma vez, um por instrumento (ex.: as faixas do Multitrack baixadas do Drive). Cada arquivo vira um canal. Usa o primeiro 1min30.');
+    inp.onchange = async () => {
+      if (!inp.files || !inp.files.length) return;
+      msg.textContent = 'Lendo ' + inp.files.length + ' arquivo(s)…';
+      b1.disabled = b2.disabled = true;
+      try {
+        const m = await lerFaixasTreino(inp.files);
+        fecharFolha();
+        await mesa.trocarMusica(m);
+      } catch (e) {
+        msg.textContent = 'Não consegui ler esses arquivos (' + (e.message || e) + '). Use MP3 ou WAV.';
+        b1.disabled = b2.disabled = false;
+      }
+    };
+    c.append(b2, inp, msg);
+  });
+};
+
 
 /* ---------- Não deixar a tela apagar durante o culto ---------- */
 
