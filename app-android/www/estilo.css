@@ -380,3 +380,19 @@ body:has(#tela-mix.ativa) { background: var(--mx-fundo, #05080c); }
 .gv-item .fl-info { flex-basis: 100%; }
 .gv-item .gv-botoes { flex: 1; }
 .gv-item .gv-botoes .btn { flex: 1; }
+
+/* ---------- Reverb do retorno ---------- */
+.faixa.reverb { background: linear-gradient(#1d1830, #120f1f); border-color: #3b2f63; }
+.faixa.reverb .nome { color: #cbb6ff; letter-spacing: 2px; }
+.faixa.reverb .fx-nome-txt::before { content: "〰 "; opacity: .8; }
+.rv-presets { display: flex; gap: 6px; margin-top: 8px; }
+.rv-pre {
+  flex: 1; padding: 8px 4px; border-radius: 9px; border: 1px solid #3b2f63;
+  background: #1a1530; color: #cbb6ff; font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .5px;
+}
+.rv-pre.sel { background: linear-gradient(#b48cff, #7d55d6); border-color: #000; color: #120a24; box-shadow: 0 0 8px rgba(180,140,255,.45); }
+.rv-ajuda { flex: 0 0 34px; border-radius: 50%; border: 1px solid #3b2f63; background: transparent; color: #cbb6ff; font-weight: 800; }
+.rv-check { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--borda); font-size: .95rem; }
+.rv-check input { width: 20px; height: 20px; accent-color: #b48cff; flex: 0 0 auto; }
+.rv-canais { max-height: 42vh; overflow-y: auto; margin-bottom: 12px; }
+.aviso-rv { background: #2a2410; border: 1px solid #5a4a16; color: #f4dd9a; border-radius: 10px; padding: 9px 11px; font-size: .88rem; }
