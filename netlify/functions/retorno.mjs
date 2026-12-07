@@ -11,7 +11,7 @@
  *   { acao:'criar',    email, senha }              → { criado:true }  (manda o e-mail de confirmação)
  *   { acao:'esqueci',  email }                     → { ok:true }      (manda o e-mail para trocar a senha)
  *   { acao:'renovar',  refreshToken }              → { sessao }
- *   { acao:'perfil',   idToken }                   → { ministerioId, nome, musico, tecnico, musicos }
+ *   { acao:'perfil',   idToken }                   → { ministerioId, nome, musico, tecnico, musicos, reverbFx }
  *   { acao:'enviarCanais', idToken, ministerioId, modelo, canais, auxes } → { ok:true }
  */
 
@@ -187,11 +187,12 @@ export default async (req) => {
       if (!tecnico) { const ac = await ler(`ministerios/${mid}/acessos/${encodeURIComponent(meuEmail)}`, tok); tecnico = !!(ac && ac.permissoes && ac.permissoes.mesa === true); }
       const musico = await ler(`ministerios/${mid}/retorno_musicos/${encodeURIComponent(meuEmail)}`, tok);
       let musicos = [];
-      if (tecnico) musicos = (await listar(`ministerios/${mid}/retorno_musicos`, tok)).map((m) => ({ email: m.id, nome: m.nome, aux: m.aux, canais: m.canais, master: m.master !== false }));
+      if (tecnico) musicos = (await listar(`ministerios/${mid}/retorno_musicos`, tok)).map((m) => ({ email: m.id, nome: m.nome, aux: m.aux, canais: m.canais, master: m.master !== false, reverb: m.reverb !== false }));
       if (!tecnico && !musico) throw [404, 'Seu e-mail ainda não foi cadastrado no retorno. Peça ao responsável pela mesa para cadastrar você no gerenciador.'];
       return json({
         ministerioId: mid, email: meuEmail,
-        musico: musico ? { nome: musico.nome || '', aux: Number(musico.aux) || null, canais: Array.isArray(musico.canais) ? musico.canais : [], master: musico.master !== false } : null,
+        musico: musico ? { nome: musico.nome || '', aux: Number(musico.aux) || null, canais: Array.isArray(musico.canais) ? musico.canais : [], master: musico.master !== false, reverb: musico.reverb !== false } : null,
+        reverbFx: [1, 2, 3, 4].includes(Number(min.retorno && min.retorno.reverbFx)) ? Number(min.retorno.reverbFx) : 0,
         tecnico, musicos, atualizadoEm: Date.now()
       });
     }
