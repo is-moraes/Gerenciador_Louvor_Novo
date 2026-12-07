@@ -386,7 +386,15 @@ function abrirTecnico() {
   $('tec-msg').textContent = '';
   $('tec-meu').classList.toggle('escondido', !(perfil && perfil.musico && perfil.musico.aux));
   preencherMusicos();
+  mostrarReverbTecnico();
   mostrarTela('tela-tecnico');
+}
+
+function mostrarReverbTecnico() {
+  const fx = fxReverb();
+  $('tec-rv-fx').textContent = fx ? 'Efeito escolhido no gerenciador: FX ' + fx + (mesa ? ' (' + mesa.nomeDoCanal('f', fx) + ')' : '') + '.'
+    : 'Nenhum efeito escolhido ainda. No gerenciador: Configuração → Retorno → Reverb dos retornos.';
+  $('tec-rv-msg').textContent = '';
 }
 
 function preencherMusicos() {
@@ -434,6 +442,7 @@ $('tec-atualizar').onclick = async () => {
     : semNet ? 'Sem internet: mostrando a última lista baixada. O Wi-Fi da mesa não tem internet — para atualizar, saia dele um instante (ou deixe os dados móveis assumirem) e toque de novo.'
     : 'Lista atualizada.';
   preencherMusicos();
+  mostrarReverbTecnico();
 };
 
 $('tec-abrir').onclick = () => {
@@ -595,6 +604,8 @@ function montarMix() {
     if (mesa.ehLadoDireitoDeUmPar(tipo, numero)) continue;
     validos.push({ id: `${tipo}.${numero}`, tipo, numero });
   }
+  const fxRv = retornoTemReverb(r) ? fxReverb() : 0;
+  if (fxRv) { const i = validos.findIndex((c) => c.id === 'f.' + fxRv); if (i >= 0) validos.splice(i, 1); }
   const fixos = local.fixos.filter((id) => validos.some((c) => c.id === id));
   const ordem = [...fixos.map((id) => validos.find((c) => c.id === id)), ...validos.filter((c) => !fixos.includes(c.id))];
   for (const c of ordem) {
@@ -610,7 +621,8 @@ function montarMix() {
       chavesPan: auxEstereo ? mesa.chavesDoPan(c.tipo, c.numero, aux) : null,
     }));
   }
-  if (!faixas.length) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao responsável pela mesa para escolher os seus canais no gerenciador.</p>';
+  if (!faixas.length && !fxRv) lista.innerHTML = '<p class="dica">Nenhum canal liberado. Peça ao responsável pela mesa para escolher os seus canais no gerenciador.</p>';
+  if (fxRv) faixas.push(criarFaixaReverb(lista, fxRv, aux));
 
   // Volume geral do retorno (fica fixo embaixo, perto do polegar)
   const master = $('mix-master');
@@ -626,6 +638,138 @@ function montarMix() {
   }
   atualizarCena();
 }
+
+/* ---------- Reverb do retorno ----------
+   O reverb é um dos efeitos da mesa (FX 1 a 4), escolhido no gerenciador. O músico mexe só em
+   QUANTO desse reverb entra no ouvido dele (o retorno do efeito dentro do AUX dele). Quanto de cada
+   canal vai para o reverb é igual para todos e fica com o técnico ("Preparar reverb do retorno"). */
+const PRESETS_REVERB = [['Seco', -Infinity], ['Pouco', -18], ['Médio', -10], ['Muito', -4]];
+function fxReverb() { const n = Number(perfil && perfil.reverbFx) || 0; return n >= 1 && n <= 4 ? n : 0; }
+function retornoTemReverb(r) { return !!fxReverb() && !!r && r.reverb !== false; }
+function criarFaixaReverb(lista, fx, aux) {
+  const div = mk('div');
+  lista.appendChild(div);
+  const botoes = [];
+  const marcar = (f) => {
+    const d = f.mutado ? -Infinity : faderParaDb(f.valor);
+    let melhor = -1;
+    PRESETS_REVERB.forEach(([, alvo], i) => {
+      if (alvo === -Infinity ? (d === -Infinity || d < -60) : Math.abs(d - alvo) <= 1.5) melhor = i;
+    });
+    botoes.forEach((b, i) => b.classList.toggle('sel', i === melhor));
+  };
+  const f = criarFaixa(div, {
+    id: 'f.' + fx, tipo: 'f', numero: fx, reverb: true,
+    titulo: 'REVERB', cor: local.cores['f.' + fx] || '#b48cff',
+    chavesValor: mesa.chavesDoEnvio('f', fx, aux, 'value'),
+    chavesMute: mesa.chavesDoEnvio('f', fx, aux, 'mute'),
+    aoMostrar: marcar,
+  });
+  const linha = mk('div', 'rv-presets');
+  for (const [rot, db] of PRESETS_REVERB) {
+    const b = mk('button', 'rv-pre', rot);
+    b.onclick = () => {
+      if (travado) return avisarTrava();
+      if (db === -Infinity) f.definir(0);
+      else { if (f.mutado) f.definirMute(0); f.definir(dbParaFader(db)); }
+      marcar(f); marcarAlterada();
+    };
+    botoes.push(b); linha.append(b);
+  }
+  const ajuda = mk('button', 'rv-ajuda', '?');
+  ajuda.title = 'Como funciona o reverb';
+  ajuda.onclick = () => abrirAjudaReverb(fx);
+  linha.append(ajuda);
+  div.append(linha);
+  marcar(f);
+  return f;
+}
+function abrirAjudaReverb(fx) {
+  abrirFolha('Reverb no meu retorno', (c) => {
+    c.append(mk('p', 'dica', 'Deixa o som do seu retorno menos "seco". O reverb vem do efeito FX ' + fx + ' da mesa e você escolhe quanto dele entra no SEU ouvido: Seco, Pouco, Médio, Muito, ou ajuste no fader.'));
+    c.append(mk('p', 'dica', 'O som da igreja não muda. O quanto de cada voz e instrumento vai para o reverb é o mesmo para todos os músicos e fica com o técnico.'));
+    c.append(mk('p', 'dica', 'Subiu e não ouviu nada? Peça ao técnico: no app, ⚙ → Área do técnico → "Preparar reverb do retorno".'));
+  });
+}
+
+/* ---------- Área do técnico: preparar o reverb dos retornos ---------- */
+const NOMES_EFEITO = { 0: 'Reverb', 1: 'Delay', 2: 'Chorus', 3: 'Room (reverb de sala)' };
+const ENVIO_REVERB = [['Pouco', -15], ['Médio', -10], ['Muito', -5]];
+function sugereReverb(nome) { return /voz|vocal|back|bgv|coro|coral|ministr|viol|teclad|piano|key|synth|pad|guit|acoust/i.test(nome || ''); }
+function abrirPrepararReverb() {
+  const fx = fxReverb();
+  if (!mesa) return abrirConectar();
+  if (!fx) {
+    $('tec-rv-msg').textContent = 'Primeiro escolha no gerenciador (Configuração → Retorno → Reverb dos retornos) qual efeito da mesa é o reverb. Depois toque em "Atualizar lista" aqui.';
+    return;
+  }
+  const canais = listarCanais().filter((c) => c.tipo !== 'f');
+  const envioAtual = (c) => Number(mesa.estado[`${c.tipo}.${c.numero - 1}.fx.${fx - 1}.value`]) || 0;
+  let nivel = -10;
+  abrirFolha('Preparar reverb do retorno', (corpo) => {
+    const tipo = mesa.tipoDoEfeito(fx);
+    corpo.append(mk('p', 'dica', 'Usa o efeito FX ' + fx + ' (' + mesa.nomeDoCanal('f', fx) + ') como reverb só dos retornos. Cada músico escolhe quanto ouve no app dele. Isto muda a mesa para todos os retornos.'));
+    if (tipo != null && tipo !== 0 && tipo !== 3) {
+      const av = mk('p', 'aviso-rv', '⚠️ O FX ' + fx + ' está como ' + (NOMES_EFEITO[tipo] || 'outro efeito') + '. Para soar como reverb, mude o tipo dele para Reverb (ou Room) no painel da mesa.');
+      corpo.append(av);
+    }
+    const mixPa = Number(mesa.estado[`f.${fx - 1}.mix`]) || 0;
+    const lbPa = mk('label', 'rv-check');
+    const cbPa = document.createElement('input'); cbPa.type = 'checkbox'; cbPa.checked = true;
+    lbPa.append(cbPa, mk('span', '', 'Tirar este efeito do som da igreja (PA). Hoje está em ' + textoDb(mixPa) + ' dB no PA.'));
+    corpo.append(lbPa);
+
+    corpo.append(mk('h3', 'aj-tit', 'Quanto de cada canal vai para o reverb'));
+    const niv = mk('div', 'aj-passos');
+    const bts = [];
+    for (const [rot, d] of ENVIO_REVERB) {
+      const b = mk('button', 'btn' + (d === nivel ? ' principal' : ''), rot);
+      b.onclick = () => { nivel = d; bts.forEach((x, i) => x.classList.toggle('principal', ENVIO_REVERB[i][1] === d)); };
+      bts.push(b); niv.append(b);
+    }
+    corpo.append(niv);
+
+    corpo.append(mk('h3', 'aj-tit', 'Canais que entram no reverb'));
+    corpo.append(mk('p', 'dica', 'Já vêm marcados as vozes e os instrumentos que costumam ficar bem com reverb (e os que já estavam mandando). Bateria e baixo em geral ficam de fora.'));
+    const lista = mk('div', 'rv-canais');
+    const marcados = [];
+    for (const c of canais) {
+      const atual = envioAtual(c);
+      const lb = mk('label', 'rv-check');
+      const cb = document.createElement('input'); cb.type = 'checkbox';
+      cb.checked = atual > 0.02 || sugereReverb(c.nome);
+      lb.append(cb, mk('span', '', c.nome + (atual > 0.02 ? ' · hoje ' + textoDb(atual) + ' dB' : '')));
+      lista.append(lb);
+      marcados.push({ c, cb, atual });
+    }
+    corpo.append(lista);
+
+    const aplicar = mk('button', 'btn principal grande', 'Aplicar na mesa');
+    aplicar.onclick = () => {
+      const comandos = [];
+      for (const { c, cb, atual } of marcados) {
+        if (cb.checked) {
+          for (const k of mesa.chavesDoEnvioFx(c.tipo, c.numero, fx, 'value')) comandos.push([k, Math.round(dbParaFader(nivel) * 1000) / 1000]);
+          for (const k of mesa.chavesDoEnvioFx(c.tipo, c.numero, fx, 'mute')) comandos.push([k, 0]);
+        } else if (atual > 0.02) {
+          for (const k of mesa.chavesDoEnvioFx(c.tipo, c.numero, fx, 'value')) comandos.push([k, 0]);
+        }
+      }
+      if (cbPa.checked) comandos.push([`f.${fx - 1}.mix`, 0]);
+      if (!confirm('Mandar ' + comandos.length + ' ajustes para a mesa? Vale para todos os retornos.')) return;
+      aplicar.disabled = true;
+      comandos.forEach(([k, v], i) => setTimeout(() => mesa.enviarTecnico(k, v, fx), 25 * i));
+      setTimeout(() => {
+        const n = marcados.filter((x) => x.cb.checked).length;
+        $('tec-rv-msg').textContent = 'Pronto: ' + n + ' canais mandando para o FX ' + fx + (cbPa.checked ? ', fora do som da igreja' : '') + '. Agora cada músico ajusta o REVERB no retorno dele.';
+        fecharFolha();
+        toast('Reverb do retorno preparado.');
+      }, 25 * comandos.length + 150);
+    };
+    corpo.append(aplicar);
+  });
+}
+$('tec-reverb').onclick = abrirPrepararReverb;
 
 // Converte dB → posição do fader (0..1), procurando pela curva da própria mesa.
 function dbParaFader(db) {
@@ -651,10 +795,10 @@ const SVG_AJUSTE = '<svg viewBox="0 0 24 24" width="15" height="15"><path fill="
 // assim dá para rolar a lista de canais sem mexer em volume sem querer.
 function criarFaixa(div, o) {
   div.innerHTML = '';
-  div.className = 'faixa' + (o.master ? ' master' : '') + (o.fixo ? ' fixa' : '');
+  div.className = 'faixa' + (o.master ? ' master' : '') + (o.fixo ? ' fixa' : '') + (o.reverb ? ' reverb' : '');
   if (o.cor) div.style.setProperty('--cor', o.cor);
   const f = {
-    id: o.id, tipo: o.tipo, numero: o.numero, titulo: o.titulo, master: !!o.master,
+    id: o.id, tipo: o.tipo, numero: o.numero, titulo: o.titulo, master: !!o.master, reverb: !!o.reverb,
     chavesValor: o.chavesValor, chavesMute: o.chavesMute, chavesPan: o.chavesPan || null,
     el: div, valor: 0, mutado: false, pan: 0.5, nv: 0, nvR: 0,
   };
@@ -700,8 +844,8 @@ function criarFaixa(div, o) {
       escala.appendChild(m);
     }
   };
-  const mostrarValor = (v) => { f.valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(f.valor); posicionar(); };
-  const mostrarMute = (m) => { f.mutado = !!m; div.classList.toggle('mutado', f.mutado); };
+  const mostrarValor = (v) => { f.valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(f.valor); posicionar(); if (o.aoMostrar) o.aoMostrar(f); };
+  const mostrarMute = (m) => { f.mutado = !!m; div.classList.toggle('mutado', f.mutado); if (o.aoMostrar) o.aoMostrar(f); };
   const mostrarPan = (p) => { f.pan = Math.min(1, Math.max(0, Number(p))); if (!isFinite(f.pan)) f.pan = 0.5; if (panBtn) panBtn.textContent = 'PAN ' + textoPan(f.pan); };
   f.mostrarValor = mostrarValor;
 
@@ -961,6 +1105,18 @@ function abrirAjuste(f) {
     mudo.onclick = () => { f.definirMute(f.mutado ? 0 : 1); marcarAlterada(); abrirAjuste(f); };
     c.append(mudo);
 
+    if (f.reverb) {
+      c.append(mk('h3', 'aj-tit', 'Atalhos'));
+      const pr = mk('div', 'aj-passos');
+      for (const [rot, d] of PRESETS_REVERB) {
+        const b = mk('button', 'btn', rot);
+        b.onclick = () => { if (d === -Infinity) f.definir(0); else { if (f.mutado) f.definirMute(0); f.definir(dbParaFader(d)); } valorTxt.textContent = textoDb(f.valor) + ' dB'; marcarAlterada(); };
+        pr.append(b);
+      }
+      c.append(pr);
+      c.append(mk('p', 'dica', 'Este é o reverb do efeito FX ' + f.numero + ' da mesa, só no seu retorno. O som da igreja não muda.'));
+      return;
+    }
     // Pan (só quando o retorno é estéreo)
     c.append(mk('h3', 'aj-tit', 'Pan (esquerda / direita)'));
     if (f.chavesPan) {
