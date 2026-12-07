@@ -74,7 +74,12 @@
       <ul id="lista-mesas" class="lista-mesas"></ul>
     </div>
 
-    <div class="cartao">
+        <div class="cartao">
+      <button id="btn-treino" class="btn grande btn-treino">🎧 Mesa de treino</button>
+      <p class="dica">Sem mesa por perto? O celular vira uma Ui24R de mentira e toca uma música: coloque o fone e treine o seu retorno (volumes, pan, reverb e cenas). Nada muda na mesa da igreja.</p>
+    </div>
+
+<div class="cartao">
       <label for="ip-manual">Ou digite o IP da mesa</label>
       <div class="linha">
         <input id="ip-manual" type="text" inputmode="decimal" placeholder="ex.: 192.168.1.50" autocomplete="off">
@@ -159,6 +164,12 @@
 
     <div id="aviso-reconectando" class="aviso escondido">Conexão caiu… tentando de novo</div>
     <div id="aviso-teste" class="aviso escondido">Modo teste do técnico</div>
+    <div id="aviso-treino" class="aviso-treino escondido">
+      <button id="tr-tocar" class="tr-btn" title="Pausar / tocar">❚❚</button>
+      <span class="tr-txt"><b>🎧 Mesa de treino</b><small id="tr-musica">Música de treino</small></span>
+      <button id="tr-musica-btn" class="tr-btn" title="Trocar a música">🎵</button>
+      <button id="tr-sair" class="tr-btn" title="Sair do treino">Sair</button>
+    </div>
 
     <!-- Canais um embaixo do outro (rola para cima/baixo) e o volume geral fixo embaixo -->
     <div id="mesa-area" class="mesa-area">
@@ -188,6 +199,7 @@
 
   <!-- A ordem importa: primeiro o motor, depois a busca, a conta e por último a tela -->
   <script src="mesa.js"></script>
+  <script src="treino.js"></script>
   <script src="descoberta.js"></script>
   <script src="rede.js"></script>
   <script src="ministerio.js"></script>
