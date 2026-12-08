@@ -405,3 +405,17 @@ body:has(#tela-mix.ativa) { background: var(--mx-fundo, #05080c); }
 .aviso-treino .tr-txt b { font-size: .85rem; color: #cfe4ff; }
 .aviso-treino .tr-txt small { font-size: .75rem; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aviso-treino .tr-btn { background: #24395a; border: 1px solid #3b5f8f; color: #e6f0ff; border-radius: 9px; min-width: 40px; height: 36px; padding: 0 10px; font-size: .9rem; }
+
+/* ---------- Cor escolhida pelo músico: pinta a faixa inteira ---------- */
+.faixa.colorida { position: relative; isolation: isolate; border-color: var(--cor); box-shadow: inset 4px 0 0 var(--cor), 0 0 8px -2px var(--cor); }
+.faixa.colorida::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--cor); opacity: .22; pointer-events: none; }
+.faixa.colorida .nome { border-color: var(--cor); }
+.faixa.colorida .trilho-luz { background: var(--cor); box-shadow: 0 0 6px var(--cor); }
+.faixa.colorida .fader .capa b { background: var(--cor); box-shadow: 0 0 6px var(--cor); }
+.faixa.colorida.mutado::before { opacity: .1; }
+/* Compacto: os atalhos do reverb vão para a linha de baixo (antes empurravam o fader para fora) */
+.mesa-area[data-tam="P"] .faixa.reverb { flex-wrap: wrap; }
+.mesa-area[data-tam="P"] .faixa.reverb .rv-presets { order: 9; flex: 0 0 100%; margin: 2px 0 2px; }
+.mesa-area[data-tam="P"] .faixa.reverb .rv-pre { padding: 6px 4px; font-size: .74rem; }
+.faixa.reverb:not(.colorida) .trilho-luz { background: #b48cff; box-shadow: 0 0 6px rgba(180,140,255,.7); }
+.faixa.reverb:not(.colorida) .fader .capa b { background: #b48cff; box-shadow: 0 0 6px #b48cff; }
