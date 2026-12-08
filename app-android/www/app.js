@@ -615,7 +615,7 @@ function montarMix() {
     faixas.push(criarFaixa(div, {
       id: c.id, tipo: c.tipo, numero: c.numero,
       titulo: rotuloCanal(c.tipo, c.numero),
-      cor: local.cores[c.id] || COR_PADRAO[c.tipo],
+      cor: local.cores[c.id] || COR_PADRAO[c.tipo], colorida: !!local.cores[c.id],
       fixo: fixos.includes(c.id),
       chavesValor: mesa.chavesDoEnvio(c.tipo, c.numero, aux, 'value'),
       chavesMute: mesa.chavesDoEnvio(c.tipo, c.numero, aux, 'mute'),
@@ -661,7 +661,7 @@ function criarFaixaReverb(lista, fx, aux) {
   };
   const f = criarFaixa(div, {
     id: 'f.' + fx, tipo: 'f', numero: fx, reverb: true,
-    titulo: 'REVERB', cor: local.cores['f.' + fx] || '#b48cff',
+    titulo: 'REVERB', cor: local.cores['f.' + fx] || '#b48cff', colorida: !!local.cores['f.' + fx],
     chavesValor: mesa.chavesDoEnvio('f', fx, aux, 'value'),
     chavesMute: mesa.chavesDoEnvio('f', fx, aux, 'mute'),
     aoMostrar: marcar,
@@ -798,6 +798,7 @@ function criarFaixa(div, o) {
   div.innerHTML = '';
   div.className = 'faixa' + (o.master ? ' master' : '') + (o.fixo ? ' fixa' : '') + (o.reverb ? ' reverb' : '');
   if (o.cor) div.style.setProperty('--cor', o.cor);
+  if (o.colorida) div.classList.add('colorida');   // cor escolhida pelo músico pinta a faixa inteira
   const f = {
     id: o.id, tipo: o.tipo, numero: o.numero, titulo: o.titulo, master: !!o.master, reverb: !!o.reverb,
     chavesValor: o.chavesValor, chavesMute: o.chavesMute, chavesPan: o.chavesPan || null,
@@ -1142,7 +1143,7 @@ function abrirAjuste(f) {
       const b = mk('button', 'aj-cor' + (cor === atual ? ' sel' : ''));
       b.style.background = cor;
       b.title = 'Usar esta cor';
-      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); abrirAjuste(f); };
+      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); f.el.classList.add('colorida'); abrirAjuste(f); };
       cores.append(b);
     }
     c.append(cores);
