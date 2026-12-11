@@ -1718,6 +1718,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
       <button class="side-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
       <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Administração</button>
       <button class="side-nav-item" data-secao="plano" onclick="trocarSecao('plano')"><i class="fa-solid fa-crown"></i> Meu plano</button>
+      <button class="side-nav-item" data-secao="ajuda" onclick="ajudaAbrir()"><i class="fa-solid fa-circle-question"></i> Ajuda</button>
       <div class="side-foot">
         <div class="side-nav-salvar">
           <button class="btn-salvar" id="btnSalvarSide" onclick="publicar()"><i class="fa-solid fa-cloud-arrow-up"></i> Salvar &amp; Publicar</button>
@@ -1739,6 +1740,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
         <div class="top-right">
           <div class="hbtn validade oculto" id="validadeChip" title="Validade do acesso"><i class="fa-solid fa-clock"></i><span id="validadeTexto"></span></div>
           <div class="hbtn sync-ok oculto icon-only" id="syncBadge" title="Sincronizado"><i class="fa-solid fa-circle-check"></i></div>
+          <button class="hbtn icon-only" id="btnAjudaTopo" onclick="ajudaContexto()" title="Ajuda desta tela" aria-label="Ajuda desta tela"><i class="fa-solid fa-circle-question"></i></button>
           <button class="hbtn icon-only" id="btnTema" onclick="alternarTema()" title="Alternar tema claro/escuro"><i class="fa-solid fa-moon"></i></button>
           <button type="button" class="avatar" id="topAvatar" onclick="toggleMenu()" aria-label="Menu e conta">L</button>
         </div>
@@ -1776,6 +1778,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
           <button class="qa-linha" onclick="trocarSecao('musicas');trocarTabSemana('avulsos');irSecaoCard('musicas','cardSemana')"><span class="ql-ic"><i class="fa-solid fa-star"></i></span><span class="ql-t"><b>Cultos avulsos</b><small>Eventos e cultos especiais</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="qa-linha" onclick="trocarSecao('config')"><span class="ql-ic"><i class="fa-solid fa-circle-play"></i></span><span class="ql-t"><b>Playlists</b><small>Spotify e YouTube</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="qa-linha" onclick="compartilharUrlFront()"><span class="ql-ic"><i class="fa-solid fa-share-nodes"></i></span><span class="ql-t"><b>Link dos membros</b><small>Enviar o portal para a equipe</small></span><i class="fa-solid fa-chevron-right"></i></button>
+          <button class="qa-linha" onclick="ajudaAbrir()"><span class="ql-ic"><i class="fa-solid fa-circle-question"></i></span><span class="ql-t"><b>Ajuda e tutoriais</b><small>Passo a passo de cada tela</small></span><i class="fa-solid fa-chevron-right"></i></button>
           <button class="qa-linha" data-secao-qa="plano" onclick="trocarSecao('plano')"><span class="ql-ic destaque"><i class="fa-solid fa-crown"></i></span><span class="ql-t"><b>Meu plano</b><small id="qaPlanoTxt">Recursos e valores</small></span><i class="fa-solid fa-chevron-right"></i></button>
         </div>
       </section>
@@ -1989,6 +1992,17 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
         <div class="sec-head"><i class="fa-solid fa-tags"></i><div><b>Planos disponíveis</b><small>Escolha o que faz sentido para o seu ministério. A mudança é feita pelo administrador do Um Só Corpo.</small></div></div>
         <div class="pl-grade" id="plGrade"><div class="pl-vazio"><i class="fa-solid fa-spinner fa-spin"></i> Carregando planos…</div></div>
         <p class="pl-base"><i class="fa-solid fa-circle-check"></i> Em todos os planos: repertório, cultos e avulsos, avisos, escalas, letras e cifras e o portal dos membros.</p>
+      </section>
+
+      <!-- ═══ AJUDA ═══ -->
+      <section class="secao" id="secao-ajuda">
+        <div class="secao-titulo"><i class="fa-solid fa-circle-question"></i> Ajuda</div>
+        <div class="aj-topo">
+          <span class="ajt-ic"><i class="fa-solid fa-life-ring"></i></span>
+          <span class="ajt-t"><b>Como posso ajudar?</b><small>Procure pelo que você quer fazer ou escolha um tutorial. Em <b>Mostrar na tela</b> o sistema aponta cada botão para você.</small></span>
+          <button type="button" class="ajt-btn" onclick="ajudaTour('tour')"><i class="fa-solid fa-route"></i> Tour de 1 minuto</button>
+        </div>
+        <div id="ajudaLista"></div>
       </section>
 
       <section class="secao" id="secao-config">
@@ -5943,6 +5957,296 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
 })();
 </script>
 
+
+<style>
+  /* Ajuda */
+  .qa-mais > .qa-linha:last-child:nth-child(odd){ grid-column:1/-1; }
+  .aj-topo{ display:flex; align-items:center; gap:.9rem; flex-wrap:wrap; padding:1rem 1.1rem; margin-bottom:1rem; border-radius:18px; background:var(--surface); border:1px solid var(--border); }
+  .ajt-ic{ width:44px; height:44px; flex-shrink:0; border-radius:14px; display:flex; align-items:center; justify-content:center; background:var(--grad); color:#fff; font-size:1.15rem; }
+  .ajt-t{ flex:1; min-width:200px; display:flex; flex-direction:column; gap:.2rem; }
+  .ajt-t > b{ font-size:1rem; color:var(--fg); }
+  .ajt-t small b{ color:var(--fg); }
+  .ajt-t small{ font-size:.8rem; color:var(--fg2); line-height:1.45; }
+  .ajt-btn{ display:inline-flex; align-items:center; gap:.45rem; padding:.65rem 1rem; border-radius:12px; border:1px solid var(--accent); background:transparent; color:var(--accent); font-family:var(--font); font-size:.84rem; font-weight:700; cursor:pointer; }
+  #btnAjudaTopo{ color:var(--accent); }
+  .aj-convite{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin:.9rem 0 1.1rem; padding:.85rem 1rem; border-radius:16px; border:1px solid color-mix(in srgb,var(--accent) 45%,transparent); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); }
+  .ajc-ic{ width:38px; height:38px; flex-shrink:0; border-radius:12px; display:flex; align-items:center; justify-content:center; background:var(--grad); color:#fff; }
+  .ajc-t{ flex:1; min-width:190px; display:flex; flex-direction:column; gap:.15rem; }
+  .ajc-t b{ color:var(--fg); font-size:.92rem; }
+  .ajc-t small{ color:var(--fg2); font-size:.78rem; line-height:1.4; }
+  .ajc-bt{ display:flex; gap:.45rem; margin-left:auto; }
+  .ajc-bt button{ padding:.55rem .9rem; border-radius:11px; font-family:var(--font); font-size:.8rem; font-weight:700; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--fg2); }
+  .ajc-bt .ajc-sim{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .side-nav-item[data-secao="ajuda"].ativo{ background:color-mix(in srgb,var(--accent) 16%,transparent); color:var(--accent); }
+  #secao-ajuda .aj-tut{ background:var(--surface); }
+</style>
+<script src="ajuda.js?v=1"></script>
+<script>
+/* ══ AJUDA (12/2026): tutoriais com passo a passo e "Mostrar na tela". O conteúdo depende da permissão e do plano ══ */
+(function(){
+  function vis(){
+    for(var i=0;i<arguments.length;i++){
+      var els=document.querySelectorAll(arguments[i]);
+      for(var k=0;k<els.length;k++){
+        var e=els[k]; if(!e.getClientRects().length) continue;
+        var r=e.getBoundingClientRect(); if(r.width<2||r.right<=0||r.left>=window.innerWidth) continue;
+        if(e.closest('.perm-oculto,.oculto')) continue;
+        return e;
+      }
+    }
+    return null;
+  }
+  function A(){ var a=arguments; return function(){ return vis.apply(null,a); }; }
+  function ir(sec){ return function(){ var at=document.querySelector('.secao.ativa'); if(document.body.classList.contains('menu-aberto')) toggleMenu(false); if(at&&at.id==='secao-'+sec) return 80; trocarSecao(sec); return 420; }; }
+  function menu(sec){ return A('.bottom-nav-item[data-secao="'+sec+'"]','.side-nav-item[data-secao="'+sec+'"]'); }
+  function abrirCfg(aba, card){
+    return function(){
+      if(document.body.classList.contains('menu-aberto')) toggleMenu(false);
+      trocarSecao('config'); if(typeof cfgMostrarAba==='function') cfgMostrarAba(aba);
+      var c=document.getElementById(card); if(c && c.classList.contains('cfg-acc') && !c.classList.contains('aberto')) cfgAlternar(c);
+      return 450;
+    };
+  }
+  function agendaTab(t){ return function(){ trocarSecao('agenda'); trocarTabSemana(t); return 420; }; }
+  function abrirGrupo(g){
+    return function(){
+      trocarSecao('escalas');
+      var card=document.getElementById('cardEscala'); if(card) card.classList.remove('recolhido');
+      var cab=document.querySelector('.escala-grupo[data-grupo="'+g+'"] .eg-cab'); if(cab && typeof alternarGrupoEscala==='function') alternarGrupoEscala(cab, true);
+      return 420;
+    };
+  }
+  function repAberto(){ trocarSecao('musicas'); var c=document.getElementById('cardRepertorio'); if(c) c.classList.remove('recolhido'); return 420; }
+  function primeiraMusica(sel){ return function(){ var c=document.querySelector('#linhasRepertorio .musica-card'); return c?(sel?c.querySelector(sel):c):null; }; }
+  function abrirLinks(){ repAberto(); var c=document.querySelector('#linhasRepertorio .musica-card'); if(c) c.classList.add('links-abertos'); return 450; }
+  var PUB=A('#pubBarra.visivel','#btnSalvarSide','#btnSalvar');
+  var lider=function(){ return !permissoes; };
+  var podeMus=function(){ return pode('musicas'); };
+  var podeEsc=function(){ return pode('escalas'); };
+  var rec=function(k){ return function(){ return typeof temRecurso!=='function' || temRecurso(k); }; };
+  var publicarTxt='Toque em <b>Publicar</b> na barra <b>“Alterações não publicadas”</b> (no computador, também em <b>Salvar &amp; Publicar</b>, no menu da esquerda). Só depois disso a equipe vê a mudança no portal.';
+
+  var TUT=[
+    /* ── Primeiros passos ── */
+    {id:'tour', grupo:'Primeiros passos', ico:'fa-solid fa-route', titulo:'Tour de 1 minuto pelo gerenciador', resumo:'Onde fica cada coisa',
+     passos:[
+      {t:'Este é o <b>menu principal</b>. Cada botão leva a uma parte do gerenciador: <b>Agenda</b> (o culto e os avisos), <b>Músicas</b>, <b>Equipes</b> (a escala) e <b>Administração</b> (no celular, <b>Admin</b>: as configurações).', alvo:A('.bottom-nav','.side-nav'), antes:ir('inicio')},
+      {t:'Aqui aparece o <b>próximo culto</b>, com quantas músicas e pessoas já foram colocadas. Toque nele para ir direto ao culto.', alvo:'.prox-culto', antes:ir('inicio')},
+      {t:'Os <b>atalhos</b> levam ao repertório, à escala, à programação e aos avisos.', alvo:'.qa-grid'},
+      {t:'Tudo o que você muda fica só no seu aparelho até você <b>publicar</b>. Quando houver mudanças, aparece embaixo a barra <b>“Alterações não publicadas”</b> com o botão <b>Publicar</b>.', alvo:A('#btnSalvarSide')},
+      {t:'Em qualquer tela, toque no <b>?</b> para ver a ajuda daquela parte. Pronto, você já sabe se virar por aqui!', alvo:'#btnAjudaTopo'}
+     ]},
+    {id:'culto', grupo:'Primeiros passos', ico:'fa-solid fa-list-check', titulo:'Montar o culto da semana, do início ao fim', resumo:'Escolher o domingo, colocar as músicas, a escala e publicar', quando:function(){ return podeMus()||podeEsc(); },
+     passos:[
+      {t:'Abra a <b>Agenda</b> e toque no <b>domingo</b> do culto (em <b>Domingos do mês</b>). Para outro mês, use o calendário ou <b>Escolher outro mês</b>.', alvo:'#semanasInner', antes:agendaTab('domingos')},
+      {t:'Vá em <b>Músicas</b> e toque em <b>Adicionar Música</b> para cada canção. Preencha o nome, o <b>tom</b> e o <b>BPM</b>.', alvo:'#btnAdicionarMusica', antes:repAberto, quando:podeMus},
+      {t:'Vá em <b>Equipes</b> e toque no <b>+</b> de cada grupo (Vocal, Instrumental…) para escalar as pessoas e escolher a função de cada uma.', alvo:'#cardEscala .escala-grid-2', antes:function(){ trocarSecao('escalas'); var c=document.getElementById('cardEscala'); if(c) c.classList.remove('recolhido'); return 420; }, quando:podeEsc},
+      {t:'Se quiser, escreva um aviso no <b>Quadro de Avisos</b> da Agenda (ensaio, mudança de horário…).', alvo:'#cardAvisos', antes:ir('agenda'), quando:podeMus},
+      {t:publicarTxt, alvo:PUB},
+      {t:'Por fim, mande o <b>link do portal</b> para a equipe (em Músicas → <b>Compartilhe com a equipe</b>). O link é sempre o mesmo: quem já tem só precisa abrir de novo.', alvo:'.card-share', antes:ir('musicas')}
+     ]},
+    {id:'link', grupo:'Primeiros passos', ico:'fa-solid fa-share-nodes', titulo:'Mandar o portal para a equipe', resumo:'O link que os músicos abrem no celular, sem senha',
+     passos:[
+      {t:'Abra <b>Músicas</b>. No topo fica o cartão <b>Compartilhe com a equipe</b>.', alvo:'.card-share', antes:ir('musicas')},
+      {t:'Toque em <b>Copiar</b> e cole no grupo do WhatsApp, ou toque no botão de <b>compartilhar</b> para escolher o aplicativo.', alvo:'#btnCopyUrl'},
+      'O link é fixo: a equipe pode salvar na tela inicial do celular. Ao publicar um novo culto, o mesmo link já mostra a programação nova.'
+     ], dica:'Cada <b>culto avulso</b> também tem um link próprio, no botão <b>Link</b> da lista de cultos avulsos.'},
+
+    /* ── Agenda e cultos ── */
+    {id:'semana', grupo:'Agenda e cultos', ico:'fa-regular fa-calendar', titulo:'Escolher outro domingo ou outro mês', resumo:'Para montar cultos com antecedência', quando:function(){ return podeMus()||podeEsc(); },
+     passos:[
+      {t:'Abra a <b>Agenda</b>. Em <b>Domingos do mês</b>, toque no domingo que você quer montar. O que estiver marcado é o culto que você está editando.', alvo:'#semanasInner', antes:agendaTab('domingos')},
+      {t:'Para ver o mês inteiro, toque no <b>calendário do mês</b>. As setas trocam de mês. Os dias dourados são cultos avulsos.', alvo:'#calToggle'},
+      {t:'Nas telas de Músicas e Equipes, a pílula com a data mostra qual culto está aberto. Toque nela para trocar.', alvo:A('#secao-musicas .culto-pill'), antes:ir('musicas')}
+     ]},
+    {id:'avulso', grupo:'Agenda e cultos', ico:'fa-solid fa-star', titulo:'Criar um culto avulso (evento especial)', resumo:'Retiro, conferência, culto de quinta…', quando:podeMus,
+     passos:[
+      {t:'Na <b>Agenda</b>, abra a aba <b>Cultos Avulsos</b>.', alvo:'.semana-tab[data-tab="avulsos"]', antes:agendaTab('avulsos')},
+      {t:'Toque em <b>Novo Culto Avulso</b>, dê um nome (ex.: “Retiro de Jovens”), escolha a data e toque em <b>Criar</b>.', alvo:'#painelAvulsos .btn-add'},
+      'O culto avulso fica selecionado: monte as músicas, a escala e os avisos do mesmo jeito que num domingo.',
+      {t:publicarTxt, alvo:PUB},
+      'Para mandar só esse evento para a equipe, toque no botão <b>Link</b> do culto avulso, na lista.'
+     ]},
+    {id:'avisos', grupo:'Agenda e cultos', ico:'fa-solid fa-bullhorn', titulo:'Publicar um aviso para a equipe', resumo:'Ensaio, data comemorativa, música futura', quando:podeMus,
+     passos:[
+      {t:'Na <b>Agenda</b>, vá até o <b>Quadro de Avisos</b> e toque em <b>Novo</b>.', alvo:'#cardAvisos .btn-novo-aviso', antes:ir('agenda')},
+      {antes:function(){ trocarSecao('agenda'); return 300; }, t:'Escolha a <b>categoria</b> (Aviso Geral, Data Comemorativa, Música Futura ou Playlist do Dia), escreva o <b>título</b>, a <b>data</b> e a <b>mensagem</b>.', alvo:A('#listaAvisos .aviso-bloco','#cardAvisos')},
+      {t:publicarTxt, alvo:PUB},
+      'O aviso aparece no portal dos membros, no sininho e na aba <b>Avisos</b>. Para apagar, use a lixeira do aviso e publique de novo.'
+     ]},
+
+    /* ── Músicas ── */
+    {id:'musica', grupo:'Músicas', ico:'fa-solid fa-music', titulo:'Adicionar uma música ao repertório', resumo:'Nome, tom, BPM e os links', quando:podeMus,
+     passos:[
+      {t:'Confira o culto na pílula com a data (no topo da tela <b>Músicas</b>).', alvo:A('#secao-musicas .culto-pill'), antes:ir('musicas')},
+      {t:'Toque em <b>Adicionar Música</b> e escreva o nome (dica: “Música - Artista” ajuda a achar o vídeo certo).', alvo:'#btnAdicionarMusica', antes:repAberto},
+      {t:'Preencha o <b>tom</b> e o <b>BPM</b> (andamento). O BPM é usado no metrônomo dos músicos.', alvo:primeiraMusica('.m-tom')},
+      {t:'Toque no botão de <b>links</b> (corrente) para abrir os campos do YouTube, Spotify e Cifra. Tocar no nome da música também abre.', alvo:primeiraMusica('.btn-links-toggle')},
+      {t:'Cole o link de cada um. Não tem o link? O botão ao lado do campo procura a música no YouTube ou no Spotify: copie o endereço do vídeo/faixa e cole aqui.', alvo:primeiraMusica('.musica-links'), antes:abrirLinks},
+      {t:publicarTxt, alvo:PUB}
+     ]},
+    {id:'ordem', grupo:'Músicas', ico:'fa-solid fa-arrow-down-up-across-line', titulo:'Mudar a ordem, editar o nome ou remover', resumo:'Setas, lápis e lixeira de cada música', quando:podeMus,
+     passos:[
+      {t:'As <b>setas</b> sobem e descem a música. A ordem aqui é a ordem do culto no portal.', alvo:primeiraMusica('.m-reorder'), antes:repAberto},
+      {t:'O <b>lápis</b> libera o nome para editar. A <b>lixeira</b> tira a música do culto (pede confirmação).', alvo:primeiraMusica('.m-acoes')},
+      {t:publicarTxt, alvo:PUB}
+     ]},
+    {id:'medley', grupo:'Músicas', ico:'fa-solid fa-layer-group', titulo:'Montar um medley', resumo:'Várias músicas tocadas em sequência', quando:podeMus,
+     passos:[
+      {t:'Na música principal, toque no botão de <b>camadas</b> (medley).', alvo:primeiraMusica('.btn-medley-toggle'), antes:repAberto},
+      'Aparece <b>Medley — partes adicionais</b>. Escreva o nome da 2ª música e cole os links dela. Para mais partes, toque em <b>Adicionar parte</b>.',
+      'No portal, a música aparece com a etiqueta <b>Medley</b> e o player toca as partes em sequência.',
+      {t:publicarTxt, alvo:PUB}
+     ]},
+    {id:'cifra', grupo:'Músicas', ico:'fa-solid fa-file-lines', titulo:'Cifras: colar o link e trocar o tom', resumo:'Cifra em Google Docs, com troca de tom no portal', quando:podeMus,
+     passos:[
+      'Escreva a cifra num documento do <b>Google Docs</b> e deixe o compartilhamento como <b>“Qualquer pessoa com o link”</b>. (Ou crie a pasta pronta em Administração → Geral → <b>Cifras no Google Drive</b>.)',
+      {t:'Abra os <b>links</b> da música e cole o link do documento no campo <b>Cifra</b>. Se a pasta de cifras estiver criada, aparece a lista das cifras dela para escolher.', alvo:primeiraMusica('.linkCifra'), antes:abrirLinks},
+      {t:'Para os músicos poderem <b>trocar o tom</b> no portal, toque no botão amarelo ao lado (<b>Texto da cifra</b>) e depois em <b>Buscar do Google Docs</b>.', alvo:primeiraMusica('.btn-buscar.ci')},
+      {t:publicarTxt, alvo:PUB}
+     ], dica:'Se a cifra não abrir para os músicos, quase sempre é o compartilhamento do documento: confira se está como “Qualquer pessoa com o link”.'},
+
+    /* ── Escalas e equipe ── */
+    {id:'escala', grupo:'Escalas e equipe', ico:'fa-solid fa-users', titulo:'Escalar as pessoas do culto', resumo:'Quem canta, quem toca, quem cuida do som', quando:podeEsc,
+     passos:[
+      {t:'Abra <b>Equipes</b> e confira o culto na pílula com a data.', alvo:menu('escalas'), antes:ir('escalas')},
+      {t:'Toque no <b>+</b> do grupo (Vocal, Instrumental, Multimídia ou Mídia).', alvo:'.escala-grupo[data-grupo="vocal"] .eg-add', antes:function(){ trocarSecao('escalas'); var c=document.getElementById('cardEscala'); if(c) c.classList.remove('recolhido'); return 420; }},
+      {t:'Escolha a <b>pessoa</b> e a <b>função</b> (Voz principal, Back, Violão…). Se a função não estiver na lista, escolha <b>Outro…</b> e escreva.', alvo:'#membros-vocal', antes:abrirGrupo('vocal')},
+      {t:publicarTxt, alvo:PUB}
+     ], dica:'A lista de pessoas vem dos <b>Contatos da Equipe</b>. Se alguém não aparece, cadastre primeiro em Administração → Equipe → Contatos da Equipe.'},
+    {id:'contatos', grupo:'Escalas e equipe', ico:'fa-solid fa-address-book', titulo:'Cadastrar os contatos da equipe', resumo:'Nome e WhatsApp de cada integrante', quando:podeEsc,
+     passos:[
+      {t:'Abra <b>Administração</b> → aba <b>Equipe</b> → <b>Contatos da Equipe</b>.', alvo:'#contatosCard', antes:abrirCfg('equipe','contatosCard')},
+      {t:'Toque em <b>Gerenciar Contatos</b> → <b>Adicionar contato</b>. Escreva o nome e o WhatsApp no formato <b>55 + DDD + número</b> (ex.: 5516999998888).', alvo:'#contatosCard .btn-wa'},
+      'Toque em <b>Concluir</b> e depois <b>publique</b>: os contatos ficam salvos e aparecem na escala de todos os cultos.'
+     ]},
+    {id:'whats', grupo:'Escalas e equipe', ico:'fa-brands fa-whatsapp', titulo:'Avisar os escalados pelo WhatsApp', resumo:'Mensagem pronta para cada pessoa', quando:podeEsc,
+     passos:[
+      {t:'Em <b>Equipes</b>, abra <b>Avisar Escalados</b>.', alvo:'#whatsappCard', antes:function(){ trocarSecao('escalas'); var w=document.getElementById('whatsappCard'); if(w) w.classList.remove('wa-fechado'); return 420; }},
+      {t:'Toque em <b>Preparar Avisos</b>. Aparece a mensagem e a lista dos escalados.', alvo:'#whatsappCard .btn-wa.primary'},
+      'Toque no nome de cada pessoa: o WhatsApp abre com a mensagem pronta, é só enviar.'
+     ], dica:'Só aparece quem tem WhatsApp cadastrado nos Contatos da Equipe.'},
+    {id:'acesso', grupo:'Escalas e equipe', ico:'fa-solid fa-user-shield', titulo:'Dar acesso ao gerenciador para alguém', resumo:'Quem monta o repertório, quem faz a escala, o técnico', quando:function(){ return lider() && rec('equipe')(); },
+     passos:[
+      {t:'Abra <b>Administração</b> → aba <b>Equipe</b> → <b>Equipe com acesso</b>.', alvo:'#equipeCard', antes:abrirCfg('equipe','equipeCard')},
+      {t:'Escreva o <b>nome</b> e o <b>e-mail</b> da pessoa e marque o que ela pode mexer: <b>Músicas &amp; Avisos</b>, <b>Escalas</b>, <b>Multitrack</b> ou <b>Mesa de som</b>.', alvo:'#equipeCard .eq-form'},
+      {t:'Toque em <b>Adicionar à equipe</b> e depois em <b>Enviar convite</b> (WhatsApp).', alvo:'#equipeCard .eq-form .btn-add'},
+      'A pessoa abre o gerenciador, toca em <b>Fui adicionado à equipe · Primeiro acesso</b>, cria a senha e confirma pelo link que chega no e-mail. Também pode usar <b>Entrar com Google</b> com o mesmo e-mail.'
+     ], dica:'A Administração completa e o plano continuam só com você. Para mudar as áreas de alguém, marque ou desmarque na lista: vale no próximo acesso da pessoa.'},
+
+    /* ── Personalizar e recursos ── */
+    {id:'banner', grupo:'Personalizar e recursos', ico:'fa-solid fa-image', titulo:'Colocar a foto da igreja no banner', resumo:'Aparece no portal e no início do gerenciador', quando:function(){ return lider() && rec('banner')(); },
+     passos:[
+      {t:'Abra <b>Administração</b> → aba <b>Geral</b> → <b>Banner principal</b>.', alvo:'#bannerCfgCard', antes:abrirCfg('geral','bannerCfgCard')},
+      {t:'Toque em <b>Enviar foto</b> (de preferência horizontal) ou cole o link de uma imagem.', alvo:'.bn-img-acoes'},
+      {t:'Escreva o <b>título</b> e a <b>mensagem</b>, ajuste o <b>enquadramento</b> e o quanto <b>escurecer</b> a foto. A prévia mostra como fica.', alvo:'#bnPrev'},
+      {t:'Toque em <b>Salvar banner</b>. Ele vale na hora, sem precisar publicar.', alvo:'#bnSalvar'}
+     ]},
+    {id:'playlist', grupo:'Personalizar e recursos', ico:'fa-solid fa-circle-play', titulo:'Gerar a playlist da semana (YouTube ou Spotify)', resumo:'Uma playlist com as músicas do culto, pronta para mandar', quando:function(){ return lider() && (rec('playlistYt')()||rec('playlistSp')()); },
+     passos:[
+      {t:'Abra <b>Administração</b> → aba <b>Playlists</b>.', alvo:A('#youtubeCard','#spotifyCard'), antes:abrirCfg('play','youtubeCard')},
+      {t:'<b>YouTube:</b> toque em <b>Conectar YouTube</b> e entre com a conta Google da igreja. Depois, <b>Gerar Playlist da Semana</b>.', alvo:A('#youtubeCard .yt-btn-row')},
+      {t:'<b>Spotify:</b> na primeira vez, toque em <b>Configurar</b> e siga os passos da janela. Depois, <b>Conectar conta</b> e <b>Gerar Playlist da Semana</b>.', alvo:A('#spotifyCard .sp-btn-row'), antes:abrirCfg('play','spotifyCard')},
+      'O sistema procura cada música e cria a playlist com o nome da semana. Use <b>Abrir</b> para copiar o link e mandar à equipe.'
+     ], dica:'Músicas com o link do YouTube/Spotify já preenchido entram exatamente como estão; as outras são procuradas pelo nome.'},
+    {id:'multitrack', grupo:'Personalizar e recursos', ico:'fa-solid fa-sliders', titulo:'Multitrack: separar as faixas de uma música', resumo:'Voz, bateria, baixo e outros em faixas separadas', quando:function(){ return (lider()||pode('multitrack')) && rec('separador')(); },
+     passos:[
+      {t:'Abra <b>Administração</b> → aba <b>Integrações</b> → <b>Multitrack</b>.', alvo:'#multitrackCard', antes:abrirCfg('integ','multitrackCard')},
+      {t:'Toque em <b>Conectar Google Drive</b> com a conta da igreja. O sistema cria a pasta <b>Um Só Corpo / Multitracks</b>.', alvo:A('#mtDriveBox .mt-acoes')},
+      'Num <b>computador</b>, toque em <b>Separar faixas</b> e escolha o MP3 da música. As faixas vão sozinhas para o Drive.',
+      'Na música do repertório, abra os <b>links</b>: no campo <b>Multitrack</b>, a <b>varinha</b> acha a pasta com o mesmo nome. A <b>bandeira</b> abre o estúdio para marcar Intro, Verso, Refrão…',
+      'Publique. No portal, a música ganha a etiqueta <b>Multitrack</b>.'
+     ]},
+    {id:'retorno', grupo:'Personalizar e recursos', ico:'fa-solid fa-headphones', titulo:'Meu Retorno: liberar o retorno de cada músico', resumo:'Cada um ajusta o próprio fone na mesa Ui24R', quando:function(){ return (lider()||pode('mesa')) && rec('retorno')(); },
+     passos:[
+      {t:'Abra <b>Administração</b> → aba <b>Integrações</b> → <b>Retorno (mesa de som)</b>.', alvo:'#retornoCfgCard', antes:abrirCfg('integ','retornoCfgCard')},
+      'O <b>técnico</b> precisa, uma vez, entrar no app, conectar na mesa e tocar em <b>⚙️ Técnico → Enviar canais e retornos</b>. Assim os nomes reais dos canais aparecem aqui.',
+      {t:'Para cada músico: nome, <b>e-mail</b>, o <b>AUX</b> dele e os <b>canais</b> que ele pode mexer. Toque em <b>Salvar músico</b> e mande o convite.', alvo:'#retornoCfgCard .rm-form:not([style])'},
+      'O músico instala o app pelo botão <b>Meu Retorno</b> do portal, toca em <b>Primeiro acesso</b> e cria a senha com o e-mail cadastrado.'
+     ]},
+
+    /* ── Conta e plano ── */
+    {id:'plano', grupo:'Conta e plano', ico:'fa-solid fa-crown', titulo:'Ver o meu plano e renovar', resumo:'Validade, recursos e contratação', quando:lider,
+     passos:[
+      {t:'Abra <b>Meu plano</b> (no menu; no celular, toque na sua inicial no canto de cima).', alvo:A('.side-nav-item[data-secao="plano"]','#topAvatar'), antes:ir('inicio')},
+      {t:'Ali aparecem o plano atual, até quando vale e o que está incluído.', alvo:A('#plAtual'), antes:ir('plano')},
+      {t:'Para mudar ou renovar, toque em <b>Quero este plano</b>: abre o WhatsApp com a mensagem pronta.', alvo:A('#plGrade')}
+     ]},
+    {id:'senha', grupo:'Conta e plano', ico:'fa-solid fa-key', titulo:'Esqueci a senha / entrar com o Google', resumo:'Como voltar a entrar',
+     passos:[
+      'Na tela de entrada, toque em <b>Esqueci minha senha</b> e confira o e-mail (veja também o spam).',
+      'Se o seu e-mail é do Gmail, use <b>Entrar com Google</b>: não precisa de senha.',
+      'Você fica conectado até tocar em <b>Sair</b> (no menu; no celular, toque na sua inicial).'
+     ]},
+    {id:'problemas', grupo:'Conta e plano', ico:'fa-solid fa-triangle-exclamation', titulo:'A equipe não está vendo o que eu mudei', resumo:'O que conferir primeiro', chaves:'erro problema nao aparece sumiu portal atualizar',
+     passos:[
+      'Veja se ficou a barra <b>“Alterações não publicadas”</b>. Se sim, toque em <b>Publicar</b>.',
+      'Confira se você mudou o <b>culto certo</b> (a pílula com a data em Músicas/Equipes).',
+      'Peça para a pessoa <b>fechar e abrir o portal</b> de novo (ou puxar a tela para baixo para atualizar).',
+      'Se a <b>cifra</b> não abre, confira o compartilhamento do documento: “Qualquer pessoa com o link”.'
+     ]}
+  ];
+
+  var ICONES={'Primeiros passos':'fa-flag-checkered','Agenda e cultos':'fa-calendar','Músicas':'fa-music','Escalas e equipe':'fa-users','Personalizar e recursos':'fa-wand-magic-sparkles','Conta e plano':'fa-user-gear'};
+  var GRUPO_DA_SECAO={inicio:'Primeiros passos', agenda:'Agenda e cultos', musicas:'Músicas', escalas:'Escalas e equipe', plano:'Conta e plano', ajuda:'Primeiros passos'};
+  var ABA_GRUPO={geral:'Personalizar e recursos', equipe:'Escalas e equipe', integ:'Personalizar e recursos', play:'Personalizar e recursos'};
+  var ABA_TUT={geral:'banner', equipe:(function(){ return lider()?'acesso':'contatos'; }), integ:'multitrack', play:'playlist'};
+  var _montada=false;
+
+  /* passos com "quando" que não valem para esta pessoa somem */
+  function filtrarPassos(){
+    return TUT.map(function(t){
+      var c=Object.assign({}, t);
+      c.passos=(t.passos||[]).filter(function(p){ return typeof p==='string' || !p.quando || p.quando(); });
+      return c;
+    });
+  }
+  function montar(){
+    var box=document.getElementById('ajudaLista'); if(!box||typeof USCAjuda==='undefined') return;
+    USCAjuda.montar(box, filtrarPassos(), {
+      icones:ICONES, topo:80,
+      placeholder:'O que você quer fazer? Ex.: escala, cifra, aviso',
+      rodape:'<b>Ainda com dúvida?</b> '+(permissoes?'Fale com o líder do seu ministério.':'Fale com o suporte do Um Só Corpo pelo WhatsApp em <b>Meu plano</b>.')+' Os membros também têm uma Ajuda própria no portal (botão <b>?</b> lá em cima).'
+    });
+    _montada=true;
+  }
+  window.ajudaAbrir=function(alvo){
+    if(!_montada) montar();
+    trocarSecao('ajuda');
+    if(document.body.classList.contains('menu-aberto')) toggleMenu(false);
+    if(alvo) setTimeout(function(){ USCAjuda.focar(alvo); }, 120);
+  };
+  /* botão ? do topo: abre a ajuda da tela onde a pessoa está */
+  window.ajudaContexto=function(){
+    var at=document.querySelector('.secao.ativa'), s=at?at.id.replace('secao-',''):'inicio', alvo=GRUPO_DA_SECAO[s];
+    if(s==='config'){ var a=(typeof _cfgAba!=='undefined'&&_cfgAba)||'geral', t=ABA_TUT[a]; alvo=(typeof t==='function'?t():t)||ABA_GRUPO[a]; }
+    if(s==='ajuda'){ USCAjuda.mostrar('tour'); return; }
+    ajudaAbrir(alvo);
+  };
+  window.ajudaTour=function(id){ if(!_montada) montar(); USCAjuda.mostrar(id||'tour'); };
+
+  /* convite para o tour na primeira vez em cada aparelho */
+  var CH='usc_g_ajuda_v1';
+  function convite(){
+    var ja=null; try{ ja=localStorage.getItem(CH); }catch(e){}
+    if(ja || document.getElementById('ajConvite')) return;
+    var ref=document.querySelector('#secao-inicio .prox-culto'); if(!ref) return;
+    var d=document.createElement('div'); d.id='ajConvite'; d.className='aj-convite';
+    d.innerHTML='<span class="ajc-ic"><i class="fa-solid fa-hand-sparkles"></i></span><span class="ajc-t"><b>Primeira vez por aqui?</b><small>Veja em 1 minuto onde fica cada coisa. A ajuda completa fica no botão <b>?</b> lá em cima.</small></span>'+
+      '<span class="ajc-bt"><button type="button" class="ajc-sim">Fazer o tour</button><button type="button" class="ajc-nao">Agora não</button></span>';
+    ref.parentNode.insertBefore(d, ref.nextSibling);
+    function fim(){ try{ localStorage.setItem(CH,'1'); }catch(e){} d.remove(); }
+    d.querySelector('.ajc-sim').onclick=function(){ fim(); ajudaTour('tour'); };
+    d.querySelector('.ajc-nao').onclick=fim;
+  }
+
+  var _ab=abrirGerenciador;
+  abrirGerenciador=function(){ var r=_ab.apply(this,arguments); setTimeout(function(){ montar(); convite(); }, 400); return r; };
+  var _pm=aplicarPermissoes;
+  aplicarPermissoes=function(){ var r=_pm.apply(this,arguments); if(_montada) montar(); return r; };
+  _TITULOS_SECAO.ajuda=['fa-circle-question','Ajuda'];
+})();
+</script>
 
 </body>
 </html>

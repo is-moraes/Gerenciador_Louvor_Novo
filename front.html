@@ -170,6 +170,7 @@ body.modo-avulso .c-nav{display:none}
 .ibtn.bpm{background:#1d9bf0;color:#fff}
 .ibtn.sp{background:#1db954;color:#fff}
 .ibtn.ci{background:#fbbf24;color:#2a1c00}
+.ibtn.tr{background:#7c5cff;color:#fff}
 .ibtn.play{background:var(--play-bg);color:var(--play-fg)}
 .ibtn.sm{width:28px;height:28px;font-size:.75rem}
 .ibtn.off{opacity:.2;pointer-events:none;filter:grayscale(.7)}
@@ -187,7 +188,7 @@ body.modo-avulso .c-nav{display:none}
   .ibtn.play{width:42px;height:42px;font-size:.9rem;background:var(--accent-soft);color:var(--accent)}
   .song{cursor:pointer;-webkit-tap-highlight-color:transparent}
   .s-chev{display:flex}
-  .links{grid-area:links;display:none;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:14px;background:var(--chip-bg);overflow:hidden;margin-top:.15rem}
+  .links{grid-area:links;display:none;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);border-radius:14px;background:var(--chip-bg);overflow:hidden;margin-top:.15rem}
   .song-wrap.aberto .links{display:grid;animation:rise .22s ease both}
   .song-wrap.aberto{background:var(--surface2)}
   .song-wrap.aberto .s-chev i{transform:rotate(180deg)}
@@ -198,6 +199,7 @@ body.modo-avulso .c-nav{display:none}
   .links .ibtn.bpm{color:#2aa3f5}
   .links .ibtn.sp{color:#22c25f}
   .links .ibtn.ci{color:#e5a600}
+  .links .ibtn.tr{color:#8b6dff}
   .links .ibtn.off{opacity:.3}
   .s-name{font-size:.97rem}
   .legenda{display:none !important}
@@ -964,6 +966,7 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
       <button data-nav="cultos" class="nav-cultos" onclick="irPara('cultos')"><i class="fa-regular fa-calendar"></i> Cultos</button>
     </nav>
 
+    <button class="icon-btn" id="btnAjudaTopo" onclick="ajudaPortal()" title="Ajuda" aria-label="Ajuda"><i class="fa-solid fa-circle-question"></i></button>
     <button class="icon-btn" id="themeToggle" onclick="alternarTema()" title="Alternar tema claro/escuro" aria-label="Alternar tema"><i class="fa-solid fa-moon"></i></button>
     <button class="icon-btn" onclick="irPara('avisos')" title="Avisos" aria-label="Avisos"><i class="fa-regular fa-bell"></i><span class="badge-n" id="bellBadge">0</span></button>
     <button class="avatar" onclick="irPara('config')" title="Configurações" aria-label="Configurações"><i class="fa-solid fa-user"></i></button>
@@ -1045,6 +1048,7 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
         <span><i class="ibtn sm bpm" style="pointer-events:none"><i class="fa-solid fa-drum"></i></i> Metrônomo</span>
         <span><i class="ibtn sm sp" style="pointer-events:none"><i class="fa-brands fa-spotify"></i></i> Spotify</span>
         <span><i class="ibtn sm ci" style="pointer-events:none"><i class="fa-solid fa-music"></i></i> Cifra</span>
+        <span><i class="ibtn sm tr" style="pointer-events:none"><i class="fa-solid fa-dumbbell"></i></i> Treinar</span>
         <span><i class="ibtn sm play" style="pointer-events:none"><i class="fa-solid fa-play"></i></i> Tocar a partir daqui</span>
       </div>
     </div>
@@ -1057,7 +1061,7 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
         <button class="q" onclick="irPara('avisos')"><span class="q-i"><i class="fa-solid fa-bullhorn"></i></span>Avisos</button>
         <button class="q nav-cultos" onclick="irPara('cultos')"><span class="q-i"><i class="fa-regular fa-calendar"></i></span>Cultos</button>
         <button class="q" onclick="irPara('config')"><span class="q-i"><i class="fa-solid fa-gear"></i></span>Configurações</button>
-        <button class="q" onclick="irPara('ajuda')"><span class="q-i"><i class="fa-solid fa-circle-question"></i></span>Ajuda</button>
+        <button class="q" onclick="ajudaPortal()"><span class="q-i"><i class="fa-solid fa-circle-question"></i></span>Ajuda</button>
         <button class="q ret-link" style="display:none" onclick="abrirMeuRetorno()"><span class="q-i"><i class="fa-solid fa-headphones"></i></span>Meu Retorno</button>
       </div>
     </div>
@@ -1108,17 +1112,13 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
 
   <!-- ═════════ AJUDA ═════════ -->
   <section class="view" id="v-ajuda">
-    <div class="page-title"><div class="pt-ico"><i class="fa-solid fa-circle-question"></i></div><div><h1>Ajuda</h1><p>Como aproveitar o portal do ministério</p></div></div>
-    <div class="panel">
-      <details class="faq" open><summary><i class="fa-solid fa-play"></i> Como ouvir as músicas?</summary><p>Toque no botão vermelho para abrir o vídeo, no verde para o Spotify, ou no botão escuro com ▶ para tocar o repertório em sequência a partir daquela música. Em “Tocar Tudo” o repertório inteiro toca em ordem.</p></details>
-      <details class="faq"><summary><i class="fa-solid fa-music"></i> Onde ficam as cifras?</summary><p>No botão amarelo de cada música. A cifra abre dentro do portal; se o site não permitir, um botão leva você para uma nova aba.</p></details>
-      <details class="faq"><summary><i class="fa-solid fa-dumbbell"></i> O que é o modo Treinar?</summary><p>Quando a música tem vídeo e cifra, aparece o botão “Treinar”: a cifra ocupa a tela inteira e o vídeo fica em uma janela flutuante que você pode arrastar e redimensionar. Se a cifra estiver cadastrada em texto, você também pode trocar o tom ali mesmo.</p></details>
-      <details class="faq" id="faqMt" style="display:none"><summary><i class="fa-solid fa-sliders"></i> O que é o Multitrack?</summary><p>Nas músicas com a etiqueta “Multitrack” abre o estúdio: cada instrumento numa faixa (voz, bateria, baixo, outros), com as partes da música (Intro, Verso, Refrão…), click e contagem, guia falada, velocidade, tom e repetição de trecho. Use M para silenciar uma faixa e S para ouvir só ela. Toque ● para gravar a sua parte junto com a música (só no seu aparelho). Na primeira vez as faixas são baixadas; depois abrem na hora.</p></details>
-      <details class="faq"><summary><i class="fa-solid fa-drum"></i> Como usar o metrônomo?</summary><p>Toque no botão azul da música para abrir o metrônomo já ajustado no BPM dela. Você pode alterar o andamento, o compasso ou usar o “Tap” para marcar no ritmo.</p></details>
-      <details class="faq"><summary><i class="fa-solid fa-layer-group"></i> O que é um Medley?</summary><p>É uma música com várias partes. Toque na etiqueta “Medley” para ver e abrir cada parte separadamente.</p></details>
-      <details class="faq"><summary><i class="fa-solid fa-shield-halved"></i> E os meus dados?</summary><p>O portal só mostra o que o líder do ministério cadastrou (repertório, escala e avisos) e não usa rastreadores nem anúncios. Para ver, corrigir ou tirar seus dados, fale com o líder ou veja a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p></details>
-      <details class="faq"><summary><i class="fa-regular fa-calendar"></i> Como ver outra semana?</summary><p>Use as setas no cartão do culto ou abra o menu “Cultos” para escolher entre as semanas com programação publicada.</p></details>
+    <div class="page-title"><div class="pt-ico"><i class="fa-solid fa-circle-question"></i></div><div><h1>Ajuda</h1><p>Passo a passo para usar o portal do ministério</p></div></div>
+    <div class="panel aj-intro">
+      <span class="aji-ic"><i class="fa-solid fa-hand-pointer"></i></span>
+      <span class="aji-t"><b>Primeira vez aqui?</b><small>Faça o tour: o portal aponta cada botão para você. Em cada tutorial, <b>Mostrar na tela</b> faz o mesmo.</small></span>
+      <button type="button" class="aji-btn" onclick="tourPortal('portal')"><i class="fa-solid fa-route"></i> Fazer o tour</button>
     </div>
+    <div id="ajudaLista"></div>
   </section>
 
 </main>
@@ -1354,7 +1354,7 @@ function renderConteudo(d,tituloVazio,msgVazio){
 
 /* ══ REPERTÓRIO ══ */
 function temYt(m){return !!(m.yt&&extrairYtId(m.yt));}
-var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra'};
+var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra',tr:'Treinar'};
 function ibtn(cls,icone,acao,ativo,titulo,sm){
   var l=ROTULOS[cls]?'<span class="lbl">'+ROTULOS[cls]+'</span>':'';
   return '<button class="ibtn '+cls+(sm?' sm':'')+(ativo?'':' off')+'" title="'+esc(titulo)+'" aria-label="'+esc(titulo)+'" onclick="'+acao+'"><i class="'+icone+'"></i>'+l+'</button>';
@@ -1374,7 +1374,6 @@ function songHtml(m,i){
   if(m.tom) tags+='<span class="chip chip-tom">Tom '+esc(m.tom)+'</span>';
   if(m.seq) tags+='<span class="chip"><i class="fa-solid fa-drum"></i> '+esc(m.seq)+' BPM</span>';
   if(partes.length) tags+='<button class="tag-medley" onclick="toggleMedleyMenu(this)"><i class="fa-solid fa-layer-group"></i> Medley ('+(partes.length+1)+') <i class="fa-solid fa-chevron-down"></i></button>';
-  if(m.yt&&(m.cifra||cifraTxt(m))) tags+='<button class="tag-treino" onclick="acaoMusica('+i+',\'treino\')"><i class="fa-solid fa-dumbbell"></i> Treinar</button>';
   if(mtAtivo()&&m.mt) tags+='<button class="tag-mt" onclick="acaoMusica('+i+',\'mt\')"><i class="fa-solid fa-sliders"></i> Multitrack</button>';
 
   var bpm=parseInt(m.seq);
@@ -1384,6 +1383,7 @@ function songHtml(m,i){
     ibtn('bpm','fa-solid fa-drum','acaoMusica('+i+',\'metro\')',!isNaN(bpm),'Metrônomo'+(m.seq?' ('+m.seq+' BPM)':''))+
     spBtn(m.sp)+
     ibtn('ci','fa-solid fa-music','acaoMusica('+i+',\'cifra\')',!!(m.cifra||cifraTxt(m)),'Cifra')+
+    ibtn('tr','fa-solid fa-dumbbell','acaoMusica('+i+',\'treino\')',!!(m.yt&&(m.cifra||cifraTxt(m))),'Treinar (cifra com o vídeo)')+
   '</div><div class="play-grp">'+ibtn('play','fa-solid fa-play','acaoMusica('+i+',\'play\')',podeTocar,'Tocar a partir daqui')+
     '<button class="s-chev" aria-label="Mais opções" onclick="toggleLinks(this)"><i class="fa-solid fa-chevron-down"></i></button></div>';
 
@@ -2595,7 +2595,6 @@ function setRecursos(d){
   var semPartes=function(c){ if(!c) return 'null'; var o={}; for(var k in c){ if(k!=='partes') o[k]=c[k]; } return JSON.stringify(o); };
   if(semPartes(cfg)!==semPartes(_mtCfg)){ _mtFonte=null; _mtLista=null; }
   _mtCfg=cfg||null;
-  var f=el('faqMt'); if(f) f.style.display=mtAtivo()?'':'none';
   /* o recurso só sai do ar se o plano desligar explicitamente (quem já usava continua) */
   var ret=!!(d&&d.retorno&&d.retorno.ativo) && !(d.recursos&&d.recursos.retorno===false);
   document.querySelectorAll('.ret-link').forEach(function(b){ b.style.display=ret?'':'none'; });
@@ -2891,6 +2890,172 @@ function alternarOrdem(){
   </div>
 </div>
 
+
+<style>
+/* Ajuda */
+.aj-intro{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.aji-ic{width:44px;height:44px;flex-shrink:0;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-size:1.1rem}
+.aji-t{flex:1;min-width:190px;display:flex;flex-direction:column;gap:.2rem}
+.aji-t>b{color:var(--title);font-size:.98rem}
+.aji-t small{color:var(--fg2);font-size:.8rem;line-height:1.45}
+.aji-btn{display:inline-flex;align-items:center;gap:.45rem;padding:.62rem 1rem;border-radius:12px;border:none;background:var(--accent-bg,var(--accent));color:#fff;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+#v-ajuda .aj-tut{background:var(--surface)}
+@media(max-width:400px){.topbar-in{gap:.1rem;padding-right:.4rem}.topbar-in .icon-btn{width:31px}.usc-sym{flex-shrink:0}}
+</style>
+<script src="ajuda.js?v=1"></script>
+<script>
+/* ══ AJUDA (12/2026): tutoriais para os membros, com "Mostrar na tela" ══ */
+(function(){
+  function vis(){
+    for(var i=0;i<arguments.length;i++){
+      var els=document.querySelectorAll(arguments[i]);
+      for(var k=0;k<els.length;k++){
+        var e=els[k]; if(!e.getClientRects().length) continue;
+        var r=e.getBoundingClientRect(); if(r.width<2||r.right<=0||r.left>=window.innerWidth) continue;
+        return e;
+      }
+    }
+    return null;
+  }
+  function A(){ var a=arguments; return function(){ return vis.apply(null,a); }; }
+  function cel(){ return window.matchMedia('(max-width:620px)').matches; }
+  function ir(v){ return function(){ var at=document.querySelector('.view.ativa'); if(at&&at.id==='v-'+v) return 60; irPara(v,true); return 300; }; }
+  /* primeira música que tem o botão pedido ativo (ou a primeira de todas) */
+  function musica(cls){
+    var ws=document.querySelectorAll('#repList .song-wrap');
+    for(var i=0;i<ws.length;i++){ if(!cls || ws[i].querySelector('.links .ibtn.'+cls+':not(.off)')) return ws[i]; }
+    return ws[0]||null;
+  }
+  function abrirMusica(cls){
+    return function(){
+      irPara('home',true);
+      var q=document.getElementById('buscaRep'); if(q&&q.value){ q.value=''; filtrarMusicas(''); }
+      document.querySelectorAll('#repList .song-wrap.aberto').forEach(function(w){ w.classList.remove('aberto'); });
+      var w=musica(cls); if(w && cel()) w.classList.add('aberto');
+      return 320;
+    };
+  }
+  function botao(cls){ return function(){ var w=musica(cls); return w?w.querySelector('.links .ibtn.'+cls):null; }; }
+  function linha(cls){ return function(){ var w=musica(cls); return w?w.querySelector(cel()?'.links':'.acts'):null; }; }
+  function cartaoMus(cls){ return function(){ var w=musica(cls); return w?w.querySelector('.song'):null; }; }
+  var temMt=function(){ return typeof mtAtivo==='function' && mtAtivo(); };
+  var temRet=function(){ var b=document.querySelector('.ret-link'); return !!(b && b.style.display!=='none'); };
+
+  var TUT=[
+    /* ── Primeiros passos ── */
+    {id:'portal', grupo:'Primeiros passos', ico:'fa-solid fa-route', titulo:'Conhecer o portal em 1 minuto', resumo:'Onde fica cada coisa',
+     passos:[
+      {t:'Este cartão mostra o <b>culto</b> que você está vendo. As setas passam para a semana anterior ou a próxima.', alvo:'#cultoRow .culto', antes:function(){ irPara('home'); return 400; }},
+      {t:'Aqui está o <b>repertório</b> do culto, na ordem. Use a busca para achar uma música.', alvo:'#secRepertorio .sec-h'},
+      {t:'Cada música tem os botões <b>YouTube</b>, <b>Metrônomo</b>, <b>Spotify</b>, <b>Cifra</b> e <b>Treinar</b> (no celular, toque na música para mostrar). Os apagados são os que a música ainda não tem.', alvo:linha(''), antes:abrirMusica('')},
+      {t:'O <b>▶</b> toca o repertório em sequência a partir daquela música. <b>Tocar Tudo</b> toca o culto inteiro.', alvo:A('#repList .song-wrap .ibtn.play')},
+      {t:'No menu ficam a <b>Escala</b> (quem está escalado), os <b>Avisos</b> e os <b>Cultos</b> de outras semanas.', alvo:A('.bnav','.dnav')},
+      {t:'Ficou com dúvida? Toque no <b>?</b> aqui em cima a qualquer momento.', alvo:'#btnAjudaTopo'}
+     ]},
+    {id:'instalar', grupo:'Primeiros passos', ico:'fa-solid fa-mobile-screen-button', titulo:'Colocar o portal na tela do celular', resumo:'Abrir com um toque, como um aplicativo', chaves:'atalho icone app instalar',
+     passos:[
+      '<b>Android (Chrome):</b> com o portal aberto, toque nos <b>⋮</b> (canto de cima) → <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.',
+      '<b>iPhone (Safari):</b> toque em <b>Compartilhar</b> (o quadrado com a seta) → <b>Adicionar à Tela de Início</b>.',
+      'Pronto: o ícone abre sempre o portal do seu ministério, já com o culto da semana.'
+     ], dica:'Use o mesmo link que o líder mandou. Se o líder mandar um link de um culto especial, ele mostra só aquele evento.'},
+
+    /* ── Ouvir e estudar ── */
+    {id:'ouvir', grupo:'Ouvir e estudar', ico:'fa-solid fa-play', titulo:'Ouvir as músicas do culto', resumo:'Vídeo, Spotify ou tudo em sequência',
+     passos:[
+      {t:'Toque na música e depois em <b>YouTube</b> para ver o vídeo aqui mesmo, ou em <b>Spotify</b> para abrir no aplicativo.', alvo:botao('yt'), antes:abrirMusica('yt')},
+      {t:'O <b>▶</b> ao lado da música toca o repertório em sequência a partir dela (os medleys tocam todas as partes).', alvo:function(){ var w=musica('yt'); return w?w.querySelector('.ibtn.play'):null; }},
+      {t:'<b>Tocar Tudo</b> toca o culto inteiro, na ordem.', alvo:'#btnTocarTudo'}
+     ], dica:'O vídeo do YouTube para quando a tela do celular bloqueia: é uma regra do próprio YouTube.'},
+    {id:'cifra', grupo:'Ouvir e estudar', ico:'fa-solid fa-music', titulo:'Abrir a cifra e trocar o tom', resumo:'Subir ou descer o tom e aumentar a letra',
+     passos:[
+      {t:'Toque na música e depois em <b>Cifra</b>.', alvo:botao('ci'), antes:abrirMusica('ci')},
+      'Quando o líder cadastrou o texto da cifra, aparecem os botões <b>−</b> e <b>+</b> ao lado do <b>Tom</b>: cada toque sobe ou desce meio tom. <b>Original</b> volta ao tom de antes.',
+      '<b>A−</b> e <b>A+</b> diminuem ou aumentam a letra. O ícone de seta abre o documento original.',
+      'Se a cifra não abrir aqui dentro, aparece um botão para abrir numa nova aba.'
+     ]},
+    {id:'treinar', grupo:'Ouvir e estudar', ico:'fa-solid fa-dumbbell', titulo:'Treinar: cifra e vídeo juntos', resumo:'A cifra na tela inteira e o vídeo flutuando', chaves:'ensaiar estudar praticar',
+     passos:[
+      {t:'Toque na música e depois em <b>Treinar</b>. Ele fica aceso só nas músicas que têm vídeo <b>e</b> cifra.', alvo:botao('tr'), antes:abrirMusica('tr')},
+      'A cifra ocupa a tela inteira e o vídeo fica numa <b>janela flutuante</b>: arraste pela barra de cima e mude o tamanho pelo canto.',
+      'O botão da <b>câmera</b> esconde e mostra o vídeo. Se a cifra tiver texto, dá para trocar o tom ali mesmo.',
+      'Para sair, toque no <b>×</b> vermelho.'
+     ]},
+    {id:'metro', grupo:'Ouvir e estudar', ico:'fa-solid fa-drum', titulo:'Usar o metrônomo', resumo:'Já abre no andamento (BPM) da música',
+     passos:[
+      {t:'Toque na música e depois em <b>Metrônomo</b>. Ele abre no BPM que o líder cadastrou.', alvo:botao('bpm'), antes:abrirMusica('bpm')},
+      'Mude o andamento, escolha o <b>compasso</b> ou toque em <b>Tap</b> várias vezes no ritmo para ele descobrir o BPM.',
+      {t:'Para usar sem música, abra <b>Config</b> → <b>Metrônomo livre</b>.', alvo:A('.bnav [data-nav="config"]','.avatar')}
+     ]},
+    {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
+     passos:[
+      'É uma música com várias partes. Toque na etiqueta <b>Medley</b> para ver cada parte, com vídeo, Spotify e cifra próprios.',
+      'O <b>▶</b> e o <b>Tocar Tudo</b> tocam as partes em sequência.'
+     ]},
+    {id:'multitrack', grupo:'Ouvir e estudar', ico:'fa-solid fa-sliders', titulo:'Estudar com o Multitrack', resumo:'Cada instrumento numa faixa', quando:temMt,
+     passos:[
+      'Nas músicas com a etiqueta <b>Multitrack</b>, toque nela para abrir o estúdio.',
+      'Cada instrumento fica numa faixa (voz, bateria, baixo, outros). <b>M</b> silencia a faixa e <b>S</b> deixa só ela.',
+      'Use as partes da música (Intro, Verso, Refrão…), o click, a velocidade, o tom e a repetição de trecho.',
+      'Toque em <b>●</b> para gravar a sua parte junto com a música (fica só no seu aparelho). Na primeira vez as faixas são baixadas; depois abrem na hora.'
+     ]},
+
+    /* ── Escala, avisos e cultos ── */
+    {id:'escala', grupo:'Escala, avisos e cultos', ico:'fa-solid fa-users', titulo:'Ver quem está escalado', resumo:'E qual a função de cada um',
+     passos:[
+      {t:'Toque em <b>Escala</b> no menu.', alvo:A('.bnav [data-nav="escala"]','.dnav [data-nav="escala"]'), antes:function(){ irPara('home'); return 300; }},
+      'Aparecem as pessoas de cada grupo (Vocal, Instrumental, Multimídia, Mídia) com a função de cada uma.'
+     ]},
+    {id:'avisos', grupo:'Escala, avisos e cultos', ico:'fa-solid fa-bullhorn', titulo:'Ver os avisos', resumo:'Ensaios, datas e comunicados',
+     passos:[
+      {t:'O <b>sininho</b> mostra quantos avisos há. Toque nele ou em <b>Avisos</b> no menu.', alvo:A('.icon-btn .fa-bell'), antes:function(){ irPara('home'); return 300; }},
+      'Os avisos podem ter vídeo ou playlist. Use os filtros no alto para ver só um tipo.'
+     ]},
+    {id:'semana', grupo:'Escala, avisos e cultos', ico:'fa-regular fa-calendar', titulo:'Ver outra semana ou um culto especial', resumo:'Programações anteriores e futuras',
+     passos:[
+      {t:'No cartão do culto, as <b>setas</b> passam de semana.', alvo:'#cultoRow .c-nav', antes:function(){ irPara('home'); return 300; }},
+      {t:'Em <b>Cultos</b> aparece a lista das semanas com programação publicada. Toque numa para abrir.', alvo:A('.bnav [data-nav="cultos"]','.dnav [data-nav="cultos"]')},
+      'Cultos especiais (retiro, conferência…) aparecem num cartão logo abaixo do culto, quando houver.'
+     ]},
+
+    /* ── Configurações ── */
+    {id:'tema', grupo:'Configurações', ico:'fa-solid fa-circle-half-stroke', titulo:'Modo claro ou escuro', resumo:'Escolha o que fica melhor para ler',
+     passos:[
+      {t:'Toque na <b>lua</b> (ou no sol) aqui em cima para trocar. Também dá em <b>Config</b> → <b>Aparência</b>.', alvo:'#themeToggle'}
+     ]},
+    {id:'retorno', grupo:'Configurações', ico:'fa-solid fa-headphones', titulo:'Meu Retorno: controlar o meu fone', resumo:'Ajuste o seu retorno na mesa pelo celular', quando:temRet,
+     passos:[
+      'Peça ao líder para cadastrar o seu e-mail no <b>Retorno (mesa de som)</b>.',
+      {t:'No Android, toque em <b>Meu Retorno</b> (no Início ou em Config). Na primeira vez ele baixa o aplicativo: abra o arquivo para instalar.', alvo:A('.quick .ret-link','.ret-link'), antes:function(){ irPara('home'); return 300; }},
+      'No app, toque em <b>Primeiro acesso</b>, crie a senha com o seu e-mail e confirme pelo link que chega no e-mail.',
+      'No culto, conecte o celular no Wi-Fi da mesa e toque em <b>Procurar mesa na rede</b>.'
+     ]},
+    {id:'problema', grupo:'Configurações', ico:'fa-solid fa-triangle-exclamation', titulo:'Não aparece a música ou a escala nova', resumo:'O que conferir', chaves:'erro problema atualizar sumiu',
+     passos:[
+      'Feche e abra o portal de novo (ou puxe a tela para baixo para atualizar).',
+      'Confira a <b>semana</b> no cartão do culto: talvez você esteja vendo outra.',
+      'Se ainda não aparecer, o líder pode não ter <b>publicado</b> as mudanças: fale com ele.'
+     ]},
+    {id:'dados', grupo:'Configurações', ico:'fa-solid fa-shield-halved', titulo:'E os meus dados?', resumo:'O que o portal guarda',
+     passos:[
+      'O portal só mostra o que o líder do ministério cadastrou (repertório, escala e avisos) e não usa rastreadores nem anúncios.',
+      'Para ver, corrigir ou tirar seus dados, fale com o líder ou veja a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.'
+     ]}
+  ];
+  var ICONES={'Primeiros passos':'fa-flag-checkered','Ouvir e estudar':'fa-headphones-simple','Escala, avisos e cultos':'fa-calendar','Configurações':'fa-gear'};
+  var _ok=false;
+  function montar(){
+    var box=document.getElementById('ajudaLista'); if(!box||typeof USCAjuda==='undefined') return;
+    USCAjuda.montar(box, TUT, {icones:ICONES, topo:90, placeholder:'O que você quer fazer? Ex.: tom, escala, treinar',
+      rodape:'<b>Ainda com dúvida?</b> Fale com o líder do seu ministério.'});
+    _ok=true;
+  }
+  window.ajudaPortal=function(alvo){ if(!_ok) montar(); irPara('ajuda'); if(alvo) setTimeout(function(){ USCAjuda.focar(alvo); },150); };
+  window.tourPortal=function(id){ if(!_ok) montar(); USCAjuda.mostrar(id||'portal'); };
+  var _sr=setRecursos;
+  setRecursos=function(){ var r=_sr.apply(this,arguments); if(_ok) montar(); return r; };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+})();
+</script>
 
 </body>
 </html>
