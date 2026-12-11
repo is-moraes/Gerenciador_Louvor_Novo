@@ -5980,7 +5980,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
   .side-nav-item[data-secao="ajuda"].ativo{ background:color-mix(in srgb,var(--accent) 16%,transparent); color:var(--accent); }
   #secao-ajuda .aj-tut{ background:var(--surface); }
 </style>
-<script src="ajuda.js?v=1"></script>
+<script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais com passo a passo e "Mostrar na tela". O conteúdo depende da permissão e do plano ══ */
 (function(){
@@ -6034,7 +6034,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
       {t:'Aqui aparece o <b>próximo culto</b>, com quantas músicas e pessoas já foram colocadas. Toque nele para ir direto ao culto.', alvo:'.prox-culto', antes:ir('inicio')},
       {t:'Os <b>atalhos</b> levam ao repertório, à escala, à programação e aos avisos.', alvo:'.qa-grid'},
       {t:'Tudo o que você muda fica só no seu aparelho até você <b>publicar</b>. Quando houver mudanças, aparece embaixo a barra <b>“Alterações não publicadas”</b> com o botão <b>Publicar</b>.', alvo:A('#btnSalvarSide')},
-      {t:'Em qualquer tela, toque no <b>?</b> para ver a ajuda daquela parte. Pronto, você já sabe se virar por aqui!', alvo:'#btnAjudaTopo'}
+      {t:'Em qualquer tela, o <b>?</b> abre a ajuda daquela tela, sem sair dela. A ajuda completa fica em <b>Ajuda</b>, no menu. Pronto, você já sabe se virar por aqui!', alvo:'#btnAjudaTopo'}
      ]},
     {id:'culto', grupo:'Primeiros passos', ico:'fa-solid fa-list-check', titulo:'Montar o culto da semana, do início ao fim', resumo:'Escolher o domingo, colocar as músicas, a escala e publicar', quando:function(){ return podeMus()||podeEsc(); },
      passos:[
@@ -6216,12 +6216,18 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     if(document.body.classList.contains('menu-aberto')) toggleMenu(false);
     if(alvo) setTimeout(function(){ USCAjuda.focar(alvo); }, 120);
   };
-  /* botão ? do topo: abre a ajuda da tela onde a pessoa está */
+  /* botão ? do topo: pop-up com a ajuda só da tela atual (a pessoa não sai de onde está) */
+  var TUT_DA_TELA={inicio:['tour','culto','link'], agenda:['semana','avulso','avisos','culto'], musicas:['musica','ordem','medley','cifra','link'], escalas:['escala','whats','contatos'], plano:['plano','senha'], ajuda:['tour']};
+  var TUT_DA_ABA={geral:['banner','cifra'], equipe:['acesso','contatos'], integ:['multitrack','retorno'], play:['playlist']};
+  var NOME_ABA={geral:'Geral', equipe:'Equipe', integ:'Integrações', play:'Playlists'};
   window.ajudaContexto=function(){
-    var at=document.querySelector('.secao.ativa'), s=at?at.id.replace('secao-',''):'inicio', alvo=GRUPO_DA_SECAO[s];
-    if(s==='config'){ var a=(typeof _cfgAba!=='undefined'&&_cfgAba)||'geral', t=ABA_TUT[a]; alvo=(typeof t==='function'?t():t)||ABA_GRUPO[a]; }
-    if(s==='ajuda'){ USCAjuda.mostrar('tour'); return; }
-    ajudaAbrir(alvo);
+    if(!_montada) montar();
+    if(document.body.classList.contains('menu-aberto')) toggleMenu(false);
+    var at=document.querySelector('.secao.ativa'), s=at?at.id.replace('secao-',''):'inicio';
+    var ids=TUT_DA_TELA[s]||['tour'], tit=(_TITULOS_SECAO[s]||[0,'Início'])[1];
+    if(s==='config'){ var a=(typeof _cfgAba!=='undefined'&&_cfgAba)||'geral'; ids=TUT_DA_ABA[a]||[]; tit='Administração · '+(NOME_ABA[a]||''); }
+    if(s==='inicio') tit='Início';
+    USCAjuda.popup(ids, {titulo:tit, aoVerTudo:function(){ ajudaAbrir(); }});
   };
   window.ajudaTour=function(id){ if(!_montada) montar(); USCAjuda.mostrar(id||'tour'); };
 
@@ -6232,7 +6238,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     if(ja || document.getElementById('ajConvite')) return;
     var ref=document.querySelector('#secao-inicio .prox-culto'); if(!ref) return;
     var d=document.createElement('div'); d.id='ajConvite'; d.className='aj-convite';
-    d.innerHTML='<span class="ajc-ic"><i class="fa-solid fa-hand-sparkles"></i></span><span class="ajc-t"><b>Primeira vez por aqui?</b><small>Veja em 1 minuto onde fica cada coisa. A ajuda completa fica no botão <b>?</b> lá em cima.</small></span>'+
+    d.innerHTML='<span class="ajc-ic"><i class="fa-solid fa-hand-sparkles"></i></span><span class="ajc-t"><b>Primeira vez por aqui?</b><small>Veja em 1 minuto onde fica cada coisa. Ficou com dúvida em alguma tela? Toque no <b>?</b> lá em cima.</small></span>'+
       '<span class="ajc-bt"><button type="button" class="ajc-sim">Fazer o tour</button><button type="button" class="ajc-nao">Agora não</button></span>';
     ref.parentNode.insertBefore(d, ref.nextSibling);
     function fim(){ try{ localStorage.setItem(CH,'1'); }catch(e){} d.remove(); }

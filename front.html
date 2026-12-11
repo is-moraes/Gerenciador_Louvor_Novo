@@ -966,7 +966,7 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
       <button data-nav="cultos" class="nav-cultos" onclick="irPara('cultos')"><i class="fa-regular fa-calendar"></i> Cultos</button>
     </nav>
 
-    <button class="icon-btn" id="btnAjudaTopo" onclick="ajudaPortal()" title="Ajuda" aria-label="Ajuda"><i class="fa-solid fa-circle-question"></i></button>
+    <button class="icon-btn" id="btnAjudaTopo" onclick="ajudaTela()" title="Ajuda desta tela" aria-label="Ajuda desta tela"><i class="fa-solid fa-circle-question"></i></button>
     <button class="icon-btn" id="themeToggle" onclick="alternarTema()" title="Alternar tema claro/escuro" aria-label="Alternar tema"><i class="fa-solid fa-moon"></i></button>
     <button class="icon-btn" onclick="irPara('avisos')" title="Avisos" aria-label="Avisos"><i class="fa-regular fa-bell"></i><span class="badge-n" id="bellBadge">0</span></button>
     <button class="avatar" onclick="irPara('config')" title="Configurações" aria-label="Configurações"><i class="fa-solid fa-user"></i></button>
@@ -2902,7 +2902,7 @@ function alternarOrdem(){
 #v-ajuda .aj-tut{background:var(--surface)}
 @media(max-width:400px){.topbar-in{gap:.1rem;padding-right:.4rem}.topbar-in .icon-btn{width:31px}.usc-sym{flex-shrink:0}}
 </style>
-<script src="ajuda.js?v=1"></script>
+<script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais para os membros, com "Mostrar na tela" ══ */
 (function(){
@@ -2950,7 +2950,7 @@ function alternarOrdem(){
       {t:'Cada música tem os botões <b>YouTube</b>, <b>Metrônomo</b>, <b>Spotify</b>, <b>Cifra</b> e <b>Treinar</b> (no celular, toque na música para mostrar). Os apagados são os que a música ainda não tem.', alvo:linha(''), antes:abrirMusica('')},
       {t:'O <b>▶</b> toca o repertório em sequência a partir daquela música. <b>Tocar Tudo</b> toca o culto inteiro.', alvo:A('#repList .song-wrap .ibtn.play')},
       {t:'No menu ficam a <b>Escala</b> (quem está escalado), os <b>Avisos</b> e os <b>Cultos</b> de outras semanas.', alvo:A('.bnav','.dnav')},
-      {t:'Ficou com dúvida? Toque no <b>?</b> aqui em cima a qualquer momento.', alvo:'#btnAjudaTopo'}
+      {t:'Ficou com dúvida? O <b>?</b> aqui em cima abre a ajuda da tela em que você está. A ajuda completa fica em <b>Ajuda</b>, no Início.', alvo:'#btnAjudaTopo'}
      ]},
     {id:'instalar', grupo:'Primeiros passos', ico:'fa-solid fa-mobile-screen-button', titulo:'Colocar o portal na tela do celular', resumo:'Abrir com um toque, como um aplicativo', chaves:'atalho icone app instalar',
      passos:[
@@ -3050,6 +3050,14 @@ function alternarOrdem(){
     _ok=true;
   }
   window.ajudaPortal=function(alvo){ if(!_ok) montar(); irPara('ajuda'); if(alvo) setTimeout(function(){ USCAjuda.focar(alvo); },150); };
+  /* botão ?: pop-up só com a ajuda da tela atual */
+  var TUT_DA_TELA={home:['portal','ouvir','cifra','treinar','metro','medley','multitrack'], escala:['escala'], avisos:['avisos'], cultos:['semana'], config:['tema','instalar','retorno','dados'], ajuda:['portal']};
+  var NOME_TELA={home:'Início', escala:'Escala', avisos:'Avisos', cultos:'Cultos', config:'Configurações', ajuda:'Ajuda'};
+  window.ajudaTela=function(){
+    if(!_ok) montar();
+    var at=document.querySelector('.view.ativa'), v=at?at.id.replace('v-',''):'home';
+    USCAjuda.popup(TUT_DA_TELA[v]||['portal'], {titulo:NOME_TELA[v]||'Portal', aoVerTudo:function(){ ajudaPortal(); }});
+  };
   window.tourPortal=function(id){ if(!_ok) montar(); USCAjuda.mostrar(id||'portal'); };
   var _sr=setRecursos;
   setRecursos=function(){ var r=_sr.apply(this,arguments); if(_ok) montar(); return r; };

@@ -56,6 +56,24 @@ var CSS = [
 '.aj-nada.on{display:block}',
 '.aj-nada i{display:block;font-size:1.6rem;margin-bottom:.5rem;color:var(--accent)}',
 '.aj-rodape{margin-top:1rem;padding:.9rem 1rem;border-radius:14px;border:1px dashed var(--line,var(--border));color:var(--fg2);font-size:.84rem;line-height:1.5}',
+/* pop-up */
+'.aj-pop{position:fixed;inset:0;z-index:9990;display:flex;align-items:flex-end;justify-content:center}',
+'.aj-pop-fundo{position:absolute;inset:0;background:rgba(6,8,20,.55);opacity:0;transition:opacity .2s}',
+'.aj-pop.on .aj-pop-fundo{opacity:1}',
+'.aj-pop-caixa{position:relative;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;background:var(--bg,var(--surface));color:var(--fg);border:1px solid var(--line,var(--border));border-bottom:none;border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.35);transform:translateY(30px);opacity:0;transition:transform .22s ease,opacity .22s ease;padding-bottom:env(safe-area-inset-bottom)}',
+'.aj-pop.on .aj-pop-caixa{transform:none;opacity:1}',
+'@media(min-width:700px){.aj-pop{align-items:center}.aj-pop-caixa{border-radius:22px;border-bottom:1px solid var(--line,var(--border));max-height:80vh}}',
+'.aj-pop-cab{display:flex;align-items:center;gap:.75rem;padding:1rem 1rem .8rem;border-bottom:1px solid var(--line,var(--border))}',
+'.aj-pop-ic{width:38px;height:38px;flex-shrink:0;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--accent-bg,var(--accent));color:#fff}',
+'.aj-pop-tit{flex:1;min-width:0;display:flex;flex-direction:column}',
+'.aj-pop-tit small{font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}',
+'.aj-pop-tit b{font-size:1.02rem;color:var(--title,var(--fg))}',
+'.aj-pop-x{width:34px;height:34px;border-radius:50%;border:none;background:var(--surface2,transparent);color:var(--fg2);font-size:1.2rem;cursor:pointer}',
+'.aj-pop-corpo{overflow:auto;padding:.8rem .8rem .2rem;-webkit-overflow-scrolling:touch}',
+'.aj-pop-vazio{color:var(--fg2);font-size:.88rem;text-align:center;padding:1rem}',
+'.aj-pop-pe{padding:.6rem .8rem .9rem}',
+'.aj-pop-pe:empty{display:none}',
+'.aj-pop-tudo{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem;border-radius:13px;border:1px solid var(--line,var(--border));background:var(--surface);color:var(--accent);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer}',
 /* tour */
 '.aj-tour{position:fixed;inset:0;z-index:10000}',
 '.aj-bloq{position:absolute;inset:0;background:transparent}',
@@ -101,6 +119,14 @@ function grupos(vis){
   vis.forEach(function(t){ var g=t.grupo||'Geral'; if(!por[g]){ por[g]=[]; ord.push(g); } por[g].push(t); });
   return {ord:ord, por:por};
 }
+function htmlTut(t, aberto){
+  return '<details class="aj-tut" data-id="'+esc(t.id)+'"'+(aberto?' open':'')+'><summary><span class="aj-ic"><i class="'+(t.ico||'fa-solid fa-circle-question')+'"></i></span>'+
+    '<span class="aj-t"><b>'+t.titulo+'</b>'+(t.resumo?'<small>'+t.resumo+'</small>':'')+'</span><i class="fa-solid fa-chevron-down aj-seta"></i></summary>'+
+    '<div class="aj-corpo"><ol class="aj-passos">'+(t.passos||[]).map(function(p){ return '<li>'+(typeof p==='string'?p:p.t)+'</li>'; }).join('')+'</ol>'+
+    (t.dica?'<p class="aj-dica"><i class="fa-solid fa-lightbulb"></i><span>'+t.dica+'</span></p>':'')+
+    (temTour(t)?'<div class="aj-acoes"><button type="button" class="aj-btn" data-tour="'+esc(t.id)+'"><i class="fa-solid fa-hand-pointer"></i> Mostrar na tela</button></div>':'')+
+    '</div></details>';
+}
 function desenhar(){
   if(!_caixa) return;
   var vis=_lista.filter(vale), G=grupos(vis), icoG=_op.icones||{};
@@ -110,14 +136,7 @@ function desenhar(){
   }
   G.ord.forEach(function(g){
     h+='<div class="aj-sec" data-g="'+esc(g)+'"><h3 class="aj-grupo"><i class="fa-solid '+(icoG[g]||'fa-bookmark')+'"></i> '+esc(g)+'</h3>';
-    G.por[g].forEach(function(t){
-      h+='<details class="aj-tut" data-id="'+esc(t.id)+'"><summary><span class="aj-ic"><i class="'+(t.ico||'fa-solid fa-circle-question')+'"></i></span>'+
-         '<span class="aj-t"><b>'+t.titulo+'</b>'+(t.resumo?'<small>'+t.resumo+'</small>':'')+'</span><i class="fa-solid fa-chevron-down aj-seta"></i></summary>'+
-         '<div class="aj-corpo"><ol class="aj-passos">'+(t.passos||[]).map(function(p){ return '<li>'+(typeof p==='string'?p:p.t)+'</li>'; }).join('')+'</ol>'+
-         (t.dica?'<p class="aj-dica"><i class="fa-solid fa-lightbulb"></i><span>'+t.dica+'</span></p>':'')+
-         (temTour(t)?'<div class="aj-acoes"><button type="button" class="aj-btn" data-tour="'+esc(t.id)+'"><i class="fa-solid fa-hand-pointer"></i> Mostrar na tela</button></div>':'')+
-         '</div></details>';
-    });
+    G.por[g].forEach(function(t){ h+=htmlTut(t); });
     h+='</div>';
   });
   h+='<div class="aj-nada"><i class="fa-regular fa-face-meh"></i>Não achei nada com essas palavras. Tente outra, como <b>escala</b>, <b>cifra</b> ou <b>tom</b>.</div>';
@@ -157,6 +176,35 @@ function focar(alvo){
     window.scrollTo({top:Math.max(0,top), behavior:'smooth'});
     if(d){ d.classList.remove('aj-pisca'); void d.offsetWidth; d.classList.add('aj-pisca'); }
   }, 120);
+}
+
+/* ── Pop-up da tela atual: a ajuda abre por cima, sem sair de onde a pessoa está ── */
+var _pop=null;
+function popup(ids, op){
+  css(); fecharPopup();
+  op=op||{};
+  var ts=(ids||[]).map(achar).filter(function(t){ return t && vale(t); });
+  var raiz=document.createElement('div'); raiz.className='aj-pop'; raiz.setAttribute('role','dialog'); raiz.setAttribute('aria-modal','true'); raiz.setAttribute('aria-label','Ajuda desta tela');
+  raiz.innerHTML='<div class="aj-pop-fundo"></div><div class="aj-pop-caixa">'+
+    '<div class="aj-pop-cab"><span class="aj-pop-ic"><i class="fa-solid fa-circle-question"></i></span><span class="aj-pop-tit"><small>Ajuda desta tela</small><b>'+esc(op.titulo||'Ajuda')+'</b></span><button type="button" class="aj-pop-x" aria-label="Fechar">×</button></div>'+
+    '<div class="aj-pop-corpo">'+(ts.length?ts.map(function(t){ return htmlTut(t, ts.length===1); }).join(''):'<p class="aj-pop-vazio">Ainda não há um passo a passo para esta tela.</p>')+'</div>'+
+    '<div class="aj-pop-pe">'+(op.aoVerTudo?'<button type="button" class="aj-pop-tudo"><i class="fa-solid fa-book-open"></i> Ver toda a ajuda</button>':'')+'</div>'+
+  '</div>';
+  document.body.appendChild(raiz);
+  _pop={raiz:raiz, onKey:function(e){ if(e.key==='Escape' && !_t) fecharPopup(); }};
+  document.addEventListener('keydown', _pop.onKey);
+  raiz.querySelector('.aj-pop-fundo').onclick=fecharPopup;
+  raiz.querySelector('.aj-pop-x').onclick=fecharPopup;
+  var tudo=raiz.querySelector('.aj-pop-tudo'); if(tudo) tudo.onclick=function(){ fecharPopup(); op.aoVerTudo(); };
+  /* abrir um tutorial fecha os outros, para caber na tela do celular */
+  raiz.querySelectorAll('.aj-tut').forEach(function(d){ d.addEventListener('toggle', function(){ if(d.open) raiz.querySelectorAll('.aj-tut[open]').forEach(function(o){ if(o!==d) o.open=false; }); }); });
+  raiz.querySelectorAll('[data-tour]').forEach(function(b){ b.addEventListener('click', function(){ var id=b.getAttribute('data-tour'); fecharPopup(); mostrar(id); }); });
+  requestAnimationFrame(function(){ raiz.classList.add('on'); });
+}
+function fecharPopup(){
+  if(!_pop) return;
+  document.removeEventListener('keydown', _pop.onKey);
+  _pop.raiz.remove(); _pop=null;
 }
 
 /* ── Tour ── */
@@ -248,5 +296,5 @@ function mostrar(id){
   tour(passos.map(function(p,k){ if(p.alvo) ult=p.alvo; return {t:p.t, alvo:p.alvo||ult, antes:p.antes, titulo:p.titulo||(k===0?t.titulo:'')}; }), {titulo:t.titulo, aoFechar:t.aoFechar||_op.aoFecharTour});
 }
 
-window.USCAjuda={montar:montar, atualizar:desenhar, focar:focar, mostrar:mostrar, tour:tour, fechar:fechar};
+window.USCAjuda={montar:montar, atualizar:desenhar, focar:focar, mostrar:mostrar, tour:tour, fechar:fechar, popup:popup, fecharPopup:fecharPopup};
 })();
