@@ -690,6 +690,7 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .pad-lista-cab{display:flex;align-items:center;justify-content:space-between;padding:1rem 1rem .6rem 1.2rem}
 .pad-lista-cab b{font:800 1rem var(--fd);color:#fff}
 .pad-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:0 1rem 1.1rem;overflow:auto}
+.pad-credito{margin:auto 1.2rem 1rem;font-size:.66rem;line-height:1.4;color:rgba(233,237,246,.38)}
 .pad-op{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;padding:.75rem;border-radius:16px;border:1px solid rgba(255,255,255,.08);
   background:rgba(255,255,255,.035);color:#e9edf6;text-align:left;cursor:pointer;font-family:var(--fd);position:relative}
 .pad-op .po-cor{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6),transparent 40%),radial-gradient(circle,var(--o1),var(--o2) 80%);
@@ -2037,39 +2038,37 @@ function fecharMetro(e){
   document.body.style.overflow = '';
 }
 
-/* ══ PAD (12/2026) — som contínuo no tom da música, criado no próprio aparelho (nada é baixado).
-   Toca a tônica, a quinta e as oitavas (sem a terça), então combina com o tom maior ou menor. ══ */
+/* ══ PAD (12/2026) — som contínuo no tom da música.
+   Toca a tônica, a quinta e as oitavas (sem a terça), então combina com o tom maior ou menor.
+   Os timbres são gravações reais de instrumentos (VSCO 2 Community Edition, licença CC0, sem restrição de uso),
+   transformadas em pads e guardadas em pads/<som>_<base>.mp3: 0,5 s + laço de 20 s + 0,5 s.
+   Três tons-base (C, E, G#) cobrem os 12 tons com no máximo 2 semitons de ajuste.
+   Sem internet ou sem o arquivo, entra um timbre sintetizado parecido (reserva). ══ */
+var PAD_ARQ = 'pads/', PAD_VER = 1;
 var PAD_SONS = [
-  {id:'quente', vol:1.0, nome:'Quente', desc:'Encorpado e aconchegante', c:['#fbbf24','#f43f5e'],
-   camadas:[{tipo:'sawtooth', notas:[0,7,12], det:[-8,0,8], g:.032}, {tipo:'sine', notas:[-12], g:.15}],
-   filtro:{f:950, q:.7, lfo:[.06,330]}, molhado:.45, seco:.8},
-  {id:'brilho', vol:1.6, nome:'Brilho', desc:'Cintilante, com oitavas no alto', c:['#38bdf8','#a78bfa'],
-   camadas:[{tipo:'triangle', notas:[0,7,12], det:[-5,5], g:.06}, {tipo:'sine', notas:[19,24,26], g:.022, lfoAmp:[.17,.016]}],
-   filtro:{f:4200, q:.5, lfo:[.08,900]}, molhado:.85, seco:.5},
-  {id:'nuvem', vol:1.1, nome:'Nuvem', desc:'Suave, vai e volta como respiração', c:['#e0f2fe','#818cf8'],
-   camadas:[{tipo:'sine', notas:[0,7,12,14], g:.075, lfoAmp:[[.05,.07,.09,.11],.055]}, {tipo:'triangle', notas:[12,19], g:.025}],
-   filtro:{f:2400, q:.4}, molhado:.85, seco:.45},
-  {id:'correnteza', vol:1.6, nome:'Correnteza', desc:'Com textura de vento que se move', c:['#2dd4bf','#3b82f6'],
-   camadas:[{tipo:'triangle', notas:[0,7,12], det:[-6,6], g:.055}],
-   ruido:{g:.05, f:1300, q:1.2, lfo:[.07,800]}, filtro:{f:3000, q:.5, lfo:[.11,700]}, molhado:.7, seco:.6},
-  {id:'ambar', vol:1.3, nome:'Âmbar', desc:'Macio e redondo, cor de fim de tarde', c:['#fcd34d','#b45309'],
-   camadas:[{tipo:'square', notas:[0,7,12], det:[-6,6], g:.02}, {tipo:'sine', notas:[-12,0], g:.075}],
-   filtro:{f:720, q:1.1, lfo:[.05,220]}, molhado:.5, seco:.8},
-  {id:'escuro', vol:0.9, nome:'Escuro', desc:'Grave e profundo, para oração', c:['#818cf8','#1e1b4b'],
-   camadas:[{tipo:'sawtooth', notas:[0,7], det:[-10,0,10], g:.03}, {tipo:'sine', notas:[-12], g:.17}],
-   filtro:{f:430, q:.9, lfo:[.04,150]}, molhado:.55, seco:.85},
-  {id:'celestial', vol:3.0, nome:'Luz celestial', desc:'Como um coral distante', c:['#fde68a','#f0abfc'],
-   camadas:[{tipo:'sawtooth', notas:[12,19,24], det:[-9,0,9], g:.018, coral:true}, {tipo:'triangle', notas:[0,7], g:.055}],
-   filtro:{f:3200, q:.4, lfo:[.09,600]}, molhado:.9, seco:.45},
-  {id:'profundo', vol:1.0, nome:'Profundo', desc:'Amplo, com cauda longa', c:['#0ea5e9','#0b1a3a'],
-   camadas:[{tipo:'sine', notas:[-12,0,7], g:.1, lfoAmp:[[.04,.05,.06],.035]}, {tipo:'triangle', notas:[12], g:.03}],
-   filtro:{f:1100, q:.5}, molhado:.75, seco:.6},
-  {id:'estelar', vol:2.4, nome:'Estelar', desc:'Notas brilhantes caindo devagar', c:['#c4b5fd','#22d3ee'],
-   camadas:[{tipo:'triangle', notas:[0,7,12], det:[-4,4], g:.05}],
-   brilhos:{notas:[24,26,31,36,38], g:.03, cada:[900,2200]}, filtro:{f:3000, q:.4}, molhado:.9, seco:.5}
+  {id:'atmosfera', arq:'atmosfera', nome:'Atmosfera', desc:'Cordas em nuvem, o pad clássico de louvor', c:['#e0f2fe','#818cf8'],
+   sinte:{vol:1.1, camadas:[{tipo:'sine', notas:[0,7,12,14], g:.075, lfoAmp:[[.05,.07,.09,.11],.055]}, {tipo:'triangle', notas:[12,19], g:.025}],
+   filtro:{f:2400, q:.4}, molhado:.85, seco:.45}},
+  {id:'cordas', arq:'cordas', nome:'Cordas', desc:'Naipe de cordas de verdade, quente', c:['#fbbf24','#f43f5e'],
+   sinte:{vol:1.0, camadas:[{tipo:'sawtooth', notas:[0,7,12], det:[-8,0,8], g:.032}, {tipo:'sine', notas:[-12], g:.15}],
+   filtro:{f:950, q:.7, lfo:[.06,330]}, molhado:.45, seco:.8}},
+  {id:'orgao', arq:'orgao', nome:'Órgão', desc:'Tubos suaves, com eco de igreja', c:['#fcd34d','#b45309'],
+   sinte:{vol:1.3, camadas:[{tipo:'square', notas:[0,7,12], det:[-6,6], g:.02}, {tipo:'sine', notas:[-12,0], g:.075}],
+   filtro:{f:720, q:1.1, lfo:[.05,220]}, molhado:.5, seco:.8}},
+  {id:'piano', arq:'piano', nome:'Piano etéreo', desc:'Piano esticado em brilho contínuo', c:['#38bdf8','#a78bfa'],
+   sinte:{vol:1.6, camadas:[{tipo:'triangle', notas:[0,7,12], det:[-5,5], g:.06}, {tipo:'sine', notas:[19,24,26], g:.022, lfoAmp:[.17,.016]}],
+   filtro:{f:4200, q:.5, lfo:[.08,900]}, molhado:.85, seco:.5}},
+  {id:'celestial', arq:'celestial', nome:'Celestial', desc:'Agudo e aéreo, com flauta e violinos', c:['#fde68a','#f0abfc'],
+   sinte:{vol:3.0, camadas:[{tipo:'sawtooth', notas:[12,19,24], det:[-9,0,9], g:.018, coral:true}, {tipo:'triangle', notas:[0,7], g:.055}],
+   filtro:{f:3200, q:.4, lfo:[.09,600]}, molhado:.9, seco:.45}},
+  {id:'profundo', arq:'profundo', nome:'Profundo', desc:'Grave e escuro, para oração', c:['#0ea5e9','#0b1a3a'],
+   sinte:{vol:1.0, camadas:[{tipo:'sine', notas:[-12,0,7], g:.1, lfoAmp:[[.04,.05,.06],.035]}, {tipo:'triangle', notas:[12], g:.03}],
+   filtro:{f:1100, q:.5}, molhado:.75, seco:.6}}
 ];
-var PAD = {ctx:null, master:null, rev:null, analise:null, atual:null, som:'brilho', vol:.8, tocando:false, raiz:57, info:null, raf:0, ruido:null, idx:-1};
-try{ var _ps = localStorage.getItem('usc_pad_som'); if(_ps && PAD_SONS.some(function(s){ return s.id === _ps; })) PAD.som = _ps;
+var PAD = {ctx:null, master:null, direto:null, rev:null, analise:null, atual:null, som:'atmosfera', vol:.8, tocando:false, raiz:57, info:null, raf:0, ruido:null, idx:-1, cache:{}, saindo:null};
+try{ var _ps = localStorage.getItem('usc_pad_som'), _antigo = {quente:'cordas', brilho:'piano', nuvem:'atmosfera', correnteza:'atmosfera', ambar:'orgao', escuro:'profundo', estelar:'celestial'};
+     if(_ps && _antigo[_ps]) _ps = _antigo[_ps];
+     if(_ps && PAD_SONS.some(function(s){ return s.id === _ps; })) PAD.som = _ps;
      var _pv = parseFloat(localStorage.getItem('usc_pad_vol')); if(!isNaN(_pv)) PAD.vol = _pv; }catch(e){}
 
 function padTom(t){
@@ -2077,7 +2076,7 @@ function padTom(t){
   var m = /^([A-Ga-g])([#b]?)(m(?!aj))?/.exec(s); if(!m) return null;
   var L = m[1].toUpperCase(), pcs = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}, nomes = {C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};
   var pc = (pcs[L] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12, menor = !!m[3];
-  return {raiz: 45 + ((pc - 9 + 12) % 12), rotulo: L + (m[2] || '') + (menor ? 'm' : ''),
+  return {pc: pc, raiz: 45 + ((pc - 9 + 12) % 12), rotulo: L + (m[2] || '') + (menor ? 'm' : ''),
           nome: nomes[L] + (m[2] === '#' ? ' sustenido' : m[2] === 'b' ? ' bemol' : '') + (menor ? ' menor' : ' maior')};
 }
 function padMontar(){
@@ -2088,7 +2087,9 @@ function padMontar(){
   PAD.analise = ctx.createAnalyser(); PAD.analise.fftSize = 512;
   var reforco = ctx.createGain(); reforco.gain.value = 2.4;
   PAD.master.connect(reforco); reforco.connect(comp); comp.connect(PAD.analise); PAD.analise.connect(ctx.destination);
-  /* reverb: resposta de sala gerada aqui mesmo (cauda de ~4,5 s) */
+  /* sons gravados já vêm com a sala; entram direto */
+  PAD.direto = ctx.createGain(); PAD.direto.gain.value = 1.2; PAD.direto.connect(PAD.master);
+  /* reverb da reserva sintetizada: resposta de sala gerada aqui mesmo (cauda de ~4,5 s) */
   var sr = ctx.sampleRate, n = Math.floor(sr*4.5), ir = ctx.createBuffer(2, n, sr);
   for(var ch=0;ch<2;ch++){ var d = ir.getChannelData(ch); for(var i=0;i<n;i++){ d[i] = (Math.random()*2-1) * Math.pow(1 - i/n, 2.8) * (i < sr*.015 ? i/(sr*.015) : 1); } }
   var conv = ctx.createConvolver(); conv.buffer = ir;
@@ -2100,6 +2101,44 @@ function padMontar(){
   return ctx;
 }
 function padHz(midi){ return 440 * Math.pow(2, (midi - 69) / 12); }
+/* tom-base do arquivo e quantos semitons ajustar: C cobre Si a Ré, E cobre Ré# a Fá#, G# cobre Sol a Lá# */
+function padBaseDe(pc){ return pc === 11 ? ['C', -1] : pc <= 2 ? ['C', pc] : pc <= 6 ? ['E', pc - 4] : ['Gs', pc - 8]; }
+function padBuffer(arq, base){
+  var k = arq + '_' + base, c = PAD.cache;
+  if(c[k]){ c[k].uso = Date.now(); return c[k].p; }
+  var p = fetch(PAD_ARQ + k + '.mp3?v=' + PAD_VER).then(function(r){ if(!r.ok) throw new Error('pad ' + r.status); return r.arrayBuffer(); })
+    .then(function(ab){ return new Promise(function(ok, erro){ var q = PAD.ctx.decodeAudioData(ab, ok, erro); if(q && q.then) q.then(ok, erro); }); });
+  c[k] = {p: p, uso: Date.now()};
+  p.catch(function(){ delete c[k]; });
+  var ks = Object.keys(c); /* guarda só os 3 últimos na memória */
+  if(ks.length > 3){ ks.sort(function(a, b){ return c[a].uso - c[b].uso; }); delete c[ks[0]]; }
+  return p;
+}
+function padCriarSom(p, info){
+  var ctx = PAD.ctx, vivo = true, src = null, base = padBaseDe(info.pc);
+  var fade = ctx.createGain(); fade.gain.value = 0; fade.connect(PAD.direto);
+  var avisar; var h = {carregando: true, reserva: false, pronto: new Promise(function(r){ avisar = r; }), parar: function(seg){
+    vivo = false;
+    var t = ctx.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.setTargetAtTime(0, t, seg/4);
+    setTimeout(function(){ try{ if(src) src.stop(); }catch(e){} try{ fade.disconnect(); }catch(e){} }, seg*1000 + 500);
+  }};
+  padBuffer(p.arq, base[0]).then(function(buf){
+    if(!vivo) return;
+    src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = .5; src.loopEnd = 20.5;
+    src.playbackRate.value = Math.pow(2, base[1] / 12);
+    src.connect(fade);
+    var t = ctx.currentTime + .03;
+    src.start(t, .5 + Math.random()*18); /* cada vez começa num ponto diferente do laço */
+    fade.gain.setValueAtTime(0, t); fade.gain.setTargetAtTime(1, t, .6);
+    h.carregando = false; avisar(); if(PAD.atual === h) padTela();
+  }, function(){
+    if(!vivo) return;
+    try{ fade.disconnect(); }catch(e){}
+    var s = padCriar(p.sinte, info.raiz); h.parar = s.parar; h.carregando = false; h.reserva = true; avisar();
+    if(PAD.atual === h) padTela();
+  });
+  return h;
+}
 function padCriar(p, raiz){
   var ctx = PAD.ctx, nos = [], vivo = true, timer = null;
   var fade = ctx.createGain(); fade.gain.value = 0;
@@ -2126,25 +2165,6 @@ function padCriar(p, raiz){
       });
     });
   });
-  if(p.ruido){
-    var ns = ctx.createBufferSource(); ns.buffer = PAD.ruido; ns.loop = true;
-    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = p.ruido.f; bp.Q.value = p.ruido.q;
-    var ng = ctx.createGain(); ng.gain.value = p.ruido.g; ns.connect(bp); bp.connect(ng); ng.connect(fade);
-    if(p.ruido.lfo) lfo(p.ruido.lfo[0], p.ruido.lfo[1], bp.frequency);
-    ns.start(); nos.push(ns);
-  }
-  if(p.brilhos){
-    var ping = function(){
-      if(!vivo) return;
-      var t = ctx.currentTime + .05, nota = p.brilhos.notas[Math.floor(Math.random()*p.brilhos.notas.length)];
-      var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = padHz(raiz + nota);
-      var g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p.brilhos.g, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
-      if(ctx.createStereoPanner){ var pn = ctx.createStereoPanner(); pn.pan.value = Math.random()*1.4 - .7; o.connect(g); g.connect(pn); pn.connect(fade); } else { o.connect(g); g.connect(fade); }
-      o.start(t); o.stop(t + 2.5);
-      timer = setTimeout(ping, p.brilhos.cada[0] + Math.random()*(p.brilhos.cada[1] - p.brilhos.cada[0]));
-    };
-    timer = setTimeout(ping, 700);
-  }
   var t0 = ctx.currentTime; fade.gain.setValueAtTime(0, t0); fade.gain.setTargetAtTime(1, t0, .7);
   return {
     parar: function(seg){
@@ -2160,8 +2180,8 @@ function padTela(){
   if(box){ box.style.setProperty('--c1', s.c[0]); box.style.setProperty('--c2', s.c[1]); box.classList.toggle('tocando', PAD.tocando); }
   var n = document.getElementById('padSomNome'); if(n) n.textContent = s.nome;
   var d = document.getElementById('padSomDesc'); if(d) d.textContent = s.desc;
-  var b = document.getElementById('padPlayBtn');
-  if(b){ b.classList.toggle('tocando', PAD.tocando); b.innerHTML = PAD.tocando ? '<i class="fa-solid fa-stop"></i><span>Parar</span>' : '<i class="fa-solid fa-play"></i><span>Tocar pad</span>'; b.disabled = !PAD.info; }
+  var b = document.getElementById('padPlayBtn'), carregando = PAD.tocando && PAD.atual && PAD.atual.carregando;
+  if(b){ b.classList.toggle('tocando', PAD.tocando); b.innerHTML = carregando ? '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Carregando…</span>' : PAD.tocando ? '<i class="fa-solid fa-stop"></i><span>Parar</span>' : '<i class="fa-solid fa-play"></i><span>Tocar pad</span>'; b.disabled = !PAD.info; }
   document.querySelectorAll('.chip-pad').forEach(function(c){ c.classList.toggle('soando', PAD.tocando && +c.dataset.i === PAD.idx); });
 }
 function padTocar(){
@@ -2169,13 +2189,24 @@ function padTocar(){
   var ctx = padMontar();
   var vai = function(){
     if(PAD.atual) PAD.atual.parar(1.5);
-    PAD.atual = padCriar(padSom(), PAD.info.raiz); PAD.tocando = true;
+    PAD.atual = padCriarSom(padSom(), PAD.info); PAD.tocando = true;
     padTela(); padBrilho(); uscManterTela('pad', true);
   };
   if(ctx.state !== 'running' && ctx.resume) ctx.resume().then(vai, vai); else vai();
 }
+/* troca de som sem buraco: o som atual só sai quando o novo já estiver tocando */
+function padTrocar(){
+  var velho = PAD.atual, novo = padCriarSom(padSom(), PAD.info);
+  PAD.atual = novo;
+  if(velho){
+    if(velho.carregando) velho.parar(.3); /* ainda mudo: descarta */
+    else { if(PAD.saindo) PAD.saindo.parar(1); PAD.saindo = velho; }
+  }
+  novo.pronto.then(function(){ if(PAD.saindo && PAD.atual === novo){ PAD.saindo.parar(2.5); PAD.saindo = null; } });
+}
 function padParar(seg){
   if(PAD.atual){ PAD.atual.parar(seg || 2); PAD.atual = null; }
+  if(PAD.saindo){ PAD.saindo.parar(seg || 2); PAD.saindo = null; }
   PAD.tocando = false; cancelAnimationFrame(PAD.raf);
   var o = document.getElementById('padOrbe'); if(o) o.style.setProperty('--nivel', 0);
   padTela(); uscManterTela('pad', false);
@@ -2198,7 +2229,7 @@ function padBrilho(){
 function padEscolher(id){
   if(id === PAD.som){ padFecharLista(); return; }
   PAD.som = id; try{ localStorage.setItem('usc_pad_som', id); }catch(e){}
-  if(PAD.tocando){ PAD.atual.parar(2.5); PAD.atual = padCriar(padSom(), PAD.info.raiz); } /* troca suave, sem cortar */
+  if(PAD.tocando) padTrocar(); /* troca suave, sem cortar */
   padTela(); padFecharLista();
 }
 function padAbrirLista(){
@@ -2223,6 +2254,8 @@ function abrirPad(i){
   document.getElementById('padOverlay').classList.add('aberto');
   document.body.style.overflow = 'hidden';
   if(PAD.tocando) padBrilho();
+  /* já vai buscando o som, para tocar na hora */
+  if(info){ try{ padMontar(); padBuffer(padSom().arq, padBaseDe(info.pc)[0]).catch(function(){}); }catch(e){} }
 }
 function fecharPad(e){
   if(e && e.target !== document.getElementById('padOverlay')) return;
@@ -3074,6 +3107,7 @@ function alternarOrdem(){
     <div class="pad-lista" id="padLista" hidden>
       <div class="pad-lista-cab"><b>Escolha o som</b><button class="mt-x" onclick="padFecharLista()" aria-label="Voltar"><i class="fa-solid fa-chevron-down"></i></button></div>
       <div class="pad-grade" id="padGrade"></div>
+      <p class="pad-credito">Sons feitos a partir de gravações livres (CC0) do VSCO 2 Community Edition, da Versilian Studios.</p>
     </div>
   </div>
 </div>
@@ -3328,7 +3362,7 @@ function alternarOrdem(){
      passos:[
       {t:'Toque no <b>tom</b> da música (por exemplo <b>Tom A</b>). O pad abre já no tom que o líder cadastrou.', alvo:A('#repList .chip-pad'), antes:function(){ irPara('home',true); return 300; }},
       'Toque em <b>Tocar pad</b>: o som entra devagar e fica contínuo. Para parar, toque de novo ou feche a janela.',
-      'Em <b>Trocar som</b> você escolhe outro timbre (Quente, Brilho, Nuvem…). A troca é suave, sem cortar o som.',
+      'Em <b>Trocar som</b> você escolhe outro timbre (Atmosfera, Cordas, Órgão…). São gravações de instrumentos de verdade: na primeira vez, o som leva alguns segundos para carregar. A troca é suave, sem cortar o som.',
       'O tom não muda por aqui: quem altera é o líder, no gerenciador.'
      ]},
     {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
