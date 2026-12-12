@@ -1655,6 +1655,59 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   #linhasRepertorio .musica-head input.m-nome[readonly]{ pointer-events:none; cursor:pointer; }
   #linhasRepertorio .musica-card.editando-nome .musica-head input.m-nome{ background:var(--surface); border:1px solid var(--accent); border-radius:8px; padding:.3rem .5rem; box-shadow:none; }
   #linhasRepertorio .musica-card.links-abertos .btn-links-toggle{ box-shadow:0 0 0 3px var(--c-ok-s); }
+
+  /* ══ Detalhes de experiência (12/2026) — animações curtas (até 300 ms), nada na navegação do dia a dia ══ */
+  @keyframes uscPulso{ 0%{ box-shadow:0 0 0 0 rgba(34,197,94,.55); } 100%{ box-shadow:0 0 0 14px rgba(34,197,94,0); } }
+  .usc-ok{ animation:uscPulso .85s ease-out; }
+  .usc-ok-fixo, .usc-ok-verde{ background:#16a34a !important; background-image:none !important; color:#fff !important; border-color:#16a34a !important; }
+  .usc-ok-fixo i, .usc-ok-verde i{ color:#fff !important; }
+  .usc-ok-fixo small, .usc-ok-verde small{ color:rgba(255,255,255,.88) !important; }
+  @keyframes uscIcTroca{ from{ filter:blur(6px); opacity:0; transform:scale(.5) rotate(-12deg); } to{ filter:blur(0); opacity:1; transform:none; } }
+  .usc-ic-troca{ display:inline-block; animation:uscIcTroca .26s cubic-bezier(.2,.8,.2,1); }
+  @keyframes uscAbre{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+  @keyframes uscMola{ 0%{ transform:scale(1); } 35%{ transform:scale(.8); } 70%{ transform:scale(1.14); } 100%{ transform:scale(1); } }
+  @keyframes uscRevela{ from{ clip-path:inset(0 50% 0 50%); opacity:.4; } to{ clip-path:inset(0 0 0 0); opacity:1; } }
+  .usc-revela{ animation:uscRevela .7s cubic-bezier(.65,0,.35,1); }
+  @media (prefers-reduced-motion: reduce){
+    .usc-ok, .usc-ic-troca, .usc-revela{ animation:none !important; }
+  }
+  /* Gerenciador — como as 10 dicas foram aplicadas */
+  /* 7) Uso frequente: trocar de tela é instantâneo, sem animação */
+  .secao, .secao.ativa{ animation:none !important; }
+  /* 2) Expandir o cartão: o conteúdo cresce a partir do próprio cartão */
+  .escala-grupo:not(.eg-fechado) .eg-corpo, #listaAvisos .av-v2:not(.av-fechado) .av-corpo,
+  .cal-wrap.cal-aberto > .cal, .qa-mais:not(.qa-fechado){ animation:uscAbre .2s cubic-bezier(.2,.8,.2,1); }
+  /* 4) Efeito elástico: o ícone do menu escolhido estica e volta */
+  .bottom-nav-item.ativo i, .side-nav-item.ativo i{ animation:uscMola .34s cubic-bezier(.3,1.5,.5,1); }
+  /* 6) Escurecer o fundo: menu lateral e pop-up da ajuda desfocam o que está atrás */
+  body.menu-aberto .menu-overlay, .aj-pop.on .aj-pop-fundo{ backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  /* 8) Lei de Fitts: alvos de toque maiores e "Adicionar música" logo depois da última música, na largura toda */
+  #btnAdicionarMusica{ display:flex; width:100%; align-items:center; justify-content:center; gap:.5rem; height:46px; margin-top:.6rem;
+    border:1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent) !important; background:transparent !important; }
+  #btnAdicionarMusica:hover{ background:var(--tile-ic) !important; }
+  @media(max-width:900px){
+    #linhasRepertorio .musica-head .m-acoes .m-reorder button, #linhasRepertorio .musica-head .m-acoes .m-editar,
+    #linhasRepertorio .musica-head .m-acoes .btn-medley-toggle, #linhasRepertorio .musica-head .m-acoes .btn-links-toggle,
+    #linhasRepertorio .musica-head .m-acoes .btn-remover{ width:38px; height:38px; }
+    .topbar .avatar{ width:38px; height:38px; }
+  }
+  @media(max-width:374px){
+    #linhasRepertorio .musica-head .m-acoes .m-reorder button, #linhasRepertorio .musica-head .m-acoes .m-editar,
+    #linhasRepertorio .musica-head .m-acoes .btn-medley-toggle, #linhasRepertorio .musica-head .m-acoes .btn-links-toggle,
+    #linhasRepertorio .musica-head .m-acoes .btn-remover{ width:35px; height:35px; }
+  }
+  /* 9) Lei de Hick: no Início, os atalhos extras ficam em "Mais opções" (fechado) */
+  .qa-mais.qa-fechado{ display:none; }
+  .qa-mais-tg{ width:100%; margin:.25rem 0 .5rem; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+  .qa-mais-tg .qm-seta{ margin-left:auto; color:var(--fg2); font-size:.75rem; transition:transform .2s; }
+  .qa-mais-tg.aberto .qm-seta{ transform:rotate(180deg); }
+  .qa-mais-tg .ql-t small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* 10) Resposta em menos de 400 ms: todo botão reage na hora do toque */
+  button:not(:disabled):active{ transform:scale(.97); }
+  .qa-linha:not(:disabled):active, .ag-linha:active, .av-resumo:active, .cal-toggle:active, .sem-btn:active, .qa-mais-tg:active{ transform:scale(.985); }
+  @media (prefers-reduced-motion: reduce){
+    .escala-grupo .eg-corpo, #listaAvisos .av-corpo, .cal-wrap > .cal, .qa-mais, .bottom-nav-item i, .side-nav-item i{ animation:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -6251,6 +6304,130 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
   var _pm=aplicarPermissoes;
   aplicarPermissoes=function(){ var r=_pm.apply(this,arguments); if(_montada) montar(); return r; };
   _TITULOS_SECAO.ajuda=['fa-circle-question','Ajuda'];
+})();
+
+/* ══ Detalhes de experiência (12/2026): confirmação que pulsa, ícone que troca com desfoque,
+      banner que se revela e resposta imediata. Só apresentação: nada muda em dados ou regras. ══ */
+(function(){
+  var semMov = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function anima(el, cls, ms){
+    if(semMov || !el) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el['_usc_'+cls]);
+    el['_usc_'+cls] = setTimeout(function(){ el.classList.remove(cls); }, ms);
+  }
+  window.uscAnima = anima;
+  /* nome do ícone (fa-copy, fa-check…) sem as classes de estilo */
+  function nomeIcone(c){
+    var m = String(c||'').match(/\bfa-(?!solid\b|regular\b|brands\b|light\b|thin\b|duotone\b|fw\b|spin\b|pulse\b|lg\b|sm\b|xs\b|2x\b|3x\b)[a-z0-9-]+/);
+    return m ? m[0] : '';
+  }
+  function iconeDe(n){
+    if(!n || n.nodeType !== 1) return null;
+    if(n.tagName === 'I' && /\bfa-/.test(n.className)) return n;
+    return n.querySelector ? n.querySelector('i[class*="fa-"]') : null;
+  }
+  var RE_OK = /\b(copiad[oa]|link copiado|salvo|publicado)\b/i;
+  /* 1) Pulsar pra confirmar: o próprio botão fica verde e pulsa */
+  window.uscConfirmar = function(btn, texto){
+    if(!btn) return;
+    if(texto && !btn._uscOrig){
+      btn._uscOrig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> ' + texto;
+      btn.classList.add('usc-ok-fixo');
+      setTimeout(function(){
+        if(btn._uscOrig != null){ btn.innerHTML = btn._uscOrig; btn._uscOrig = null; }
+        btn.classList.remove('usc-ok-fixo');
+      }, 1700);
+    }
+    anima(btn, 'usc-ok', 900);
+  };
+  /* 3) Ícone com desfoque: quando o ícone de um botão troca (copiar→ok, lua→sol, play→pausa), um vira o outro */
+  var mo = new MutationObserver(function(lista){
+    for(var i=0;i<lista.length;i++){
+      var m = lista[i], t = m.target;
+      if(m.type === 'attributes'){
+        if(t.tagName === 'I' && m.oldValue != null){
+          var a = nomeIcone(m.oldValue), b = nomeIcone(t.className);
+          if(a && b && a !== b && t.closest('button,a,[role=button],label')) anima(t, 'usc-ic-troca', 280);
+        }
+        continue;
+      }
+      var el = t.nodeType === 1 ? t : t.parentElement;
+      var btn = el && el.closest ? el.closest('button,[role=button]') : null;
+      if(!btn) continue;
+      var velho = null, novo = null, k;
+      for(k=0;k<m.removedNodes.length;k++){ velho = velho || iconeDe(m.removedNodes[k]); }
+      for(k=0;k<m.addedNodes.length;k++){ novo = novo || iconeDe(m.addedNodes[k]); }
+      if(velho && novo && nomeIcone(velho.className) !== nomeIcone(novo.className)) anima(novo, 'usc-ic-troca', 280);
+      if(!m.addedNodes.length || btn.classList.contains('usc-ok-fixo')) continue;
+      if(RE_OK.test(btn.textContent || '')){
+        if(!btn.classList.contains('usc-ok-verde')){ btn.classList.add('usc-ok-verde'); anima(btn, 'usc-ok', 900); }
+      } else btn.classList.remove('usc-ok-verde');
+    }
+  });
+  function ligar(){ mo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['class'], attributeOldValue:true}); }
+  if(document.body) ligar(); else document.addEventListener('DOMContentLoaded', ligar);
+  /* 5) Revelar com máscara: o banner abre como cortina, só na primeira vez */
+  window.uscRevelar = function(el){
+    if(!el || el.dataset.uscRevelado) return;
+    el.dataset.uscRevelado = '1';
+    anima(el, 'usc-revela', 800);
+  };
+})();
+(function(){
+  /* 1) Pulsar pra confirmar nos botões de salvar da Administração */
+  var ultimo=null, ultimoEm=0;
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('button'); if(b){ ultimo=b; ultimoEm=Date.now(); } },true);
+  function avaliar(st){
+    var t=(st.textContent||'').trim(); if(!t) return;
+    if(st.classList.contains('erro')||st.classList.contains('err')||/erro|falh|não foi|nao foi|inválid|escolha|faça login|precisa/i.test(t)) return;
+    if(/salvando|carregando|aguarde|conectando|enviando|verificando/i.test(t)) return;
+    if(!(st.classList.contains('ok')||/salv|pronto|✓|adicionad|conectad|atualizad|enviad/i.test(t))) return;
+    if(!ultimo||Date.now()-ultimoEm>20000||!document.body.contains(ultimo)) return;
+    var rot=(ultimo.textContent||'').trim();
+    if(/^salvar/i.test(rot)) uscConfirmar(ultimo,'Salvo');
+    else if(/salv|adicion|conect|grav|aplicar|enviar/i.test(rot)) uscConfirmar(ultimo);
+    ultimo=null;
+  }
+  ['bnMsgStatus','cfStatus','ctxStatus','eqMsg','mtStatus','mtStatusLegado','rmCanaisStatus','rmMsg'].forEach(function(id){
+    var st=document.getElementById(id); if(!st) return;
+    new MutationObserver(function(){ avaliar(st); }).observe(st,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']});
+  });
+  /* …e no Publicar: a barra pulsa verde e o botão da lateral mostra "Publicado" */
+  var _ssb=setSyncBadge;
+  setSyncBadge=function(e){
+    var r=_ssb.apply(this,arguments);
+    if(e==='ok'){
+      var s=document.getElementById('btnSalvarSide'); if(s&&s.offsetParent) uscConfirmar(s,'Publicado');
+      uscAnima(document.getElementById('pubBarra'),'usc-ok',900);
+    }
+    return r;
+  };
+  /* 5) Revelar com máscara: o banner do Início abre como cortina na primeira vez que aparece */
+  var hero=document.querySelector('#secao-inicio .hero');
+  if(hero&&'IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ uscRevelar(hero); io.disconnect(); } }); });
+    io.observe(hero);
+  }
+  /* 9) Lei de Hick: menos escolhas de uma vez no Início — os atalhos extras ficam em "Mais opções" */
+  var mais=document.querySelector('#secao-inicio .qa-mais');
+  if(mais){
+    var tg=document.createElement('button'); tg.type='button'; tg.className='qa-linha qa-mais-tg'; tg.setAttribute('aria-expanded','false');
+    tg.innerHTML='<span class="ql-ic"><i class="fa-solid fa-ellipsis"></i></span><span class="ql-t"><b>Mais opções</b><small id="qaMaisResumo"></small></span><i class="fa-solid fa-chevron-down qm-seta"></i>';
+    mais.parentNode.insertBefore(tg,mais); mais.classList.add('qa-fechado');
+    var resumir=function(){
+      var vis=[].filter.call(mais.querySelectorAll('.qa-linha'),function(b){ return !b.classList.contains('perm-oculto')&&b.style.display!=='none'; });
+      var r=document.getElementById('qaMaisResumo');
+      if(r) r.textContent=vis.map(function(b){ var x=b.querySelector('b'); return x?x.textContent.trim():''; }).filter(Boolean).join(' · ');
+      tg.style.display=vis.length?'':'none';
+    };
+    tg.addEventListener('click',function(){
+      var abrir=mais.classList.contains('qa-fechado');
+      mais.classList.toggle('qa-fechado',!abrir); tg.classList.toggle('aberto',abrir); tg.setAttribute('aria-expanded',abrir?'true':'false');
+    });
+    resumir(); new MutationObserver(resumir).observe(mais,{subtree:true,attributes:true,attributeFilter:['class','style']});
+  }
 })();
 </script>
 
