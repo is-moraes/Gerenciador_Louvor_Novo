@@ -947,6 +947,36 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
 .setlist:not(.sl-fechado) .sl-h{margin-bottom:.55rem}
 .setlist.sl-fechado{padding-bottom:1rem}
 .setlist.sl-fechado .sl-list{display:none}
+
+  /* ══ Detalhes de experiência (12/2026) — animações curtas (até 300 ms), nada na navegação do dia a dia ══ */
+  @keyframes uscPulso{ 0%{ box-shadow:0 0 0 0 rgba(34,197,94,.55); } 100%{ box-shadow:0 0 0 14px rgba(34,197,94,0); } }
+  .usc-ok{ animation:uscPulso .85s ease-out; }
+  .usc-ok-fixo, .usc-ok-verde{ background:#16a34a !important; background-image:none !important; color:#fff !important; border-color:#16a34a !important; }
+  .usc-ok-fixo i, .usc-ok-verde i{ color:#fff !important; }
+  .usc-ok-fixo small, .usc-ok-verde small{ color:rgba(255,255,255,.88) !important; }
+  @keyframes uscIcTroca{ from{ filter:blur(6px); opacity:0; transform:scale(.5) rotate(-12deg); } to{ filter:blur(0); opacity:1; transform:none; } }
+  .usc-ic-troca{ display:inline-block; animation:uscIcTroca .26s cubic-bezier(.2,.8,.2,1); }
+  @keyframes uscAbre{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:none; } }
+  @keyframes uscMola{ 0%{ transform:scale(1); } 35%{ transform:scale(.8); } 70%{ transform:scale(1.14); } 100%{ transform:scale(1); } }
+  @keyframes uscRevela{ from{ clip-path:inset(0 50% 0 50%); opacity:.4; } to{ clip-path:inset(0 0 0 0); opacity:1; } }
+  .usc-revela{ animation:uscRevela .7s cubic-bezier(.65,0,.35,1); }
+  @media (prefers-reduced-motion: reduce){
+    .usc-ok, .usc-ic-troca, .usc-revela{ animation:none !important; }
+  }
+/* Portal — como as 10 dicas foram aplicadas */
+/* 7) Uso frequente: trocar de tela é instantâneo, sem animação */
+.view.ativa{animation:none !important}
+/* 2) Expandir o cartão */
+.setlist:not(.sl-fechado) .sl-list{animation:uscAbre .2s cubic-bezier(.2,.8,.2,1)}
+/* 4) Efeito elástico no ícone do menu escolhido */
+.bnav button.ativo i{animation:uscMola .34s cubic-bezier(.3,1.5,.5,1)}
+/* 6) Escurecer o fundo também no pop-up da ajuda */
+.aj-pop.on .aj-pop-fundo{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+/* 8) Lei de Fitts: alvos de toque maiores no que se usa toda hora */
+.s-chev{width:38px;height:38px;font-size:.8rem}
+.c-nav button{width:36px !important;height:34px !important;font-size:.75rem}
+button[aria-label="Fechar"]{min-width:36px;min-height:36px}
+@media (prefers-reduced-motion: reduce){.setlist .sl-list,.bnav button i{animation:none !important}}
 </style>
 </head>
 <body>
@@ -3062,6 +3092,84 @@ function alternarOrdem(){
   var _sr=setRecursos;
   setRecursos=function(){ var r=_sr.apply(this,arguments); if(_ok) montar(); return r; };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+})();
+
+/* ══ Detalhes de experiência (12/2026): confirmação que pulsa, ícone que troca com desfoque,
+      banner que se revela e resposta imediata. Só apresentação: nada muda em dados ou regras. ══ */
+(function(){
+  var semMov = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function anima(el, cls, ms){
+    if(semMov || !el) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el['_usc_'+cls]);
+    el['_usc_'+cls] = setTimeout(function(){ el.classList.remove(cls); }, ms);
+  }
+  window.uscAnima = anima;
+  /* nome do ícone (fa-copy, fa-check…) sem as classes de estilo */
+  function nomeIcone(c){
+    var m = String(c||'').match(/\bfa-(?!solid\b|regular\b|brands\b|light\b|thin\b|duotone\b|fw\b|spin\b|pulse\b|lg\b|sm\b|xs\b|2x\b|3x\b)[a-z0-9-]+/);
+    return m ? m[0] : '';
+  }
+  function iconeDe(n){
+    if(!n || n.nodeType !== 1) return null;
+    if(n.tagName === 'I' && /\bfa-/.test(n.className)) return n;
+    return n.querySelector ? n.querySelector('i[class*="fa-"]') : null;
+  }
+  var RE_OK = /\b(copiad[oa]|link copiado|salvo|publicado)\b/i;
+  /* 1) Pulsar pra confirmar: o próprio botão fica verde e pulsa */
+  window.uscConfirmar = function(btn, texto){
+    if(!btn) return;
+    if(texto && !btn._uscOrig){
+      btn._uscOrig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> ' + texto;
+      btn.classList.add('usc-ok-fixo');
+      setTimeout(function(){
+        if(btn._uscOrig != null){ btn.innerHTML = btn._uscOrig; btn._uscOrig = null; }
+        btn.classList.remove('usc-ok-fixo');
+      }, 1700);
+    }
+    anima(btn, 'usc-ok', 900);
+  };
+  /* 3) Ícone com desfoque: quando o ícone de um botão troca (copiar→ok, lua→sol, play→pausa), um vira o outro */
+  var mo = new MutationObserver(function(lista){
+    for(var i=0;i<lista.length;i++){
+      var m = lista[i], t = m.target;
+      if(m.type === 'attributes'){
+        if(t.tagName === 'I' && m.oldValue != null){
+          var a = nomeIcone(m.oldValue), b = nomeIcone(t.className);
+          if(a && b && a !== b && t.closest('button,a,[role=button],label')) anima(t, 'usc-ic-troca', 280);
+        }
+        continue;
+      }
+      var el = t.nodeType === 1 ? t : t.parentElement;
+      var btn = el && el.closest ? el.closest('button,[role=button]') : null;
+      if(!btn) continue;
+      var velho = null, novo = null, k;
+      for(k=0;k<m.removedNodes.length;k++){ velho = velho || iconeDe(m.removedNodes[k]); }
+      for(k=0;k<m.addedNodes.length;k++){ novo = novo || iconeDe(m.addedNodes[k]); }
+      if(velho && novo && nomeIcone(velho.className) !== nomeIcone(novo.className)) anima(novo, 'usc-ic-troca', 280);
+      if(!m.addedNodes.length || btn.classList.contains('usc-ok-fixo')) continue;
+      if(RE_OK.test(btn.textContent || '')){
+        if(!btn.classList.contains('usc-ok-verde')){ btn.classList.add('usc-ok-verde'); anima(btn, 'usc-ok', 900); }
+      } else btn.classList.remove('usc-ok-verde');
+    }
+  });
+  function ligar(){ mo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['class'], attributeOldValue:true}); }
+  if(document.body) ligar(); else document.addEventListener('DOMContentLoaded', ligar);
+  /* 5) Revelar com máscara: o banner abre como cortina, só na primeira vez */
+  window.uscRevelar = function(el){
+    if(!el || el.dataset.uscRevelado) return;
+    el.dataset.uscRevelado = '1';
+    anima(el, 'usc-revela', 800);
+  };
+})();
+(function(){
+  /* 5) Revelar com máscara: o banner abre como cortina quando a página carrega */
+  var hero=document.getElementById('heroBanner');
+  if(hero&&'IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ uscRevelar(hero); io.disconnect(); } }); });
+    io.observe(hero);
+  }
 })();
 </script>
 
