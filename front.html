@@ -2040,33 +2040,33 @@ function fecharMetro(e){
 
 /* ══ PAD (12/2026) — som contínuo no tom da música.
    Toca a tônica, a quinta e as oitavas (sem a terça), então combina com o tom maior ou menor.
-   Os timbres são gravações reais de instrumentos (VSCO 2 Community Edition, licença CC0, sem restrição de uso),
-   transformadas em pads e guardadas em pads/<som>_<base>.mp3: 0,5 s + laço de 20 s + 0,5 s.
+   Os timbres são feitos para o app (sintetizador com chorus, reverb longa e shimmer; Santuário, Cordas e Piano
+   levam gravações livres CC0 do VSCO 2 Community Edition) e ficam em pads/<som>_<base>.mp3: 0,5 s + laço de 30 s + 0,5 s.
    Três tons-base (C, E, G#) cobrem os 12 tons com no máximo 2 semitons de ajuste.
    Sem internet ou sem o arquivo, entra um timbre sintetizado parecido (reserva). ══ */
-var PAD_ARQ = 'pads/', PAD_VER = 1;
+var PAD_ARQ = 'pads/', PAD_VER = 2, PAD_LACO = 30;
 var PAD_SONS = [
-  {id:'atmosfera', arq:'atmosfera', nome:'Atmosfera', desc:'Cordas em nuvem, o pad clássico de louvor', c:['#e0f2fe','#818cf8'],
+  {id:'aurora', arq:'aurora', nome:'Aurora', desc:'Liso e brilhante, o fundo do dia a dia', c:['#fcd9a8','#f472b6'],
    sinte:{vol:1.1, camadas:[{tipo:'sine', notas:[0,7,12,14], g:.075, lfoAmp:[[.05,.07,.09,.11],.055]}, {tipo:'triangle', notas:[12,19], g:.025}],
    filtro:{f:2400, q:.4}, molhado:.85, seco:.45}},
-  {id:'cordas', arq:'cordas', nome:'Cordas', desc:'Naipe de cordas de verdade, quente', c:['#fbbf24','#f43f5e'],
+  {id:'santuario', arq:'santuario', nome:'Santuário', desc:'Quente e cinematográfico, com cordas', c:['#fbbf24','#b45309'],
    sinte:{vol:1.0, camadas:[{tipo:'sawtooth', notas:[0,7,12], det:[-8,0,8], g:.032}, {tipo:'sine', notas:[-12], g:.15}],
    filtro:{f:950, q:.7, lfo:[.06,330]}, molhado:.45, seco:.8}},
-  {id:'orgao', arq:'orgao', nome:'Órgão', desc:'Tubos suaves, com eco de igreja', c:['#fcd34d','#b45309'],
-   sinte:{vol:1.3, camadas:[{tipo:'square', notas:[0,7,12], det:[-6,6], g:.02}, {tipo:'sine', notas:[-12,0], g:.075}],
-   filtro:{f:720, q:1.1, lfo:[.05,220]}, molhado:.5, seco:.8}},
-  {id:'piano', arq:'piano', nome:'Piano etéreo', desc:'Piano esticado em brilho contínuo', c:['#38bdf8','#a78bfa'],
-   sinte:{vol:1.6, camadas:[{tipo:'triangle', notas:[0,7,12], det:[-5,5], g:.06}, {tipo:'sine', notas:[19,24,26], g:.022, lfoAmp:[.17,.016]}],
-   filtro:{f:4200, q:.5, lfo:[.08,900]}, molhado:.85, seco:.5}},
-  {id:'celestial', arq:'celestial', nome:'Celestial', desc:'Agudo e aéreo, com flauta e violinos', c:['#fde68a','#f0abfc'],
+  {id:'ceu', arq:'ceu', nome:'Céu aberto', desc:'Aéreo, notas altas que vão e voltam', c:['#e0f2fe','#818cf8'],
    sinte:{vol:3.0, camadas:[{tipo:'sawtooth', notas:[12,19,24], det:[-9,0,9], g:.018, coral:true}, {tipo:'triangle', notas:[0,7], g:.055}],
    filtro:{f:3200, q:.4, lfo:[.09,600]}, molhado:.9, seco:.45}},
-  {id:'profundo', arq:'profundo', nome:'Profundo', desc:'Grave e escuro, para oração', c:['#0ea5e9','#0b1a3a'],
+  {id:'piano', arq:'piano', nome:'Piano', desc:'Notas de piano soltas na reverb', c:['#38bdf8','#a78bfa'],
+   sinte:{vol:1.6, camadas:[{tipo:'triangle', notas:[0,7,12], det:[-5,5], g:.06}, {tipo:'sine', notas:[19,24,26], g:.022, lfoAmp:[.17,.016]}],
+   filtro:{f:4200, q:.5, lfo:[.08,900]}, molhado:.85, seco:.5}},
+  {id:'cordas', arq:'cordas', nome:'Cordas', desc:'Naipe de cordas sobre um pad macio', c:['#fca5a5','#e11d48'],
+   sinte:{vol:1.3, camadas:[{tipo:'square', notas:[0,7,12], det:[-6,6], g:.02}, {tipo:'sine', notas:[-12,0], g:.075}],
+   filtro:{f:720, q:1.1, lfo:[.05,220]}, molhado:.5, seco:.8}},
+  {id:'oracao', arq:'oracao', nome:'Oração', desc:'Grave, escuro e quente', c:['#0ea5e9','#0b1a3a'],
    sinte:{vol:1.0, camadas:[{tipo:'sine', notas:[-12,0,7], g:.1, lfoAmp:[[.04,.05,.06],.035]}, {tipo:'triangle', notas:[12], g:.03}],
    filtro:{f:1100, q:.5}, molhado:.75, seco:.6}}
 ];
-var PAD = {ctx:null, master:null, direto:null, rev:null, analise:null, atual:null, som:'atmosfera', vol:.8, tocando:false, raiz:57, info:null, raf:0, ruido:null, idx:-1, cache:{}, saindo:null};
-try{ var _ps = localStorage.getItem('usc_pad_som'), _antigo = {quente:'cordas', brilho:'piano', nuvem:'atmosfera', correnteza:'atmosfera', ambar:'orgao', escuro:'profundo', estelar:'celestial'};
+var PAD = {ctx:null, master:null, direto:null, rev:null, analise:null, atual:null, som:'aurora', vol:.8, tocando:false, raiz:57, info:null, raf:0, ruido:null, idx:-1, cache:{}, saindo:null};
+try{ var _ps = localStorage.getItem('usc_pad_som'), _antigo = {quente:'santuario', brilho:'aurora', nuvem:'aurora', correnteza:'ceu', ambar:'santuario', escuro:'oracao', estelar:'ceu', celestial:'ceu', profundo:'oracao', atmosfera:'aurora', orgao:'santuario'};
      if(_ps && _antigo[_ps]) _ps = _antigo[_ps];
      if(_ps && PAD_SONS.some(function(s){ return s.id === _ps; })) PAD.som = _ps;
      var _pv = parseFloat(localStorage.getItem('usc_pad_vol')); if(!isNaN(_pv)) PAD.vol = _pv; }catch(e){}
@@ -2124,11 +2124,11 @@ function padCriarSom(p, info){
   }};
   padBuffer(p.arq, base[0]).then(function(buf){
     if(!vivo) return;
-    src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = .5; src.loopEnd = 20.5;
+    src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = .5; src.loopEnd = .5 + PAD_LACO;
     src.playbackRate.value = Math.pow(2, base[1] / 12);
     src.connect(fade);
     var t = ctx.currentTime + .03;
-    src.start(t, .5 + Math.random()*18); /* cada vez começa num ponto diferente do laço */
+    src.start(t, .5 + Math.random()*(PAD_LACO - 2)); /* cada vez começa num ponto diferente do laço */
     fade.gain.setValueAtTime(0, t); fade.gain.setTargetAtTime(1, t, .6);
     h.carregando = false; avisar(); if(PAD.atual === h) padTela();
   }, function(){
@@ -3107,7 +3107,7 @@ function alternarOrdem(){
     <div class="pad-lista" id="padLista" hidden>
       <div class="pad-lista-cab"><b>Escolha o som</b><button class="mt-x" onclick="padFecharLista()" aria-label="Voltar"><i class="fa-solid fa-chevron-down"></i></button></div>
       <div class="pad-grade" id="padGrade"></div>
-      <p class="pad-credito">Sons feitos a partir de gravações livres (CC0) do VSCO 2 Community Edition, da Versilian Studios.</p>
+      <p class="pad-credito">Sons criados para o Um Só Corpo. Santuário, Cordas e Piano usam gravações livres (CC0) do VSCO 2 Community Edition, da Versilian Studios.</p>
     </div>
   </div>
 </div>
@@ -3362,7 +3362,7 @@ function alternarOrdem(){
      passos:[
       {t:'Toque no <b>tom</b> da música (por exemplo <b>Tom A</b>). O pad abre já no tom que o líder cadastrou.', alvo:A('#repList .chip-pad'), antes:function(){ irPara('home',true); return 300; }},
       'Toque em <b>Tocar pad</b>: o som entra devagar e fica contínuo. Para parar, toque de novo ou feche a janela.',
-      'Em <b>Trocar som</b> você escolhe outro timbre (Atmosfera, Cordas, Órgão…). São gravações de instrumentos de verdade: na primeira vez, o som leva alguns segundos para carregar. A troca é suave, sem cortar o som.',
+      'Em <b>Trocar som</b> você escolhe outro timbre (Aurora, Santuário, Céu aberto…). Na primeira vez, cada som leva alguns segundos para carregar. A troca é suave, sem cortar o som. Use fone ou caixa de som: no alto-falante do celular o grave quase some.',
       'O tom não muda por aqui: quem altera é o líder, no gerenciador.'
      ]},
     {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
