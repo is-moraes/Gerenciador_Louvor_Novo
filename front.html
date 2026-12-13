@@ -2317,7 +2317,8 @@ function fecharPad(e){
    O líder monta no gerenciador até 3 linhas por música (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],…]}).
    Aqui o pad toca os acordes no tempo (BPM da música). Tocar em outra linha deixa ela na fila:
    ela entra quando a linha atual completar a volta. Tudo é agendado no relógio do áudio.
-   Sons: pads/<som>_<base>_<M|m>.mp3 (acorde maior/menor; 0,5 s + laço de 16 s + 0,5 s).
+   Sons: pads/<som>_<base>_maior.mp3 e _menor.mp3 (0,5 s + laço de 16 s + 0,5 s). Nomes sem diferença só de
+   maiúscula/minúscula: no Windows "_M" e "_m" viram o mesmo arquivo.
    Sem os arquivos, toca um acorde sintetizado de reserva. ══ */
 var SEQ_LACO = 16, SEQ_BATIDAS = {'2/4':2, '3/4':3, '4/4':4, '6/8':6};
 var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, tocando:false, carregando:false, prox:null, ev:[], timer:0, raf:0,
@@ -2349,13 +2350,14 @@ function seqAcordeInfo(a){
   var pcs = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
   return {pc:(pcs[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12, q:m[3] ? 'm' : 'M'};
 }
+function seqQual(q){ return q === 'm' ? 'menor' : 'maior'; }
 function seqCompasso(){ return (SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4) * 60 / SEQ.bpm; }
 function seqBatidasPorCompasso(){ return SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4; }
 /* arquivos de que a sequência precisa, para o som escolhido */
 function seqChaves(){
   var k = {};
   (SEQ.ac ? SEQ.ac.l : []).forEach(function(l){ (l || []).forEach(function(x){
-    var a = seqAcordeInfo(x.a); if(a) k[padBaseDe(a.pc)[0] + '_' + a.q] = 1; }); });
+    var a = seqAcordeInfo(x.a); if(a) k[padBaseDe(a.pc)[0] + '_' + seqQual(a.q)] = 1; }); });
   return Object.keys(k);
 }
 function seqCarregar(som){
@@ -2368,7 +2370,7 @@ function seqCarregar(som){
 function seqVoz(som, nome, t, bufs){
   var ctx = PAD.ctx, a = seqAcordeInfo(nome), base = padBaseDe(a.pc);
   var g = ctx.createGain(); g.gain.value = 0; g.connect(PAD.direto);
-  var buf = bufs && bufs[som.arq + '_' + base[0] + '_' + a.q];
+  var buf = bufs && bufs[som.arq + '_' + base[0] + '_' + seqQual(a.q)];
   if(buf){
     var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = .5; src.loopEnd = .5 + SEQ_LACO;
     src.playbackRate.value = Math.pow(2, base[1] / 12);
