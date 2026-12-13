@@ -193,6 +193,15 @@
   .novo-grid { grid-template-columns:1.5fr 1fr 1fr 1fr; }
   .novo-grid select { padding:.6rem .9rem; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); color:var(--fg); font-family:var(--font); font-size:.88rem; outline:none; width:100%; }
   @media(max-width:600px){ .novo-grid{grid-template-columns:1fr;} }
+
+  /* Pop-ups rolam por dentro no celular e o rodapé (Salvar) fica sempre à vista (12/2026) */
+  .overlay { padding:1rem 0; }
+  .modal { max-height:calc(100vh - 2rem); max-height:calc(100dvh - 2rem); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .modal .modal-footer { position:sticky; bottom:-2rem; margin:1.2rem -2rem -2rem; padding:1rem 2rem 1.4rem; background:var(--surface); border-top:1px solid var(--border); z-index:2; }
+  @media (max-width:560px){
+    .modal { width:94%; padding:1.4rem 1.2rem; }
+    .modal .modal-footer { bottom:-1.4rem; margin:1rem -1.2rem -1.4rem; padding:.9rem 1.2rem 1.1rem; }
+  }
 </style>
 </head>
 <body>
