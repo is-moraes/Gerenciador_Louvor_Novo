@@ -1708,6 +1708,36 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   @media (prefers-reduced-motion: reduce){
     .escala-grupo .eg-corpo, #listaAvisos .av-corpo, .cal-wrap > .cal, .qa-mais, .bottom-nav-item i, .side-nav-item i{ animation:none !important; }
   }
+/* ══ Sequência de acordes (12/2026) ══ */
+body:not(.tem-acordes) .ac-row{display:none!important}
+.link-row-icon.ac{background:#ec489922;color:#ec4899}
+.ac-abrir{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:38px;padding:0 .75rem;border-radius:var(--radius-sm);
+  border:1px dashed var(--border);background:transparent;color:var(--fg);font:inherit;font-size:.84rem;cursor:pointer;text-align:left}
+.ac-abrir .ac-resumo{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ac-abrir small{flex-shrink:0;font-weight:700;color:#ec4899}
+.ac-abrir.tem{border-style:solid;border-color:#ec489966}
+.ac-topo{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.2rem 0 .8rem}
+.ac-campo{display:flex;flex-direction:column;gap:.25rem;font-size:.72rem;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.04em}
+.ac-campo select,.ac-campo input{height:38px;min-width:86px;padding:0 .6rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);color:var(--fg);font:inherit;font-size:.92rem;text-transform:none;letter-spacing:0}
+.ac-campo input{width:86px}
+.ac-dica{flex:1 1 200px;margin:0;font-size:.76rem;line-height:1.4;color:var(--fg2)}
+.ac-linha{border:1px solid var(--border);border-radius:14px;padding:.65rem;margin-bottom:.6rem;background:color-mix(in srgb,var(--fg) 3%,transparent)}
+.ac-lcab{display:flex;align-items:baseline;justify-content:space-between;margin:0 .1rem .5rem}
+.ac-lcab b{font-size:.86rem}
+.ac-lcab small{font-size:.74rem;color:var(--fg2)}
+.ac-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:.45rem}
+.ac-slot{position:relative;display:flex;flex-direction:column;gap:.3rem;padding:.4rem;border-radius:11px;border:1px solid var(--border);background:var(--bg)}
+.ac-slot input{width:100%;height:36px;border:0;background:transparent;color:var(--fg);font:800 1.15rem var(--font);text-align:center;outline:none;padding:0}
+.ac-slot input::placeholder{color:var(--fg2);opacity:.5;font-weight:600}
+.ac-slot.erro{border-color:var(--danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--danger) 25%,transparent)}
+.ac-dur{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:color-mix(in srgb,var(--fg) 8%,transparent);border-radius:8px;padding:2px}
+.ac-dur button{height:24px;border:0;border-radius:6px;background:transparent;color:var(--fg2);font:700 .74rem var(--font);cursor:pointer;padding:0}
+.ac-dur button.on{background:#ec4899;color:#fff}
+.ac-x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg2);font-size:.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ac-add{min-height:92px;border:1.5px dashed var(--border);border-radius:11px;background:transparent;color:var(--fg2);font:600 .8rem var(--font);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem}
+.ac-add:hover{color:#ec4899;border-color:#ec4899}
+.ac-hist{margin:.1rem 0 .4rem;font-size:.78rem;color:#ec4899}
+.ac-hist:empty{display:none}
 </style>
 </head>
 <body>
@@ -2366,6 +2396,27 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
       <button class="btn-modal-cancel" onclick="limparCifraTexto()">Limpar</button>
       <button class="btn-modal-cancel" onclick="fecharCifraTexto()">Cancelar</button>
       <button class="btn-modal-save" onclick="salvarCifraTexto()"><i class="fa-solid fa-check"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Sequência de acordes -->
+<div class="modal-overlay oculto" id="modalAcordes">
+  <div class="modal-box" style="max-width:580px;">
+    <h3 style="margin-bottom:.2rem;"><i class="fa-solid fa-table-cells" style="color:#ec4899"></i> Sequência de acordes</h3>
+    <p class="modal-sub" id="acNome"></p>
+    <div class="ac-topo">
+      <label class="ac-campo">Compasso<select id="acComp"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="6/8">6/8</option></select></label>
+      <label class="ac-campo">BPM<input type="number" id="acBpm" min="30" max="250" inputmode="numeric" placeholder="—"></label>
+      <p class="ac-dica">Até 6 acordes por linha, maiores ou menores (C, Am, F#, Bbm). Escolha quanto cada um dura: ½, 1 ou 2 compassos.</p>
+    </div>
+    <p class="ac-hist" id="acHist"></p>
+    <div id="acLinhas"></div>
+    <p class="ctx-status" id="acStatus"></p>
+    <div class="modal-btns" style="flex-wrap:wrap;">
+      <button class="btn-modal-cancel" onclick="acLimpar()">Limpar</button>
+      <button class="btn-modal-cancel" onclick="acFechar()">Cancelar</button>
+      <button class="btn-modal-save" onclick="acSalvar()"><i class="fa-solid fa-check"></i> Salvar</button>
     </div>
   </div>
 </div>
@@ -3167,6 +3218,10 @@ function adicionarLinha(dados){
         '<button class="btn-buscar mtb" onclick="sugerirPastaMt(this)" title="Achar a pasta com o nome desta música"><i class="fa-solid fa-wand-magic-sparkles"></i></button>'+
         '<button class="btn-buscar mtb" onclick="abrirEstudioGer(this)" title="Abrir no estúdio: ouvir e marcar as partes (Intro, Verso, Refrão…) para a equipe"><i class="fa-solid fa-flag"></i></button>'+
       '</div>'+
+      '<div class="m-link-row ac-row">'+
+        '<div class="link-row-icon ac"><i class="fa-solid fa-table-cells"></i></div>'+
+        '<button type="button" class="ac-abrir" onclick="abrirAcordes(this)"><span class="ac-resumo">Sequência de acordes</span><small>Montar</small></button>'+
+      '</div>'+
     '</div>'+
     '<div class="medley-secao">'+
       '<div class="medley-titulo"><i class="fa-solid fa-layer-group"></i> Medley — partes adicionais</div>'+
@@ -3176,6 +3231,8 @@ function adicionarLinha(dados){
     '</div>';
   c.appendChild(card);
   if(dados.cifraKey) card.dataset.cifraKey=dados.cifraKey;
+  if(dados.acordes) card.dataset.acordes=JSON.stringify(dados.acordes);
+  if(typeof acResumo==='function') acResumo(card);
 
   /* preencher partes existentes */
   if(nPartes){
@@ -3494,6 +3551,7 @@ function coletarDados(){
       var mtIn=mainLinks.querySelector('.linkMt'); if(mtIn&&mtIn.value.trim()) m.mt=mtIn.value.trim();
       if(partes.length) m.partes=partes;
       if(card.dataset.cifraKey) m.cifraKey=card.dataset.cifraKey;
+      if(card.dataset.acordes){ try{ m.acordes=JSON.parse(card.dataset.acordes); }catch(e){} }
       rep.push(m);
     }
   });
@@ -4858,7 +4916,8 @@ var CATALOGO_REC=[
   {k:'nuvem',nome:'Separação na nuvem',ic:'fa-cloud'},
   {k:'retorno',nome:'Meu Retorno (mesa Ui24R)',ic:'fa-headphones'},
   {k:'playlistYt',nome:'Lista YouTube',ic:'fa-brands fa-youtube'},
-  {k:'playlistSp',nome:'Lista Spotify',ic:'fa-brands fa-spotify'}
+  {k:'playlistSp',nome:'Lista Spotify',ic:'fa-brands fa-spotify'},
+  {k:'acordes',nome:'Sequência de acordes',ic:'fa-table-cells'}
 ];
 var NOMES_RECURSO={}; CATALOGO_REC.forEach(function(x){ NOMES_RECURSO[x.k]=x.nome; });
 var recursosMin={}, _minDoc=null;
@@ -5027,6 +5086,7 @@ function plRender(){
 
 function aplicarRecursos(){
   document.body.classList.toggle('sem-separador',!temRecurso('separador'));
+  document.body.classList.toggle('tem-acordes',temRecurso('acordes'));
   document.querySelectorAll('[data-recurso]').forEach(function(card){
     var k=card.getAttribute('data-recurso'), ok=temRecurso(k);
     card.classList.toggle('bloqueado',!ok);
@@ -6159,6 +6219,15 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
       {t:publicarTxt, alvo:PUB}
      ], dica:'Se a cifra não abrir para os músicos, quase sempre é o compartilhamento do documento: confira se está como “Qualquer pessoa com o link”.'},
 
+    {id:'acordes', grupo:'Músicas', ico:'fa-solid fa-table-cells', titulo:'Sequência de acordes para o pad', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return podeMus() && rec('acordes')(); },
+     passos:[
+      {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequência de acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
+      'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte até <b>3 linhas</b>, cada uma com até 6 acordes maiores ou menores, e diga quanto cada acorde dura: ½, 1 ou 2 compassos.',
+      'Uma ideia: linha 1 = verso, linha 2 = refrão, linha 3 = ponte. No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
+      'Da próxima vez que a música entrar num culto, a sequência vem sozinha (a última que foi salva).',
+      {t:publicarTxt, alvo:PUB}
+     ]},
+
     /* ── Escalas e equipe ── */
     {id:'escala', grupo:'Escalas e equipe', ico:'fa-solid fa-users', titulo:'Escalar as pessoas do culto', resumo:'Quem canta, quem toca, quem cuida do som', quando:podeEsc,
      passos:[
@@ -6429,6 +6498,124 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     resumir(); new MutationObserver(resumir).observe(mais,{subtree:true,attributes:true,attributeFilter:['class','style']});
   }
 })();
+/* ══ SEQUÊNCIA DE ACORDES (12/2026) — o líder monta até 3 linhas por música; o portal toca com o pad.
+   Fica na própria música (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],[…],[…]]}). Quando a música volta em outro culto
+   sem sequência, o editor e o portal usam a última que foi salva para ela (pelo nome). ══ */
+var AC_DURS=[.5,1,2], AC_NOME_DUR={'0.5':'½','1':'1','2':'2'};
+function acNormal(s){
+  var t=String(s||'').trim().replace('♯','#').replace('♭','b').replace(/\s+/g,'');
+  if(!t) return '';
+  var m=/^([A-Ga-g])([#b]?)(m|min|-)?$/.exec(t); if(!m) return null;
+  return m[1].toUpperCase()+(m[2]||'')+(m[3]?'m':'');
+}
+function acVazio(){ return {c:'4/4', l:[[],[],[]]}; }
+function acTem(ac){ return !!(ac && ac.l && ac.l.some(function(l){ return l && l.length; })); }
+function acDoCard(card){ try{ return card.dataset.acordes ? JSON.parse(card.dataset.acordes) : null; }catch(e){ return null; } }
+/* última sequência salva para esta música em qualquer culto (semanas e avulsos) */
+function acHistorico(nome){
+  var alvo=mtNorm(nome); if(!alvo) return null;
+  var melhor=null;
+  function ver(prog, onde){
+    if(!prog||!prog.repertorio) return;
+    prog.repertorio.forEach(function(m){
+      if(m && m.acordes && mtNorm(m.nome)===alvo){
+        var em=prog.atualizadoEm||0;
+        if(!melhor || em>melhor.em) melhor={ac:m.acordes, em:em, onde:onde};
+      }
+    });
+  }
+  Object.keys(programacoesPorSemana||{}).forEach(function(k){ ver(programacoesPorSemana[k], 'semana '+String(k).split('-')[1]); });
+  Object.keys(avulsosPorId||{}).forEach(function(id){ var a=avulsosPorId[id]; ver(a&&a.programacao, a&&a.nome||'culto avulso'); });
+  return melhor;
+}
+function acTextoLinha(l){ return (l||[]).map(function(x){ return x.a+(x.d!==1?' ('+AC_NOME_DUR[String(x.d)]+')':''); }).join(' · '); }
+function acResumo(card){
+  var b=card.querySelector('.ac-abrir'); if(!b) return;
+  var ac=acDoCard(card), r=b.querySelector('.ac-resumo'), s=b.querySelector('small');
+  if(acTem(ac)){
+    var n=ac.l.filter(function(l){ return l&&l.length; }).length;
+    r.textContent=acTextoLinha(ac.l.filter(function(l){ return l&&l.length; })[0])+(n>1?'  +'+(n-1)+' linha'+(n>2?'s':''):'');
+    s.textContent=ac.c; b.classList.add('tem');
+  }else{
+    var nome=(card.querySelector('.nomeMusica')||{}).value||'', h=nome&&acHistorico(nome);
+    r.textContent=h&&acTem(h.ac)?'Usar a da última vez: '+acTextoLinha(h.ac.l.filter(function(l){ return l&&l.length; })[0]):'Sequência de acordes';
+    s.textContent='Montar'; b.classList.remove('tem');
+  }
+}
+var _acCard=null, _acRasc=null;
+function abrirAcordes(btn){
+  var card=btn.closest('.musica-card'); if(!card) return;
+  _acCard=card;
+  var nome=card.querySelector('.nomeMusica').value.trim()||'Música';
+  var ac=acDoCard(card), hist=null;
+  if(!ac){ hist=acHistorico(nome); if(hist) ac=hist.ac; }
+  _acRasc=JSON.parse(JSON.stringify(ac||acVazio()));
+  while(_acRasc.l.length<3) _acRasc.l.push([]);
+  document.getElementById('acNome').textContent=nome;
+  document.getElementById('acComp').value=_acRasc.c||'4/4';
+  document.getElementById('acBpm').value=(card.querySelector('.seqMusica')||{}).value||'';
+  document.getElementById('acHist').textContent=hist&&acTem(hist.ac)?'Trouxe a sequência da última vez que esta música foi tocada ('+hist.onde+'). Ajuste se precisar e salve.':'';
+  acStatus('');
+  acRender();
+  document.getElementById('modalAcordes').classList.remove('oculto');
+}
+function acStatus(t,erro){ var s=document.getElementById('acStatus'); s.textContent=t||''; s.className='ctx-status'+(erro?' erro':''); }
+function acCompassos(l){ var t=0; (l||[]).forEach(function(x){ t+=x.d; }); return t; }
+function acRender(){
+  var h='';
+  _acRasc.l.forEach(function(l,li){
+    var c=acCompassos(l);
+    h+='<div class="ac-linha" data-l="'+li+'"><div class="ac-lcab"><b>Linha '+(li+1)+'</b><small>'+(l.length?(c%1?c.toFixed(1).replace('.',','):c)+' compasso'+(c>1?'s':''):'vazia')+'</small></div><div class="ac-slots">';
+    l.forEach(function(x,i){
+      h+='<div class="ac-slot" data-i="'+i+'"><button type="button" class="ac-x" onclick="acRemover('+li+','+i+')" aria-label="Tirar acorde"><i class="fa-solid fa-xmark"></i></button>'+
+        '<input type="text" maxlength="4" value="'+String(x.a||'').replace(/"/g,'')+'" placeholder="C" autocomplete="off" autocapitalize="characters" oninput="acDigitar('+li+','+i+',this)">'+
+        '<div class="ac-dur">'+AC_DURS.map(function(d){ return '<button type="button" class="'+(x.d===d?'on':'')+'" onclick="acDuracao('+li+','+i+','+d+')">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</div></div>';
+    });
+    if(l.length<6) h+='<button type="button" class="ac-add" onclick="acAdicionar('+li+')"><i class="fa-solid fa-plus"></i>Acorde</button>';
+    h+='</div></div>';
+  });
+  document.getElementById('acLinhas').innerHTML=h;
+}
+function acDigitar(li,i,inp){ _acRasc.l[li][i].a=inp.value; inp.closest('.ac-slot').classList.remove('erro'); }
+function acDuracao(li,i,d){ _acRasc.l[li][i].d=d; acRender(); }
+function acRemover(li,i){ _acRasc.l[li].splice(i,1); acRender(); }
+function acAdicionar(li){
+  var l=_acRasc.l[li]; if(l.length>=6) return;
+  l.push({a:'', d:l.length?l[l.length-1].d:1}); acRender();
+  var s=document.querySelectorAll('.ac-linha[data-l="'+li+'"] .ac-slot input'); if(s.length) s[s.length-1].focus();
+}
+function acLimpar(){ _acRasc.l=[[],[],[]]; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
+function acFechar(){ document.getElementById('modalAcordes').classList.add('oculto'); _acCard=null; _acRasc=null; }
+function acSalvar(){
+  if(!_acCard||!_acRasc) return;
+  var ruim=0, saida={c:document.getElementById('acComp').value||'4/4', l:[]};
+  _acRasc.l.forEach(function(l,li){
+    var nova=[];
+    l.forEach(function(x,i){
+      var a=acNormal(x.a);
+      if(a===null){ ruim++; var el=document.querySelector('.ac-linha[data-l="'+li+'"] .ac-slot[data-i="'+i+'"]'); if(el) el.classList.add('erro'); }
+      else if(a) nova.push({a:a, d:AC_DURS.indexOf(x.d)>-1?x.d:1});
+    });
+    saida.l.push(nova);
+  });
+  if(ruim){ acStatus('Use só acordes maiores ou menores, como C, Am, F#, Bbm. Corrija os marcados em vermelho.', true); return; }
+  var card=_acCard, antes=acDoCard(card);
+  var nome=card.querySelector('.nomeMusica').value.trim();
+  if(acTem(saida) || antes || (nome && acHistorico(nome))) card.dataset.acordes=JSON.stringify(saida);
+  else delete card.dataset.acordes;
+  var bpm=document.getElementById('acBpm').value.trim(), inpBpm=card.querySelector('.seqMusica');
+  if(inpBpm && bpm!==inpBpm.value){ inpBpm.value=bpm; inpBpm.dispatchEvent(new Event('input',{bubbles:true})); }
+  acResumo(card);
+  acFechar();
+  if(typeof uscAnima==='function') uscAnima(card.querySelector('.ac-abrir'),'usc-ok',900);
+}
+/* resumo de todas as músicas quando o culto carrega ou o nome muda */
+function acResumirTodos(){ document.querySelectorAll('#linhasRepertorio .musica-card').forEach(acResumo); }
+document.addEventListener('change', function(e){ if(e.target && e.target.classList && e.target.classList.contains('nomeMusica')){ var c=e.target.closest('.musica-card'); if(c) acResumo(c); } }, true);
+['carregarSemanaLocal','carregarAvulsoLocal'].forEach(function(n){
+  var f=window[n]; if(typeof f!=='function') return;
+  window[n]=function(){ var r=f.apply(this,arguments); try{ acResumirTodos(); }catch(e){} return r; };
+});
 </script>
 
 </body>
