@@ -2324,14 +2324,21 @@ var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, tocando:false, carregando:fa
            voz:null, ultimo:'', bufs:null, somAtivo:null, ciclo:0, cicloDur:0, k:0, vis:''};
 var _docPortal = null;
 function acTemSeq(ac){ return !!(ac && ac.l && ac.l.some(function(l){ return l && l.length; })); }
+/* no banco: {c, linhas:[{acordes:[…]},…]} (o Firestore não aceita lista dentro de lista); aqui: {c, l:[[…],…]} */
+function acDoBanco(x){
+  if(!x) return null;
+  if(Array.isArray(x.linhas)) return {c:x.c || '4/4', l:x.linhas.map(function(o){ return (o && o.acordes) || []; })};
+  if(Array.isArray(x.l)) return x;
+  return null;
+}
 /* a sequência da música; se ela não tiver, a última salva para a mesma música em outro culto */
 function acordesDe(m){
   if(!m) return null;
-  if(m.acordes) return acTemSeq(m.acordes) ? m.acordes : null;
+  if(m.acordes){ var p0 = acDoBanco(m.acordes); return acTemSeq(p0) ? p0 : null; }
   var alvo = mtNorm(m.nome); if(!alvo || !_docPortal) return null;
   var melhor = null;
   function ver(p){ if(!p || !p.repertorio) return; p.repertorio.forEach(function(x){
-    if(x && x.acordes && mtNorm(x.nome) === alvo){ var em = p.atualizadoEm || 0; if(!melhor || em > melhor.em) melhor = {ac:x.acordes, em:em}; } }); }
+    if(x && x.acordes && mtNorm(x.nome) === alvo){ var em = p.atualizadoEm || 0, a = acDoBanco(x.acordes); if(a && (!melhor || em > melhor.em)) melhor = {ac:a, em:em}; } }); }
   var ps = _docPortal.programacoes || {}; Object.keys(ps).forEach(function(k){ ver(ps[k]); });
   var av = _docPortal.avulsos || {}; Object.keys(av).forEach(function(k){ ver(av[k] && av[k].programacao); });
   return melhor && acTemSeq(melhor.ac) ? melhor.ac : null;
