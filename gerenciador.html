@@ -3231,7 +3231,7 @@ function adicionarLinha(dados){
     '</div>';
   c.appendChild(card);
   if(dados.cifraKey) card.dataset.cifraKey=dados.cifraKey;
-  if(dados.acordes) card.dataset.acordes=JSON.stringify(dados.acordes);
+  if(dados.acordes && typeof acDoBanco==='function'){ var _ac=acDoBanco(dados.acordes); if(_ac) card.dataset.acordes=JSON.stringify(_ac); }
   if(typeof acResumo==='function') acResumo(card);
 
   /* preencher partes existentes */
@@ -3551,7 +3551,7 @@ function coletarDados(){
       var mtIn=mainLinks.querySelector('.linkMt'); if(mtIn&&mtIn.value.trim()) m.mt=mtIn.value.trim();
       if(partes.length) m.partes=partes;
       if(card.dataset.cifraKey) m.cifraKey=card.dataset.cifraKey;
-      if(card.dataset.acordes){ try{ m.acordes=JSON.parse(card.dataset.acordes); }catch(e){} }
+      if(card.dataset.acordes){ try{ m.acordes=acParaBanco(JSON.parse(card.dataset.acordes)); }catch(e){} }
       rep.push(m);
     }
   });
@@ -3610,8 +3610,15 @@ function publicar(){
   setSyncBadge('salvando');
   var dadosAtual=programacoesPorSemana[chaveS(semanaSelecionada)]||coletarDados();
   var _lote=db.batch();
-  _lote.update(col.doc(ministerioId),{programacoes:programacoesPorSemana,programacao:dadosAtual,avulsos:avulsosPayload,cifras:cifrasMap});
-  if(pode('escalas')) _lote.set(refEquipe(ministerioId),{contatos:contatosPayload,grupoWaLink:grupoLinkPayload});
+  try{
+    _lote.update(col.doc(ministerioId),{programacoes:programacoesPorSemana,programacao:dadosAtual,avulsos:avulsosPayload,cifras:cifrasMap});
+    if(pode('escalas')) _lote.set(refEquipe(ministerioId),{contatos:contatosPayload,grupoWaLink:grupoLinkPayload});
+  }catch(err){
+    setSyncBadge('erro');
+    btns.forEach(function(b){ b.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i> Salvar & Publicar'; b.disabled=false; });
+    alert('Erro ao salvar: '+(err&&err.message||err));
+    return;
+  }
   _lote.commit()
   .then(function(){
     setSyncBadge('ok');
@@ -6509,6 +6516,14 @@ function acNormal(s){
   return m[1].toUpperCase()+(m[2]||'')+(m[3]?'m':'');
 }
 function acVazio(){ return {c:'4/4', l:[[],[],[]]}; }
+/* No banco: {c, linhas:[{acordes:[…]},…]} — o Firestore não aceita lista dentro de lista. Na tela: {c, l:[[…],…]}. */
+function acParaBanco(ac){ return ac ? {c:ac.c||'4/4', linhas:(ac.l||[]).map(function(l){ return {acordes:l||[]}; })} : null; }
+function acDoBanco(x){
+  if(!x) return null;
+  if(Array.isArray(x.linhas)) return {c:x.c||'4/4', l:x.linhas.map(function(o){ return (o&&o.acordes)||[]; })};
+  if(Array.isArray(x.l)) return x;
+  return null;
+}
 function acTem(ac){ return !!(ac && ac.l && ac.l.some(function(l){ return l && l.length; })); }
 function acDoCard(card){ try{ return card.dataset.acordes ? JSON.parse(card.dataset.acordes) : null; }catch(e){ return null; } }
 /* última sequência salva para esta música em qualquer culto (semanas e avulsos) */
@@ -6519,8 +6534,8 @@ function acHistorico(nome){
     if(!prog||!prog.repertorio) return;
     prog.repertorio.forEach(function(m){
       if(m && m.acordes && mtNorm(m.nome)===alvo){
-        var em=prog.atualizadoEm||0;
-        if(!melhor || em>melhor.em) melhor={ac:m.acordes, em:em, onde:onde};
+        var em=prog.atualizadoEm||0, ac=acDoBanco(m.acordes);
+        if(ac && (!melhor || em>melhor.em)) melhor={ac:ac, em:em, onde:onde};
       }
     });
   }
