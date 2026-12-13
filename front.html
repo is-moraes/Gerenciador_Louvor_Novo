@@ -171,6 +171,8 @@ body.modo-avulso .c-nav{display:none}
 .ibtn.sp{background:#1db954;color:#fff}
 .ibtn.ci{background:#fbbf24;color:#2a1c00}
 .ibtn.tr{background:#7c5cff;color:#fff}
+.ibtn.ac{background:#ec4899;color:#fff}
+.ibtn.mt{background:#8b5cf6;color:#fff}
 .ibtn.play{background:var(--play-bg);color:var(--play-fg)}
 .ibtn.sm{width:28px;height:28px;font-size:.75rem}
 .ibtn.off{opacity:.2;pointer-events:none;filter:grayscale(.7)}
@@ -194,6 +196,13 @@ body.modo-avulso .c-nav{display:none}
   .song-wrap.aberto .s-chev i{transform:rotate(180deg)}
   .links .ibtn{width:auto;height:50px;border-radius:0;background:none !important;box-shadow:none !important;flex-direction:column;gap:.28rem;font-size:1rem;padding:.2rem 0;transform:none !important}
   .links .ibtn+.ibtn{border-left:1px solid var(--line)}
+  .links:has(> .ibtn:nth-child(6)){grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+  .links:has(> .ibtn:nth-child(7)){grid-template-columns:repeat(4,1fr)}
+  .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important;border-left:0}
+  .links:has(> .ibtn:nth-child(7))::after{content:'';background:var(--chip-bg)}
+  .song-wrap.aberto .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important}
+  .links .ibtn.ac{color:#ec4899}
+  .links .ibtn.mt{color:#8b5cf6}
   .links .lbl{display:block;font-size:.62rem;font-weight:600;line-height:1;color:var(--fg2)}
   .links .ibtn.yt{color:#ff5252}
   .links .ibtn.bpm{color:#2aa3f5}
@@ -1470,7 +1479,7 @@ function renderConteudo(d,tituloVazio,msgVazio){
 
 /* ══ REPERTÓRIO ══ */
 function temYt(m){return !!(m.yt&&extrairYtId(m.yt));}
-var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra',tr:'Treinar'};
+var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Acordes',mt:'Multitrack'};
 function ibtn(cls,icone,acao,ativo,titulo,sm){
   var l=ROTULOS[cls]?'<span class="lbl">'+ROTULOS[cls]+'</span>':'';
   return '<button class="ibtn '+cls+(sm?' sm':'')+(ativo?'':' off')+'" title="'+esc(titulo)+'" aria-label="'+esc(titulo)+'" onclick="'+acao+'"><i class="'+icone+'"></i>'+l+'</button>';
@@ -1488,10 +1497,8 @@ function songHtml(m,i){
   var partes=m.partes||[];
   var tags='';
   if(m.tom) tags+='<button type="button" class="chip chip-tom chip-pad" data-i="'+i+'" onclick="abrirPad('+i+')" title="Tocar pad no tom '+esc(m.tom)+'" aria-label="Tocar pad no tom '+esc(m.tom)+'"><i class="fa-solid fa-wave-square"></i> Tom '+esc(m.tom)+'</button>';
-  if(typeof seqDisponivel==='function' && seqDisponivel(m)) tags+='<button type="button" class="chip chip-seq" data-i="'+i+'" onclick="abrirSeq('+i+')" title="Tocar a sequência de acordes" aria-label="Tocar a sequência de acordes"><i class="fa-solid fa-table-cells"></i> Acordes</button>';
   if(m.seq) tags+='<span class="chip"><i class="fa-solid fa-drum"></i> '+esc(m.seq)+' BPM</span>';
   if(partes.length) tags+='<button class="tag-medley" onclick="toggleMedleyMenu(this)"><i class="fa-solid fa-layer-group"></i> Medley ('+(partes.length+1)+') <i class="fa-solid fa-chevron-down"></i></button>';
-  if(mtAtivo()&&m.mt) tags+='<button class="tag-mt" onclick="acaoMusica('+i+',\'mt\')"><i class="fa-solid fa-sliders"></i> Multitrack</button>';
 
   var bpm=parseInt(m.seq);
   var podeTocar=temYt(m)||partes.some(function(p){return p.yt&&extrairYtId(p.yt);});
@@ -1501,6 +1508,9 @@ function songHtml(m,i){
     spBtn(m.sp)+
     ibtn('ci','fa-solid fa-music','acaoMusica('+i+',\'cifra\')',!!(m.cifra||cifraTxt(m)),'Cifra')+
     ibtn('tr','fa-solid fa-dumbbell','acaoMusica('+i+',\'treino\')',!!(m.yt&&(m.cifra||cifraTxt(m))),'Treinar (cifra com o vídeo)')+
+    /* recursos do plano: só aparecem quando a igreja tem o recurso */
+    ((typeof _recursos!=='undefined'&&_recursos.acordes)?ibtn('ac','fa-solid fa-table-cells','abrirSeq('+i+')',!!(typeof seqDisponivel==='function'&&seqDisponivel(m)),'Sequência de acordes'):'')+
+    (mtAtivo()?ibtn('mt','fa-solid fa-sliders','acaoMusica('+i+',\'mt\')',!!m.mt,'Multitrack'):'')+
   '</div><div class="play-grp">'+ibtn('play','fa-solid fa-play','acaoMusica('+i+',\'play\')',podeTocar,'Tocar a partir daqui')+
     '<button class="s-chev" aria-label="Mais opções" onclick="toggleLinks(this)"><i class="fa-solid fa-chevron-down"></i></button></div>';
 
@@ -2560,7 +2570,6 @@ function seqTela(){
   }
   if(!SEQ.tocando){ document.querySelectorAll('.seq-linha').forEach(function(x){ x.classList.remove('tocando', 'fila'); x.classList.toggle('escolhida', +x.dataset.l === SEQ.sel); x.querySelectorAll('.sl-a').forEach(function(a){ a.classList.remove('agora'); }); }); }
   else document.querySelectorAll('.seq-linha.escolhida').forEach(function(x){ x.classList.remove('escolhida'); });
-  document.querySelectorAll('.chip-seq').forEach(function(c){ c.classList.toggle('soando', SEQ.tocando && +c.dataset.i === SEQ.idx); });
 }
 /* chamado ao abrir o pop-up de uma música */
 function seqPreparar(i, m, modo){
@@ -3694,7 +3703,7 @@ function alternarOrdem(){
      ]},
     {id:'seq', grupo:'Ouvir e estudar', ico:'fa-solid fa-table-cells', titulo:'Tocar a sequência de acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return !!(_recursos&&_recursos.acordes); },
      passos:[
-      {t:'Nas músicas que o líder preparou aparece a etiqueta rosa <b>Acordes</b>. Toque nela.', alvo:A('#repList .chip-seq'), antes:function(){ irPara('home',true); return 300; }},
+      {t:'Toque na música e depois em <b>Acordes</b>. Ele fica aceso nas músicas que o líder preparou.', alvo:botao('ac'), antes:abrirMusica('ac')},
       'Toque numa <b>linha</b> para começar. Os acordes seguem o BPM da música, e as bolinhas mostram o tempo.',
       'Toque em outra linha: ela fica <b>na fila</b> (amarela) e entra quando a linha atual terminar. Toque de novo nela para desistir.',
       'Em <b>Trocar som</b> você escolhe o timbre. Os botões <b>− e +</b> ajustam o BPM só no seu celular.'
@@ -3706,7 +3715,7 @@ function alternarOrdem(){
      ]},
     {id:'multitrack', grupo:'Ouvir e estudar', ico:'fa-solid fa-sliders', titulo:'Estudar com o Multitrack', resumo:'Cada instrumento numa faixa', quando:temMt,
      passos:[
-      'Nas músicas com a etiqueta <b>Multitrack</b>, toque nela para abrir o estúdio.',
+      {t:'Toque na música e depois em <b>Multitrack</b> para abrir o estúdio. Ele fica aceso nas músicas que têm as faixas.', alvo:botao('mt'), antes:abrirMusica('mt')},
       'Cada instrumento fica numa faixa (voz, bateria, baixo, outros). <b>M</b> silencia a faixa e <b>S</b> deixa só ela.',
       'Use as partes da música (Intro, Verso, Refrão…), o click, a velocidade, o tom e a repetição de trecho.',
       'Toque em <b>●</b> para gravar a sua parte junto com a música (fica só no seu aparelho). Na primeira vez as faixas são baixadas; depois abrem na hora.'
