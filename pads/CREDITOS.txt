@@ -1,0 +1,9 @@
+Pads do Um Só Corpo (portal dos membros)
+
+Sons criados para o Um Só Corpo: sintetizador com chorus, reverb longa e shimmer.
+Santuário, Cordas e Piano também usam gravações do VSCO 2 Community Edition, da Versilian Studios,
+licença CC0 1.0 (domínio público): https://github.com/sgossner/VSCO-2-CE
+
+Pad no tom:  <som>_<base>.mp3       → tônica e quinta; 0,5 s + laço de 30 s + 0,5 s.
+Acordes:     <som>_<base>_M.mp3     → acorde maior; <som>_<base>_m.mp3 → acorde menor; 0,5 s + laço de 16 s + 0,5 s.
+Bases: C, E e G# (Gs). O app ajusta até 2 semitons para chegar ao tom ou ao acorde.
