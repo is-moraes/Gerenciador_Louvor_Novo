@@ -1,5 +1,9 @@
 {
   "appId": "br.app.umsocorpo.app",
   "appName": "Um Só Corpo",
-  "webDir": "www"
+  "webDir": "www",
+  "appendUserAgent": "UmSoCorpoApp",
+  "server": {
+    "allowNavigation": ["louvo-gerent.netlify.app"]
+  }
 }

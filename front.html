@@ -1146,6 +1146,16 @@ body:not([data-theme="claro"]) .ua-tag{color:#3ddc84}
 .ua-baixar{border:0;background:#3ddc84;color:#06301a;box-shadow:0 6px 18px #3ddc8444}
 .ua-abrir{border:1px solid var(--line);background:var(--surface2);color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.ua-wid,.ua-dedo,.ua-ov.aberto,.ua-box{animation:none}}
+.ua-box.modo-app .ua-so-site{display:none!important}
+.ua-box:not(.modo-app) .ua-so-app{display:none!important}
+.ua-mini .wl{display:flex;flex-direction:column;gap:4px}
+.ua-mini .wl span{display:flex;align-items:center;gap:5px;padding:4px 5px;border-radius:6px;background:#1f2436;border:1px solid #30374f}
+.ua-mini .wl span.on{border-color:#7c5cff;color:#fff}
+.ua-mini .wl em{width:12px;height:12px;border-radius:4px;background:#5b3fe0;flex-shrink:0}
+/* dentro do app Android: o conteúdo não fica embaixo da barra de status nem da barra de navegação */
+html.app-nativo .topbar{padding-top:calc(.7rem + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
+html.app-nativo .bnav{padding-bottom:calc(.4rem + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
 </style>
 </head>
 <body>
@@ -1419,6 +1429,7 @@ function setTema(t){
   if(ico) ico.className=t==='claro'?'fa-solid fa-sun':'fa-solid fa-moon';
   document.querySelectorAll('.tema-opt').forEach(function(b){b.classList.toggle('ativo',b.getAttribute('data-tema')===t);});
   aplicarBanner(t);
+  if(typeof appAvisar==='function') appAvisar();
 }
 function alternarTema(){
   var atual='escuro'; try{atual=localStorage.getItem(CHAVE)||'escuro';}catch(e){}
@@ -1793,6 +1804,7 @@ function copiarLinkAtual(){
   var avulsoId=params.get('avulso');
 
   _idMin=id||'';
+  appAvisar();
   try{ var _bc=id&&localStorage.getItem('mlBanner:'+id); if(_bc){ _bannerCfg=JSON.parse(_bc); aplicarBanner(); } }catch(e){}
   if(!id){renderErroGeral('fa-link-slash','Link Inválido','Solicite o link correto ao seu líder.');return;}
 
@@ -3354,7 +3366,8 @@ function setRecursos(d){
 var APP_RETORNO_APK='https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/latest/download/meu-retorno.apk';
 function abrirMeuRetorno(){
   if(/Android/i.test(navigator.userAgent)){
-    location.href='intent://abrir#Intent;scheme=meuretorno;package=br.app.umsocorpo.retorno;S.browser_fallback_url='+encodeURIComponent(APP_RETORNO_APK)+';end';
+    var it='intent://abrir#Intent;scheme=meuretorno;package=br.app.umsocorpo.retorno;S.browser_fallback_url='+encodeURIComponent(APP_RETORNO_APK)+';end';
+    location.href=/UmSoCorpoApp/.test(navigator.userAgent) ? 'umsocorpo://abrir?u='+encodeURIComponent(it) : it;
     return;
   }
   if(confirm('O app Meu Retorno é para celulares Android. Quer baixar o instalador (APK) mesmo assim?')) window.open(APP_RETORNO_APK,'_blank');
@@ -3363,6 +3376,27 @@ function abrirMeuRetorno(){
    O APK fica numa release fixa (não é a "latest", que é do Meu Retorno). O botão "Já instalei" abre o app
    por umsocorpo://widget?id=<ministério>, e o app já entra com a igreja. ══ */
 var APP_USC_APK='https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/download/app-umsocorpo/um-so-corpo.apk';
+/* Dentro do app o portal roda no WebView (o app acrescenta "UmSoCorpoApp" ao user agent) e fala com o app por links umsocorpo:// */
+function emAppUsc(){ return /UmSoCorpoApp/.test(navigator.userAgent); }
+function appAvisar(){
+  if(!emAppUsc() || !_idMin) return;
+  /* só depois da página carregar: um link umsocorpo:// no meio do carregamento poderia atrapalhar */
+  if(document.readyState!=='complete'){ if(!appAvisar._esp){ appAvisar._esp=1; window.addEventListener('load',function(){ setTimeout(appAvisar,300); }); } return; }
+  var tema='escuro'; try{ tema=localStorage.getItem(CHAVE)||'escuro'; }catch(e){}
+  var msg='id='+encodeURIComponent(_idMin)+'&tema='+tema;
+  try{ if(localStorage.getItem('usc_app_msg')===msg) return; localStorage.setItem('usc_app_msg',msg); }catch(e){}
+  location.href='umsocorpo://app?'+msg;
+}
+function pedirWidgetUsc(){ location.href='umsocorpo://pedir-widget'; }
+(function(){
+  if(!emAppUsc()) return;
+  document.documentElement.classList.add('app-nativo');
+  function trocar(){
+    var b=document.querySelector('.q.app-link');
+    if(b) b.innerHTML='<span class="q-i"><i class="fa-solid fa-table-cells-large"></i></span>Widget<small class="q-obs">Tela inicial</small>';
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',trocar); else trocar();
+})();
 function abrirAppUsc(){
   /* exemplo do widget com as músicas e a escala deste culto (ou um exemplo, se ainda não houver) */
   var ms=(_repertorioAtual||[]).map(function(m){ return m&&m.nome; }).filter(Boolean);
@@ -3372,6 +3406,8 @@ function abrirAppUsc(){
   [['vocal','Vocal'],['instrumental','Instrumental']].forEach(function(g){ var n=(d&&d[g[0]]||[]).filter(Boolean); if(n.length) linhas.push('<div><span>'+g[1]+':</span> '+esc(n.slice(0,3).join(', '))+(n.length>3?'…':'')+'</div>'); });
   el('uaDemoEsc').innerHTML=linhas.join('')||'<div><span>Vocal:</span> Ana, João</div><div><span>Instrumental:</span> Pedro, Lia</div>';
   try{ var dom=domingoISO(ano,semAtual); el('uaDemoData').textContent='Domingo '+String(dom.getDate()).padStart(2,'0')+'/'+String(dom.getMonth()+1).padStart(2,'0'); }catch(e){}
+  var bx=document.querySelector('#uaOverlay .ua-box'); if(bx) bx.classList.toggle('modo-app',emAppUsc());
+  el('uaTitulo').textContent=emAppUsc()?'Widget na tela inicial':'App Um Só Corpo';
   el('uaOverlay').classList.add('aberto');
   document.body.style.overflow='hidden';
 }
@@ -3775,12 +3811,18 @@ function alternarOrdem(){
       'Pronto: o ícone abre sempre o portal do seu ministério, já com o culto da semana.'
      ], dica:'Use o mesmo link que o líder mandou. Se o líder mandar um link de um culto especial, ele mostra só aquele evento.'},
 
-    {id:'widget', grupo:'Primeiros passos', ico:'fa-brands fa-android', titulo:'Widget: músicas e escala na tela do celular', resumo:'App Um Só Corpo, só para Android', chaves:'widget app android apk tela inicial musicas escala',
+    {id:'widget', grupo:'Primeiros passos', ico:'fa-brands fa-android', titulo:'App Um Só Corpo para Android (com widget)', resumo:'O portal como aplicativo, e a escala na tela inicial', chaves:'widget app aplicativo android apk tela inicial musicas escala', quando:function(){ return !emAppUsc(); },
      passos:[
-      {t:'No Início, em <b>Acesso Rápido</b>, toque em <b>App Um Só Corpo</b>. Abre uma janela com o exemplo do widget e o passo a passo.', alvo:A('.quick .app-link'), antes:function(){ irPara('home'); return 300; }},
+      {t:'No Início, em <b>Acesso Rápido</b>, toque em <b>App Um Só Corpo</b>. Abre uma janela com o exemplo e o passo a passo.', alvo:A('.quick .app-link'), antes:function(){ irPara('home'); return 300; }},
       'Toque em <b>Baixar o app</b>, abra o arquivo baixado e instale (o Android pede para <b>permitir desta fonte</b> na primeira vez).',
-      'Volte ao portal, abra a mesma janela e toque em <b>Já instalei: abrir o app</b>. Ele entra com a sua igreja; toque em <b>Adicionar o widget</b>.'
-     ], dica:'O widget serve só para conferir as músicas e a escala do próximo culto. Tocando nele, o portal abre.'},
+      'Volte ao portal e toque em <b>Já instalei: abrir o app</b>: ele abre no portal da sua igreja. Para o widget, no app toque em <b>Widget</b> no Acesso Rápido.'
+     ], dica:'O app é o próprio portal. O widget serve só para conferir as músicas e a escala do próximo culto; tocando nele, o app abre.'},
+    {id:'widget-app', grupo:'Primeiros passos', ico:'fa-solid fa-table-cells-large', titulo:'Pôr o widget na tela inicial', resumo:'Músicas e escala do próximo culto sem abrir o app', chaves:'widget tela inicial musicas escala', quando:function(){ return emAppUsc(); },
+     passos:[
+      {t:'No Início, em <b>Acesso Rápido</b>, toque em <b>Widget</b>.', alvo:A('.quick .app-link'), antes:function(){ irPara('home'); return 300; }},
+      'Toque em <b>Adicionar o widget</b> e confirme no aviso do Android.',
+      'Se o aviso não aparecer: segure num espaço vazio da tela inicial › <b>Widgets</b> › <b>Um Só Corpo</b>.'
+     ], dica:'O widget atualiza sozinho a cada 30 minutos. Tocando nele, o app abre.'},
     /* ── Ouvir e estudar ── */
     {id:'ouvir', grupo:'Ouvir e estudar', ico:'fa-solid fa-play', titulo:'Ouvir as músicas do culto', resumo:'Vídeo, Spotify ou tudo em sequência',
      passos:[
@@ -3985,12 +4027,13 @@ function alternarOrdem(){
   <div class="ua-box">
     <div class="ua-cab">
       <div class="ua-ic"><svg viewBox="28 26 44 48"><path fill="#fff" d="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z"/><path fill="#fff" d="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z"/><path fill="#fff" d="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z"/></svg></div>
-      <div><b id="uaTitulo">App Um Só Corpo</b><span class="ua-tag"><i class="fa-brands fa-android"></i> Somente para Android</span></div>
+      <div><b id="uaTitulo">App Um Só Corpo</b><span class="ua-tag ua-so-site"><i class="fa-brands fa-android"></i> Somente para Android</span></div>
       <button class="ua-x" onclick="fecharAppUsc()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="ua-corpo">
-      <h4>Widget na tela inicial</h4>
-      <p>Com o app, você põe um <b>widget</b> na tela inicial do celular e confere <b>a escala e as músicas do próximo culto</b> sem abrir nada. Ele serve <b>só para conferir</b>; para ouvir, ver cifra e o resto, toque nele e o portal abre.</p>
+      <h4 class="ua-so-site">O portal como aplicativo, com widget</h4>
+      <p class="ua-so-site">O app abre o <b>portal da sua igreja</b> direto no celular, como um aplicativo, com tudo o que tem aqui. E ainda dá para pôr um <b>widget</b> na tela inicial para conferir <b>a escala e as músicas do próximo culto</b> sem abrir nada; tocando nele, o app abre.</p>
+      <p class="ua-so-app">Ponha um <b>widget</b> na tela inicial do celular para conferir <b>a escala e as músicas do próximo culto</b> sem abrir nada. Ele serve <b>só para conferir</b>; tocando nele, o app abre.</p>
       <div class="ua-demo" aria-hidden="true">
         <div class="ua-cel"><div class="ua-tela">
           <div class="ua-wid">
@@ -4003,8 +4046,8 @@ function alternarOrdem(){
           <div class="ua-dock"><span></span><span></span><span></span><span></span></div>
         </div></div>
       </div>
-      <h4>Como instalar no Android</h4>
-      <ol class="ua-passos">
+      <h4 class="ua-so-site">Como instalar no Android</h4>
+      <ol class="ua-passos ua-so-site">
         <li><div class="ua-txt">Toque em <b>Baixar o app</b>, aqui embaixo. Se o Chrome avisar que o arquivo pode ser perigoso, toque em <b>Baixar mesmo assim</b>: o app é da sua igreja e não vem da Play Store.</div>
           <div class="ua-mini" aria-hidden="true"><div class="l"></div><div class="l c"></div><div class="bx"><p>Este tipo de arquivo pode danificar o dispositivo. Baixar um-so-corpo.apk?</p><div class="bt"><span>Cancelar</span><span class="forte">Baixar mesmo assim</span></div></div></div></li>
         <li><div class="ua-txt">Quando terminar, toque em <b>Abrir</b> no aviso de download. Se sumiu, abra o app <b>Arquivos › Downloads</b> e toque em <b>um-so-corpo.apk</b>.</div>
@@ -4013,14 +4056,22 @@ function alternarOrdem(){
           <div class="ua-mini" aria-hidden="true"><div class="l c"></div><div class="sw"><span>Permitir desta fonte</span><i></i></div><div class="l"></div></div></li>
         <li><div class="ua-txt">Toque em <b>Instalar</b>. Se o Play Protect perguntar, toque em <b>Mais detalhes › Instalar mesmo assim</b>.</div>
           <div class="ua-mini" aria-hidden="true"><div class="bx"><div class="ap"><em></em><p><b style="color:#fff">Um Só Corpo</b><br>Deseja instalar este app?</p></div><div class="bt"><span>Cancelar</span><span class="forte">Instalar</span></div></div></div></li>
-        <li><div class="ua-txt">Volte aqui e toque em <b>Já instalei: abrir o app</b>. Ele já entra com a sua igreja. Toque em <b>Adicionar o widget</b> e confirme. Também dá para pôr pela tela inicial: segure num espaço vazio › <b>Widgets</b> › <b>Um Só Corpo</b>.</div>
+        <li><div class="ua-txt">Volte aqui e toque em <b>Já instalei: abrir o app</b>: ele já abre no portal da sua igreja. Depois é só usar o ícone <b>Um Só Corpo</b>. Para o widget, no app toque em <b>Widget</b> (Acesso Rápido) e confirme.</div>
           <div class="ua-mini" aria-hidden="true"><div class="bx"><p style="color:#fff;font-weight:800">Adicionar à tela inicial?</p><div class="wd">MÚSICAS<span>1 Grato Sou</span></div><div class="bt"><span>Cancelar</span><span class="forte">Adicionar</span></div></div></div></li>
       </ol>
-      <p class="ua-nota" id="uaNota"><i class="fa-solid fa-circle-info"></i> O widget atualiza sozinho a cada 30 minutos. No iPhone não tem widget; dá para pôr o portal na tela inicial pelo Safari (Compartilhar › Adicionar à Tela de Início).</p>
+      <h4 class="ua-so-app">Como pôr o widget</h4>
+      <ol class="ua-passos ua-so-app">
+        <li><div class="ua-txt">Toque em <b>Adicionar o widget</b>, aqui embaixo, e confirme no aviso do Android. Depois arraste o widget para onde quiser.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="bx"><p style="color:#fff;font-weight:800">Adicionar à tela inicial?</p><div class="wd">MÚSICAS<span>1 Grato Sou</span></div><div class="bt"><span>Cancelar</span><span class="forte">Adicionar</span></div></div></div></li>
+        <li><div class="ua-txt">Se o aviso não aparecer: segure o dedo num <b>espaço vazio</b> da tela inicial › <b>Widgets</b> › <b>Um Só Corpo</b>, segure o widget e solte na tela.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="wl"><span>Relógio</span><span class="on"><em></em>Um Só Corpo</span><span>Tempo</span></div></div></li>
+      </ol>
+      <p class="ua-nota" id="uaNota"><i class="fa-solid fa-circle-info"></i> O widget atualiza sozinho a cada 30 minutos.<span class="ua-so-site"> No iPhone não tem app nem widget; dá para pôr o portal na tela inicial pelo Safari (Compartilhar › Adicionar à Tela de Início).</span></p>
     </div>
     <div class="ua-pe">
-      <button class="ua-baixar" onclick="baixarAppUsc()"><i class="fa-solid fa-download"></i> Baixar o app (Android)</button>
-      <button class="ua-abrir" onclick="abrirAppUscInstalado()"><i class="fa-solid fa-mobile-screen"></i> Já instalei: abrir o app</button>
+      <button class="ua-baixar ua-so-site" onclick="baixarAppUsc()"><i class="fa-solid fa-download"></i> Baixar o app (Android)</button>
+      <button class="ua-abrir ua-so-site" onclick="abrirAppUscInstalado()"><i class="fa-solid fa-mobile-screen"></i> Já instalei: abrir o app</button>
+      <button class="ua-baixar ua-so-app" onclick="pedirWidgetUsc()"><i class="fa-solid fa-plus"></i> Adicionar o widget</button>
     </div>
   </div>
 </div>

@@ -34,7 +34,7 @@ import java.util.Locale;
      igual ao portal), sem login.
    - Atualiza a cada 30 min (mínimo do Android) e sempre que o app abre.
    - Guarda a última resposta: sem internet, mostra a última lista.
-   - Tocar no widget abre o portal da igreja.
+   - Tocar no widget abre o app, já no portal da igreja.
    ===================================================================== */
 public class WidgetMusicas extends AppWidgetProvider {
     public static final String PORTAL = "https://louvo-gerent.netlify.app/front.html?id=";
@@ -200,15 +200,14 @@ public class WidgetMusicas extends AppWidgetProvider {
         if (ids == null || ids.length == 0) return;
         String id = Dados.id(c);
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_musicas);
-        Intent abrir;
+        // tocar no widget abre o app (que mostra o portal da igreja)
+        Intent abrir = new Intent(Intent.ACTION_VIEW, Uri.parse("umsocorpo://portal"), c, MainActivity.class);
         if (id.isEmpty()) {
-            abrir = new Intent(c, MainActivity.class);
             rv.setTextViewText(R.id.tvData, "");
             rv.setTextViewText(R.id.tvMusicas, "Abra o app Um Só Corpo para escolher a sua igreja.");
             rv.setTextViewText(R.id.tvEscala, "");
             rv.setTextViewText(R.id.tvRodape, "Toque para abrir o app");
         } else {
-            abrir = new Intent(Intent.ACTION_VIEW, Uri.parse(PORTAL + Uri.encode(id)));
             String json = Dados.json(c);
             Culto cu = json.isEmpty() ? null : ler(json);
             if (cu == null) {
@@ -227,7 +226,7 @@ public class WidgetMusicas extends AppWidgetProvider {
                 k.setTimeInMillis(em);
                 hora = String.format(Locale.US, " · atualizado %02d:%02d", k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
             }
-            rv.setTextViewText(R.id.tvRodape, "Toque para abrir o portal" + hora);
+            rv.setTextViewText(R.id.tvRodape, "Toque para abrir o app" + hora);
         }
         abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(c, 0, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

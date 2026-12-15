@@ -3,8 +3,6 @@ package br.app.umsocorpo.app;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 
 import com.getcapacitor.JSObject;
@@ -13,7 +11,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/* Ponte entre a tela do app (www/index.html) e o widget. */
+/* Ponte entre a tela inicial do app (www/index.html: escolher a igreja) e o widget. */
 @CapacitorPlugin(name = "UmSoCorpo")
 public class UmSoCorpoPlugin extends Plugin {
 
@@ -50,15 +48,6 @@ public class UmSoCorpoPlugin extends Plugin {
         boolean ok = m.requestPinAppWidget(new ComponentName(c, WidgetMusicas.class), null, null);
         r.put("ok", ok);
         call.resolve(r);
-    }
-
-    @PluginMethod
-    public void abrirPortal(PluginCall call) {
-        String id = Dados.id(getContext());
-        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(WidgetMusicas.PORTAL + Uri.encode(id)));
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(i);
-        call.resolve();
     }
 
     private boolean podeFixar() {
