@@ -1072,6 +1072,80 @@ body[data-theme="claro"] .tag-mt{color:#6d3fd4}
 .c-nav button{width:36px !important;height:34px !important;font-size:.75rem}
 button[aria-label="Fechar"]{min-width:36px;min-height:36px}
 @media (prefers-reduced-motion: reduce){.setlist .sl-list,.bnav button i{animation:none !important}}
+/* ══ App Um Só Corpo (Android): atalho e pop-up de instalação (12/2026) ══ */
+.q.app-link{text-align:center;line-height:1.2}
+.q .q-obs{display:block;margin-top:.1rem;font-size:.55rem;font-weight:700;color:#3ddc84;letter-spacing:.01em}
+.q.app-link span.q-i{color:#3ddc84}
+.ua-ov{position:fixed;inset:0;z-index:2500;background:rgba(5,7,14,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+.ua-ov.aberto{display:flex;animation:uaFundo .2s ease both}
+@keyframes uaFundo{from{opacity:0}}
+.ua-box{width:100%;max-width:520px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:uaSobe .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes uaSobe{from{transform:translateY(40px);opacity:.4}}
+@media(min-width:620px){.ua-ov{align-items:center}.ua-box{border-radius:24px;border-bottom:1px solid var(--line)}}
+.ua-cab{display:flex;align-items:center;gap:.7rem;padding:1rem 1.1rem .8rem;border-bottom:1px solid var(--line)}
+.ua-ic{width:42px;height:42px;flex-shrink:0;border-radius:13px;background:#5b3fe0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px #5b3fe044}
+.ua-ic svg{width:24px;height:24px}
+.ua-cab b{display:block;font-size:1.05rem}
+.ua-tag{display:inline-flex;align-items:center;gap:.3rem;font-size:.68rem;font-weight:800;color:#1a7a45;background:#3ddc8426;padding:.12rem .5rem;border-radius:999px;margin-top:.15rem}
+body:not([data-theme="claro"]) .ua-tag{color:#3ddc84}
+.ua-x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--fg2);cursor:pointer;flex-shrink:0}
+.ua-corpo{overflow-y:auto;overscroll-behavior:contain;padding:1rem 1.1rem 1.2rem}
+.ua-corpo h4{font-size:.95rem;margin:.2rem 0 .35rem}
+.ua-corpo p{font-size:.85rem;color:var(--fg2);line-height:1.45}
+.ua-corpo p b{color:var(--fg)}
+.ua-nota{margin-top:.6rem;font-size:.78rem!important;padding:.55rem .7rem;border-radius:12px;background:var(--surface2);border:1px solid var(--line)}
+/* celular de exemplo com o widget */
+.ua-demo{display:flex;justify-content:center;margin:1rem 0 1.2rem}
+.ua-cel{width:208px;border-radius:30px;padding:8px;background:#0b0d14;border:2px solid #2a3148;box-shadow:0 14px 36px rgba(0,0,0,.35)}
+.ua-tela{position:relative;border-radius:23px;overflow:hidden;height:360px;padding:26px 12px 12px;background:radial-gradient(120% 70% at 20% 0%,#3b2f8f 0%,transparent 60%),radial-gradient(120% 80% at 100% 100%,#0f5c63 0%,transparent 55%),linear-gradient(180deg,#151a38,#0b0e1f)}
+.ua-tela::before{content:'12:30';position:absolute;top:8px;left:16px;font:700 9px/1 system-ui;color:#fff}
+.ua-tela::after{content:'';position:absolute;top:9px;right:16px;width:22px;height:7px;border-radius:2px;border:1px solid #fff9}
+.ua-wid{background:linear-gradient(135deg,#1b2246,#0c0f24);border:1px solid #2c3560;border-radius:16px;padding:9px 10px;color:#f2f4fb;box-shadow:0 0 0 2px #7c5cff66,0 8px 20px rgba(0,0,0,.4);animation:uaBrilho 2.4s ease-in-out infinite}
+@keyframes uaBrilho{50%{box-shadow:0 0 0 4px #7c5cff33,0 8px 20px rgba(0,0,0,.4)}}
+.ua-wid-h{display:flex;align-items:center;gap:5px;font:700 8.5px/1.2 system-ui}
+.ua-wid-h i{width:14px;height:14px;border-radius:50%;background:#5b3fe0;display:flex;align-items:center;justify-content:center}
+.ua-wid-h i svg{width:8px;height:8px}
+.ua-wid-h span{flex:1}
+.ua-wid-h em{font-style:normal;font-size:7px;background:#26306a;color:#c9d3ff;padding:1px 5px;border-radius:9px}
+.ua-wid small{display:block;margin-top:6px;font:800 6px/1 system-ui;letter-spacing:.12em;color:#8ea2ff}
+.ua-wid ol{list-style:none;padding:0;margin:3px 0 0}
+.ua-wid li{font:500 8.5px/1.55 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ua-wid li b{color:#8ea2ff;margin-right:5px}
+.ua-wid .ua-esc{font:400 7.5px/1.5 system-ui;color:#dde2f2;margin-top:2px}
+.ua-wid .ua-esc span{color:#a2abc8}
+.ua-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 6px;margin-top:14px;padding:0 4px}
+.ua-apps span{height:30px;border-radius:9px;background:#ffffff1f}
+.ua-apps span:nth-child(3n){background:#ffffff2e}
+.ua-dock{position:absolute;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border-radius:14px;background:#ffffff14}
+.ua-dock span{height:26px;border-radius:8px;background:#ffffff26}
+.ua-dedo{position:absolute;right:26px;top:118px;width:22px;height:22px;border-radius:50%;background:#ffffffcc;box-shadow:0 0 0 6px #ffffff33;animation:uaToque 2.4s ease-in-out infinite}
+@keyframes uaToque{0%,60%,100%{transform:scale(1);opacity:.85}30%{transform:scale(.8);opacity:1}}
+/* passo a passo */
+.ua-passos{list-style:none;padding:0;margin:.4rem 0 0;counter-reset:ua}
+.ua-passos>li{counter-increment:ua;display:flex;gap:.75rem;align-items:center;padding:.7rem 0;border-top:1px solid var(--line)}
+.ua-passos>li:first-child{border-top:0}
+.ua-txt{flex:1;min-width:0;font-size:.83rem;color:var(--fg2);line-height:1.45}
+.ua-txt::before{content:counter(ua);display:inline-flex;align-items:center;justify-content:center;width:1.35rem;height:1.35rem;margin-right:.4rem;border-radius:50%;background:#5b3fe0;color:#fff;font-size:.72rem;font-weight:800;vertical-align:1px}
+.ua-txt b{color:var(--fg)}
+.ua-mini{width:104px;height:86px;flex-shrink:0;border-radius:14px;background:#10131f;border:1px solid #2a3148;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;font:600 7.5px/1.25 system-ui;color:#e6e9f5;overflow:hidden;position:relative}
+.ua-mini .l{height:5px;border-radius:3px;background:#ffffff1a}
+.ua-mini .l.c{width:60%}
+.ua-mini .bx{border-radius:8px;background:#1f2436;padding:6px;border:1px solid #30374f}
+.ua-mini .bx p{font:600 7px/1.3 system-ui;color:#c9cfe3;margin:0}
+.ua-mini .bt{display:flex;justify-content:flex-end;gap:7px;margin-top:4px;font:800 7px/1 system-ui;color:#8ab4f8}
+.ua-mini .bt .forte{color:#fff;background:#3b6fe0;padding:3px 6px;border-radius:9px}
+.ua-mini .sw{display:flex;align-items:center;justify-content:space-between;background:#1f2436;border:1px solid #30374f;border-radius:8px;padding:6px}
+.ua-mini .sw i{width:20px;height:11px;border-radius:9px;background:#3b6fe0;position:relative}
+.ua-mini .sw i::after{content:'';position:absolute;right:1.5px;top:1.5px;width:8px;height:8px;border-radius:50%;background:#fff}
+.ua-mini .ap{display:flex;align-items:center;gap:5px}
+.ua-mini .ap em{width:16px;height:16px;border-radius:5px;background:#5b3fe0;flex-shrink:0}
+.ua-mini .wd{border-radius:7px;background:linear-gradient(135deg,#1b2246,#0c0f24);border:1px solid #7c5cff;height:30px;padding:4px 5px;font:700 6px/1.3 system-ui;color:#8ea2ff}
+.ua-mini .wd span{display:block;color:#e6e9f5;font-weight:500}
+.ua-pe{display:grid;gap:.5rem;padding:.8rem 1.1rem calc(.9rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.ua-pe button{height:48px;border-radius:14px;font-weight:800;font-size:.9rem;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.ua-baixar{border:0;background:#3ddc84;color:#06301a;box-shadow:0 6px 18px #3ddc8444}
+.ua-abrir{border:1px solid var(--line);background:var(--surface2);color:var(--fg)}
+@media (prefers-reduced-motion:reduce){.ua-wid,.ua-dedo,.ua-ov.aberto,.ua-box{animation:none}}
 </style>
 </head>
 <body>
@@ -1188,6 +1262,7 @@ button[aria-label="Fechar"]{min-width:36px;min-height:36px}
         <button class="q" onclick="irPara('config')"><span class="q-i"><i class="fa-solid fa-gear"></i></span>Configurações</button>
         <button class="q" onclick="ajudaPortal()"><span class="q-i"><i class="fa-solid fa-circle-question"></i></span>Ajuda</button>
         <button class="q ret-link" style="display:none" onclick="abrirMeuRetorno()"><span class="q-i"><i class="fa-solid fa-headphones"></i></span>Meu Retorno</button>
+        <button class="q app-link" onclick="abrirAppUsc()"><span class="q-i"><i class="fa-brands fa-android"></i></span>App Um Só Corpo<small class="q-obs">Somente Android</small></button>
       </div>
     </div>
 
@@ -3284,6 +3359,40 @@ function abrirMeuRetorno(){
   }
   if(confirm('O app Meu Retorno é para celulares Android. Quer baixar o instalador (APK) mesmo assim?')) window.open(APP_RETORNO_APK,'_blank');
 }
+/* ══ APP UM SÓ CORPO (Android) — widget com as músicas e a escala do próximo culto (12/2026).
+   O APK fica numa release fixa (não é a "latest", que é do Meu Retorno). O botão "Já instalei" abre o app
+   por umsocorpo://widget?id=<ministério>, e o app já entra com a igreja. ══ */
+var APP_USC_APK='https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/download/app-umsocorpo/um-so-corpo.apk';
+function abrirAppUsc(){
+  /* exemplo do widget com as músicas e a escala deste culto (ou um exemplo, se ainda não houver) */
+  var ms=(_repertorioAtual||[]).map(function(m){ return m&&m.nome; }).filter(Boolean);
+  if(!ms.length) ms=['Grato Sou','Santo pra sempre','Grande é o Senhor'];
+  el('uaDemoMus').innerHTML=ms.slice(0,5).map(function(n,i){ return '<li><b>'+(i+1)+'</b>'+esc(n)+'</li>'; }).join('')+(ms.length>5?'<li><b>…</b></li>':'');
+  var d=(typeof progs!=='undefined'&&progs[chave(semAtual)])||null, linhas=[];
+  [['vocal','Vocal'],['instrumental','Instrumental']].forEach(function(g){ var n=(d&&d[g[0]]||[]).filter(Boolean); if(n.length) linhas.push('<div><span>'+g[1]+':</span> '+esc(n.slice(0,3).join(', '))+(n.length>3?'…':'')+'</div>'); });
+  el('uaDemoEsc').innerHTML=linhas.join('')||'<div><span>Vocal:</span> Ana, João</div><div><span>Instrumental:</span> Pedro, Lia</div>';
+  try{ var dom=domingoISO(ano,semAtual); el('uaDemoData').textContent='Domingo '+String(dom.getDate()).padStart(2,'0')+'/'+String(dom.getMonth()+1).padStart(2,'0'); }catch(e){}
+  el('uaOverlay').classList.add('aberto');
+  document.body.style.overflow='hidden';
+}
+function fecharAppUsc(e){
+  if(e && e.target!==el('uaOverlay')) return;
+  el('uaOverlay').classList.remove('aberto');
+  document.body.style.overflow='';
+}
+function baixarAppUsc(){
+  if(!/Android/i.test(navigator.userAgent) && !confirm('O app Um Só Corpo é só para celulares Android. Quer baixar o instalador (APK) mesmo assim?')) return;
+  location.href=APP_USC_APK;
+}
+function abrirAppUscInstalado(){
+  var link='umsocorpo://widget?id='+encodeURIComponent(_idMin||'');
+  if(/Android/i.test(navigator.userAgent)){
+    location.href='intent://widget?id='+encodeURIComponent(_idMin||'')+'#Intent;scheme=umsocorpo;package=br.app.umsocorpo.app;S.browser_fallback_url='+encodeURIComponent(APP_USC_APK)+';end';
+    return;
+  }
+  location.href=link;
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&el('uaOverlay')&&el('uaOverlay').classList.contains('aberto')) fecharAppUsc(); });
 function mtAtivo(){ return !!(_recursos.separador&&_mtCfg&&(_mtCfg.url||_mtCfg.pastaId)); }
 function mtNorm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
 var _mtPlayer=null,_mtFonte=null,_mtLista=null,_mtPasta='',_mtListaEm=0;
@@ -3666,6 +3775,12 @@ function alternarOrdem(){
       'Pronto: o ícone abre sempre o portal do seu ministério, já com o culto da semana.'
      ], dica:'Use o mesmo link que o líder mandou. Se o líder mandar um link de um culto especial, ele mostra só aquele evento.'},
 
+    {id:'widget', grupo:'Primeiros passos', ico:'fa-brands fa-android', titulo:'Widget: músicas e escala na tela do celular', resumo:'App Um Só Corpo, só para Android', chaves:'widget app android apk tela inicial musicas escala',
+     passos:[
+      {t:'No Início, em <b>Acesso Rápido</b>, toque em <b>App Um Só Corpo</b>. Abre uma janela com o exemplo do widget e o passo a passo.', alvo:A('.quick .app-link'), antes:function(){ irPara('home'); return 300; }},
+      'Toque em <b>Baixar o app</b>, abra o arquivo baixado e instale (o Android pede para <b>permitir desta fonte</b> na primeira vez).',
+      'Volte ao portal, abra a mesma janela e toque em <b>Já instalei: abrir o app</b>. Ele entra com a sua igreja; toque em <b>Adicionar o widget</b>.'
+     ], dica:'O widget serve só para conferir as músicas e a escala do próximo culto. Tocando nele, o portal abre.'},
     /* ── Ouvir e estudar ── */
     {id:'ouvir', grupo:'Ouvir e estudar', ico:'fa-solid fa-play', titulo:'Ouvir as músicas do culto', resumo:'Vídeo, Spotify ou tudo em sequência',
      passos:[
@@ -3864,6 +3979,51 @@ function alternarOrdem(){
   }
 })();
 </script>
+
+<!-- App Um Só Corpo (Android): widget com músicas e escala -->
+<div class="ua-ov" id="uaOverlay" onclick="fecharAppUsc(event)" role="dialog" aria-modal="true" aria-labelledby="uaTitulo">
+  <div class="ua-box">
+    <div class="ua-cab">
+      <div class="ua-ic"><svg viewBox="28 26 44 48"><path fill="#fff" d="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z"/><path fill="#fff" d="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z"/><path fill="#fff" d="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z"/></svg></div>
+      <div><b id="uaTitulo">App Um Só Corpo</b><span class="ua-tag"><i class="fa-brands fa-android"></i> Somente para Android</span></div>
+      <button class="ua-x" onclick="fecharAppUsc()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="ua-corpo">
+      <h4>Widget na tela inicial</h4>
+      <p>Com o app, você põe um <b>widget</b> na tela inicial do celular e confere <b>a escala e as músicas do próximo culto</b> sem abrir nada. Ele serve <b>só para conferir</b>; para ouvir, ver cifra e o resto, toque nele e o portal abre.</p>
+      <div class="ua-demo" aria-hidden="true">
+        <div class="ua-cel"><div class="ua-tela">
+          <div class="ua-wid">
+            <div class="ua-wid-h"><i><svg viewBox="28 26 44 48"><path fill="#fff" d="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z"/><path fill="#fff" d="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z"/><path fill="#fff" d="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z"/></svg></i><span>Um Só Corpo</span><em id="uaDemoData">Domingo</em></div>
+            <small>MÚSICAS</small><ol id="uaDemoMus"></ol>
+            <small>ESCALA</small><div class="ua-esc" id="uaDemoEsc"></div>
+          </div>
+          <div class="ua-apps"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="ua-dedo"></div>
+          <div class="ua-dock"><span></span><span></span><span></span><span></span></div>
+        </div></div>
+      </div>
+      <h4>Como instalar no Android</h4>
+      <ol class="ua-passos">
+        <li><div class="ua-txt">Toque em <b>Baixar o app</b>, aqui embaixo. Se o Chrome avisar que o arquivo pode ser perigoso, toque em <b>Baixar mesmo assim</b>: o app é da sua igreja e não vem da Play Store.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="l"></div><div class="l c"></div><div class="bx"><p>Este tipo de arquivo pode danificar o dispositivo. Baixar um-so-corpo.apk?</p><div class="bt"><span>Cancelar</span><span class="forte">Baixar mesmo assim</span></div></div></div></li>
+        <li><div class="ua-txt">Quando terminar, toque em <b>Abrir</b> no aviso de download. Se sumiu, abra o app <b>Arquivos › Downloads</b> e toque em <b>um-so-corpo.apk</b>.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="bx"><div class="ap"><em></em><p><b style="color:#fff">Download concluído</b><br>um-so-corpo.apk</p></div><div class="bt"><span class="forte">Abrir</span></div></div><div class="l"></div><div class="l c"></div></div></li>
+        <li><div class="ua-txt">Na primeira vez, o Android pede permissão: toque em <b>Configurações</b>, ligue <b>Permitir desta fonte</b> e volte.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="l c"></div><div class="sw"><span>Permitir desta fonte</span><i></i></div><div class="l"></div></div></li>
+        <li><div class="ua-txt">Toque em <b>Instalar</b>. Se o Play Protect perguntar, toque em <b>Mais detalhes › Instalar mesmo assim</b>.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="bx"><div class="ap"><em></em><p><b style="color:#fff">Um Só Corpo</b><br>Deseja instalar este app?</p></div><div class="bt"><span>Cancelar</span><span class="forte">Instalar</span></div></div></div></li>
+        <li><div class="ua-txt">Volte aqui e toque em <b>Já instalei: abrir o app</b>. Ele já entra com a sua igreja. Toque em <b>Adicionar o widget</b> e confirme. Também dá para pôr pela tela inicial: segure num espaço vazio › <b>Widgets</b> › <b>Um Só Corpo</b>.</div>
+          <div class="ua-mini" aria-hidden="true"><div class="bx"><p style="color:#fff;font-weight:800">Adicionar à tela inicial?</p><div class="wd">MÚSICAS<span>1 Grato Sou</span></div><div class="bt"><span>Cancelar</span><span class="forte">Adicionar</span></div></div></div></li>
+      </ol>
+      <p class="ua-nota" id="uaNota"><i class="fa-solid fa-circle-info"></i> O widget atualiza sozinho a cada 30 minutos. No iPhone não tem widget; dá para pôr o portal na tela inicial pelo Safari (Compartilhar › Adicionar à Tela de Início).</p>
+    </div>
+    <div class="ua-pe">
+      <button class="ua-baixar" onclick="baixarAppUsc()"><i class="fa-solid fa-download"></i> Baixar o app (Android)</button>
+      <button class="ua-abrir" onclick="abrirAppUscInstalado()"><i class="fa-solid fa-mobile-screen"></i> Já instalei: abrir o app</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>
