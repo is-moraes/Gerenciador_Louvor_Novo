@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- frente do ícone do app (área segura de 66dp no centro de 108dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.95" android:scaleY="0.95" android:pivotX="54" android:pivotY="54" android:translateX="-2" android:translateY="2">
+        <path android:fillColor="#FFFFFF" android:pathData="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z" />
+    </group>
+</vector>

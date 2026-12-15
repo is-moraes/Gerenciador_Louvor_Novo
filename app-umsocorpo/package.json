@@ -1,0 +1,13 @@
+{
+  "name": "umsocorpo-app",
+  "version": "1.0.0",
+  "description": "App Um Só Corpo (Android): widget com as músicas e a escala da semana na tela inicial",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

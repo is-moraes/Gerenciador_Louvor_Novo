@@ -1,0 +1,117 @@
+# =====================================================================
+# Gera o APK do app "Um Só Corpo" (pasta app-umsocorpo/): widget com as
+# músicas e a escala do próximo culto na tela inicial do Android.
+# Só roda quando algo muda dentro de app-umsocorpo/ (ou neste arquivo).
+# Também dá pra rodar à mão: aba Actions -> "APK Um Só Corpo" -> Run workflow.
+#
+# O APK vai SEMPRE para a mesma release (tag app-umsocorpo), que NÃO é
+# marcada como "latest": o link do Meu Retorno usa releases/latest e não
+# pode mudar. Link fixo deste app:
+#   https://github.com/is-moraes/Gerenciador_Louvor_Novo/releases/download/app-umsocorpo/um-so-corpo.apk
+# =====================================================================
+name: APK Um Só Corpo
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app-umsocorpo/**'
+      - '.github/workflows/apk-um-so-corpo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necessário para publicar o APK em Releases
+
+defaults:
+  run:
+    working-directory: app-umsocorpo
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # O Android SDK já vem instalado nas máquinas do GitHub (ubuntu-latest)
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Criar o projeto Android (se ainda não existir)
+        run: if [ ! -d android ]; then npx cap add android; fi
+
+      - name: Copiar a pasta www para dentro do Android
+        run: npx cap sync android
+
+      - name: Colocar o código nativo (tela, plugin e widget)
+        run: |
+          D=android/app/src/main/java/br/app/umsocorpo/app
+          mkdir -p $D
+          rm -f $D/MainActivity.kt $D/MainActivity.java
+          cp nativo/*.java $D/
+          ls $D
+
+      - name: Colocar o layout do widget e o ícone
+        run: |
+          cp -r res/. android/app/src/main/res/
+          find android/app/src/main/res -name 'widget_*' -o -name 'icone_*' -o -name 'umsocorpo.xml'
+
+      # Registra o widget e deixa o portal abrir o app por umsocorpo://widget?id=...
+      - name: Registrar o widget e o link do portal
+        run: |
+          node -e "
+          const fs=require('fs'); const p='android/app/src/main/AndroidManifest.xml';
+          let x=fs.readFileSync(p,'utf8');
+          if(!x.includes('android:scheme=\"umsocorpo\"')){
+            const filtro='<intent-filter><action android:name=\"android.intent.action.VIEW\"/><category android:name=\"android.intent.category.DEFAULT\"/><category android:name=\"android.intent.category.BROWSABLE\"/><data android:scheme=\"umsocorpo\"/></intent-filter>';
+            x=x.replace(/(<activity[\s\S]*?)(<\/activity>)/, (m,a,b)=>a+filtro+b);
+          }
+          if(!x.includes('WidgetMusicas')){
+            const rec='<receiver android:name=\".WidgetMusicas\" android:exported=\"false\" android:label=\"Músicas da semana\"><intent-filter><action android:name=\"android.appwidget.action.APPWIDGET_UPDATE\"/></intent-filter><meta-data android:name=\"android.appwidget.provider\" android:resource=\"@xml/widget_musicas_info\"/></receiver>';
+            x=x.replace('</application>', rec+'</application>');
+          }
+          fs.writeFileSync(p,x);
+          console.log(x.includes('umsocorpo')?'ok: umsocorpo://':'FALHOU link');
+          console.log(x.includes('WidgetMusicas')?'ok: widget registrado':'FALHOU widget');
+          "
+
+      # Cada APK novo com número maior, para instalar por cima do anterior
+      - name: Número da versão
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
+          grep -E "versionCode|versionName" $G
+
+      # Sempre a MESMA chave de assinatura (a mesma do Meu Retorno), para cada APK novo instalar por cima do antigo
+      - name: Usar chave de assinatura fixa
+        run: mkdir -p ~/.android && base64 -d ../app-android/ferramentas/debug.keystore.b64 > ~/.android/debug.keystore
+
+      - name: Compilar o APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Renomear o APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk um-so-corpo.apk
+
+      - name: Publicar em Releases (link fixo, sem virar "latest")
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-umsocorpo
+          name: App Um Só Corpo (Android)
+          make_latest: false
+          overwrite_files: true
+          body: |
+            App Um Só Corpo para Android: widget com as músicas e a escala do próximo culto na tela inicial.
+            Versão 1.0.${{ github.run_number }}. Baixe o um-so-corpo.apk no celular e instale.
+          files: app-umsocorpo/um-so-corpo.apk

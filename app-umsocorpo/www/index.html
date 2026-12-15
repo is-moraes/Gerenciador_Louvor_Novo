@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Um Só Corpo</title>
+<style>
+  :root{--bg:#0d0f16;--surface:#161a24;--surface2:#1d2230;--line:#262c3c;--fg:#f2f4fb;--fg2:#a2abc8;--fg3:#69728f;--accent:#5b3fe0;--accent2:#7c5cff;--ok:#22c55e}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh}
+  header{display:flex;align-items:center;gap:.7rem;margin-bottom:1.2rem}
+  .logo{width:44px;height:44px;border-radius:14px;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px #5b3fe055}
+  .logo svg{width:26px;height:26px}
+  header b{font-size:1.15rem;display:block}
+  header small{color:var(--fg2);font-size:.8rem}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:1rem;margin-bottom:.35rem}
+  .card p{color:var(--fg2);font-size:.88rem}
+  .ok{display:inline-flex;align-items:center;gap:.35rem;color:var(--ok);font-weight:700;font-size:.82rem;margin-bottom:.4rem}
+  .btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;height:50px;border-radius:14px;border:0;font-weight:700;font-size:.95rem;font-family:inherit;cursor:pointer;margin-top:10px}
+  .btn.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 18px #5b3fe055}
+  .btn.sec{background:var(--surface2);color:var(--fg);border:1px solid var(--line)}
+  .btn:active{transform:scale(.98)}
+  .link{background:none;border:0;color:var(--fg2);font-weight:600;font-size:.82rem;font-family:inherit;text-decoration:underline;margin-top:12px;cursor:pointer}
+  input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px;font:inherit;margin-top:10px}
+  .erro{color:#f87171;font-size:.82rem;margin-top:8px;min-height:1em}
+  /* prévia no mesmo jeito do widget */
+  .wid{background:linear-gradient(135deg,#1b2246,#0c0f24);border:1px solid #2c3560;border-radius:22px;padding:14px 16px;margin-top:12px}
+  .wid-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.85rem}
+  .wid-h i{width:24px;height:24px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center}
+  .wid-h i svg{width:14px;height:14px}
+  .wid-h span{flex:1}
+  .wid-h em{font-style:normal;font-size:.72rem;background:#26306a;color:#c9d3ff;padding:2px 8px;border-radius:20px}
+  .wid small{display:block;margin-top:10px;font-size:.62rem;letter-spacing:.12em;color:#8ea2ff;font-weight:800}
+  .wid ol{list-style:none;padding:0;margin-top:3px}
+  .wid li{font-size:.9rem;padding:1px 0}
+  .wid li b{color:#8ea2ff;margin-right:.55rem}
+  .wid .esc{font-size:.8rem;color:#dde2f2}
+  .wid .esc span{color:var(--fg2)}
+  .passos{counter-reset:p;list-style:none;padding:0;margin-top:.4rem}
+  .passos li{counter-increment:p;position:relative;padding-left:2rem;margin:.55rem 0;color:var(--fg2);font-size:.86rem}
+  .passos li::before{content:counter(p);position:absolute;left:0;top:0;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--surface2);border:1px solid var(--line);color:var(--fg);font-weight:800;font-size:.75rem;display:flex;align-items:center;justify-content:center}
+  .passos b{color:var(--fg)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="28 26 44 48"><path fill="#fff" d="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z"/><path fill="#fff" d="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z"/><path fill="#fff" d="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z"/></svg></div>
+  <div><b>Um Só Corpo</b><small>Músicas e escala na tela inicial</small></div>
+</header>
+
+<!-- sem igreja escolhida -->
+<section id="semIgreja" hidden>
+  <div class="card">
+    <h2>Escolha a sua igreja</h2>
+    <p>O jeito mais fácil: abra o portal da sua igreja, toque em <b>App Um Só Corpo</b> e depois em <b>Já instalei: abrir o app</b>. Ou cole aqui o link do portal que o líder mandou no grupo.</p>
+    <input id="link" type="url" inputmode="url" placeholder="https://louvo-gerent.netlify.app/front.html?id=…" autocomplete="off">
+    <p class="erro" id="erroLink"></p>
+    <button class="btn pri" onclick="conectar()">Conectar</button>
+  </div>
+</section>
+
+<!-- com igreja -->
+<section id="comIgreja" hidden>
+  <div class="card">
+    <div class="ok">● Igreja conectada</div>
+    <h2>Seu widget mostra isto</h2>
+    <p>As músicas e a escala do próximo culto. Atualiza sozinho a cada 30 minutos e sempre que você abre este app.</p>
+    <div class="wid" id="previa">
+      <div class="wid-h"><i><svg viewBox="28 26 44 48"><path fill="#fff" d="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z"/><path fill="#fff" d="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z"/><path fill="#fff" d="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z"/></svg></i><span>Um Só Corpo</span><em id="pvData">…</em></div>
+      <small>MÚSICAS</small><ol id="pvMusicas"><li>Carregando…</li></ol>
+      <small>ESCALA</small><div class="esc" id="pvEscala"></div>
+    </div>
+    <button class="btn pri" id="btnWidget" onclick="adicionarWidget()">＋ Adicionar o widget à tela inicial</button>
+    <p class="erro" id="avisoWidget"></p>
+    <button class="btn sec" onclick="P.abrirPortal()">Abrir o portal da igreja</button>
+    <button class="btn sec" onclick="atualizar()">Atualizar agora</button>
+  </div>
+  <div class="card" id="manual">
+    <h2>Pôr o widget pela tela inicial</h2>
+    <ol class="passos">
+      <li>Segure o dedo num <b>espaço vazio</b> da tela inicial.</li>
+      <li>Toque em <b>Widgets</b>.</li>
+      <li>Procure <b>Um Só Corpo</b>, segure o widget e solte onde quiser.</li>
+      <li>Para aumentar ou diminuir, segure o widget e arraste as bordas.</li>
+    </ol>
+  </div>
+  <button class="link" onclick="trocar()">Trocar de igreja</button>
+</section>
+
+<script>
+var BANCO='https://firestore.googleapis.com/v1/projects/ministerio-de-louvor-e2eb3/databases/(default)/documents/ministerios/';
+var GRUPOS=[['vocal','Vocal'],['instrumental','Instrumental'],['multimidia','Multimídia'],['midia','Mídia/Som']];
+var P=(function(){ try{ var C=window.Capacitor; if(C&&C.isNativePlatform&&C.isNativePlatform()) return (C.Plugins&&C.Plugins.UmSoCorpo)||(C.registerPlugin?C.registerPlugin('UmSoCorpo'):null); }catch(e){} return null; })()||{
+  /* fora do celular (teste no navegador) */
+  estado:function(){ return Promise.resolve({id:localStorage.getItem('id')||'',widgets:0,podeFixar:false}); },
+  salvarId:function(o){ localStorage.setItem('id',o.id); return Promise.resolve(); },
+  atualizar:function(){ return Promise.resolve(); }, pedirWidget:function(){ return Promise.resolve({ok:false}); },
+  abrirPortal:function(){ return Promise.resolve(); }
+};
+var _id='';
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function texto(v){ return v ? (v.stringValue!=null ? v.stringValue : v.integerValue!=null ? String(v.integerValue) : '') : ''; }
+function lista(f,k){ return (f&&f[k]&&f[k].arrayValue&&f[k].arrayValue.values)||[]; }
+function domingo(s){
+  var a=new Date().getFullYear(), j4=new Date(a,0,4), d4=(j4.getDay()+6)%7, d=new Date(j4);
+  d.setDate(j4.getDate()-d4+(s-1)*7+6);
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+}
+function previa(){
+  if(!_id) return;
+  fetch(BANCO+encodeURIComponent(_id)+'?mask.fieldPaths=programacao').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){
+    var f=j.fields&&j.fields.programacao&&j.fields.programacao.mapValue&&j.fields.programacao.mapValue.fields;
+    if(!f){ $('pvMusicas').innerHTML='<li>O repertório ainda não foi publicado.</li>'; $('pvEscala').textContent=''; $('pvData').textContent=''; return; }
+    var s=parseInt(texto(f.semana),10); $('pvData').textContent=s?'Domingo '+domingo(s):'';
+    var ms=lista(f,'repertorio').map(function(m){ return texto(m.mapValue&&m.mapValue.fields&&m.mapValue.fields.nome).trim(); }).filter(Boolean);
+    $('pvMusicas').innerHTML=ms.length?ms.map(function(n,i){ return '<li><b>'+(i+1)+'</b>'+esc(n)+'</li>'; }).join(''):'<li>O repertório ainda não foi publicado.</li>';
+    var es=GRUPOS.map(function(g){ var n=lista(f,g[0]).map(texto).filter(function(x){ return x.trim(); }); return n.length?'<div><span>'+g[1]+':</span> '+esc(n.join(', '))+'</div>':''; }).join('');
+    $('pvEscala').innerHTML=es||'A escala ainda não foi publicada.';
+  }).catch(function(e){
+    $('pvMusicas').innerHTML='<li>'+(String(e.message)==='404'?'Igreja não encontrada. Confira o link.':'Sem internet agora. O widget mostra a última lista que conseguiu.')+'</li>';
+  });
+}
+function mostrar(){
+  return P.estado().then(function(e){
+    _id=e.id||'';
+    $('semIgreja').hidden=!!_id; $('comIgreja').hidden=!_id;
+    $('btnWidget').hidden=!e.podeFixar;
+    $('avisoWidget').textContent=e.widgets?'O widget já está na sua tela inicial ('+e.widgets+').':'';
+    if(_id) previa();
+  });
+}
+function idDoLink(t){
+  t=String(t||'').trim(); if(!t) return '';
+  var m=/[?&]id=([^&#\s]+)/.exec(t); if(m) return decodeURIComponent(m[1]);
+  return /^[A-Za-z0-9_-]{6,}$/.test(t)?t:'';
+}
+function conectar(){
+  var id=idDoLink($('link').value);
+  if(!id){ $('erroLink').textContent='Não achei a igreja nesse link. Ele precisa ter "?id=" no final.'; return; }
+  $('erroLink').textContent='';
+  P.salvarId({id:id}).then(mostrar);
+}
+function trocar(){ $('link').value=''; $('semIgreja').hidden=false; $('comIgreja').hidden=true; }
+function atualizar(){ P.atualizar().then(function(){ previa(); }); }
+function adicionarWidget(){
+  P.pedirWidget().then(function(r){
+    $('avisoWidget').textContent=r&&r.ok?'Confirme no aviso do Android para pôr o widget na tela inicial.':'Seu celular não deixa pôr o widget por aqui. Use o passo a passo abaixo.';
+  });
+}
+window.addEventListener('umsocorpoIgreja',mostrar);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) mostrar(); });
+mostrar();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nota musical (colcheias ligadas), branca -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="44" android:viewportHeight="48">
+    <group android:translateX="-28" android:translateY="-26">
+        <path android:fillColor="#FFFFFF" android:pathData="M44,34 L68,29 L68,36 L44,41 Z M44,36 L47.5,36 L47.5,68 L44,68 Z M64.5,31 L68,31 L68,63 L64.5,63 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M32.6,69.5 A7.6,5.6 -20 1,0 47.4,66.5 A7.6,5.6 -20 1,0 32.6,69.5 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M53.1,64.5 A7.6,5.6 -20 1,0 67.9,61.5 A7.6,5.6 -20 1,0 53.1,64.5 Z" />
+    </group>
+</vector>
