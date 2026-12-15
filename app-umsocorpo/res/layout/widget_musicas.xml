@@ -18,11 +18,9 @@
         android:gravity="center_vertical">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:padding="4dp"
-            android:background="@drawable/widget_selo"
-            android:src="@drawable/icone_nota"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:src="@drawable/icone_logo"
             android:contentDescription="Um Só Corpo" />
 
         <TextView

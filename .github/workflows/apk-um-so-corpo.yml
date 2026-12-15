@@ -63,8 +63,9 @@ jobs:
           cp nativo/*.java $D/
           ls $D
 
-      - name: Colocar o layout do widget e o ícone
+      - name: Colocar o layout do widget, o ícone e a tela de abertura
         run: |
+          rm -f android/app/src/main/res/drawable*/splash.png
           cp -r res/. android/app/src/main/res/
           find android/app/src/main/res -name 'widget_*' -o -name 'icone_*' -o -name 'umsocorpo.xml'
 
