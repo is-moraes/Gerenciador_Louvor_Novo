@@ -722,6 +722,11 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .aceite-sair{ background:none; border:1px solid var(--border); color:var(--fg2); }
   .aceite-ok{ background:var(--grad); border:none; color:#fff; }
   .aceite-ok[disabled]{ opacity:.45; cursor:default; }
+  .nv-ger-item{ padding:.7rem 0; border-top:1px solid var(--border); }
+  .nv-ger-item:first-of-type{ border-top:0; padding-top:.2rem; }
+  .nv-ger-item h4{ margin:0 0 .3rem; font-size:.95rem; color:var(--fg); }
+  .nv-ger-item p{ margin:0; font-size:.86rem; line-height:1.55; color:var(--fg2); }
+  .nv-ger-link{ display:inline-flex; align-items:center; gap:.4rem; margin-top:.55rem; font-size:.84rem; font-weight:700; color:var(--accent); text-decoration:none; }
   .link-primeiro{ display:block; margin:.6rem auto 0; background:none; border:none; color:var(--accent); font-family:var(--font); font-size:.82rem; font-weight:700; cursor:pointer; }
   /* permissões da equipe */
   .perm-oculto{ display:none !important; }
@@ -5122,11 +5127,43 @@ function aplicarRecursos(){
     carregarPastasMt();
     cfPreencher();
     if(permissoes===null) aceiteVerificar(u);
+    novidadesVerificar();
   };
   var _gs=gerarPlaylistSpotify, _gy=gerarPlaylistYoutube;
   gerarPlaylistSpotify=function(){ if(!temRecurso('playlistSp')) return alert('A Lista Spotify não está no seu plano.'); return _gs.apply(this,arguments); };
   gerarPlaylistYoutube=function(){ if(!temRecurso('playlistYt')) return alert('A Lista YouTube não está no seu plano.'); return _gy.apply(this,arguments); };
 })();
+
+/* ══ NOVIDADES: aviso escrito no admin.html (config/novidades) que aparece uma vez por aparelho ══ */
+var _nvGerFeito=false;
+function novidadesVerificar(){
+  if(_nvGerFeito) return; _nvGerFeito=true;
+  setTimeout(function tentar(){
+    if(document.getElementById('aceiteOv')){ setTimeout(tentar,2000); return; } // espera o aceite dos termos
+    db.collection('config').doc('novidades').get().then(function(d){
+      var vistas=[]; try{ vistas=JSON.parse(localStorage.getItem('usc_g_nv_vistas')||'[]'); }catch(e){}
+      var itens=((d.exists&&d.data().itens)||[]).filter(function(n){
+        return n && n.ativo!==false && n.onde && n.onde.gerenciador && vistas.indexOf(n.id)<0 && (!n.em || Date.now()-n.em < 120*864e5);
+      }).sort(function(a,b){ return (b.em||0)-(a.em||0); }).slice(0,3);
+      if(!itens.length || document.getElementById('nvGerOv')) return;
+      var ov=document.createElement('div'); ov.className='aceite-ov'; ov.id='nvGerOv';
+      ov.innerHTML='<div class="aceite-box" role="dialog" aria-modal="true" aria-labelledby="nvGerTit">'+
+        '<h3 id="nvGerTit"><i class="fa-solid fa-bullhorn"></i> '+(itens.length>1?'Novidades':'Novidade')+' do Um Só Corpo</h3>'+
+        itens.map(function(n){
+          return '<div class="nv-ger-item"><h4>'+plEsc(n.titulo)+'</h4><p>'+plEsc(n.texto).replace(/\n/g,'<br>')+'</p>'+
+            (n.link?'<a class="nv-ger-link" href="'+plEsc(n.link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> '+plEsc(n.botao||'Abrir')+'</a>':'')+'</div>';
+        }).join('')+
+        '<div class="aceite-acoes" style="margin-top:1rem;"><button type="button" class="aceite-ok" id="nvGerOk">Entendi</button></div></div>';
+      function fechar(){
+        try{ localStorage.setItem('usc_g_nv_vistas', JSON.stringify(vistas.concat(itens.map(function(n){ return n.id; })).slice(-60))); }catch(e){}
+        ov.remove();
+      }
+      document.body.appendChild(ov);
+      document.getElementById('nvGerOk').addEventListener('click', fechar);
+      ov.addEventListener('click', function(e){ if(e.target===ov) fechar(); });
+    }).catch(function(){});
+  }, 2500);
+}
 
 /* ══ TERMOS E PRIVACIDADE: o líder aceita uma vez (e de novo quando a versão mudar) ══ */
 var TERMOS_VERSAO='1.0';

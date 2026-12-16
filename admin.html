@@ -160,6 +160,26 @@
   .pl-card .pl-acoes { display:flex; gap:.4rem; margin-top:auto; padding-top:.3rem; }
   .pl-novo { border-style:dashed; align-items:center; justify-content:center; cursor:pointer; color:var(--fg2); font-weight:700; min-height:150px; }
   .pl-novo:hover { border-color:var(--accent); color:var(--accent); }
+  /* Novidades (avisos para portal e gerenciador) */
+  .nv-form { display:grid; gap:.6rem; }
+  .nv-form input[type=text], .nv-form input[type=url], .nv-form textarea { width:100%; padding:.6rem .85rem; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); color:var(--fg); font-family:var(--font); font-size:.88rem; outline:none; }
+  .nv-form textarea { resize:vertical; min-height:90px; line-height:1.5; }
+  .nv-form input:focus, .nv-form textarea:focus { border-color:var(--accent); }
+  .nv-linha { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  @media(max-width:600px){ .nv-linha{ grid-template-columns:1fr; } }
+  .nv-onde { display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; align-items:center; font-size:.85rem; }
+  .nv-onde label { display:flex; align-items:center; gap:.4rem; cursor:pointer; }
+  .nv-onde input { width:17px; height:17px; accent-color:var(--accent); }
+  .nv-onde .btn-add { margin-left:auto; }
+  .nv-lista { margin-top:1rem; display:grid; gap:.6rem; }
+  .nv-item { border:1px solid var(--border); border-radius:var(--radius-sm); padding:.75rem .9rem; background:var(--bg); display:flex; gap:.8rem; align-items:flex-start; }
+  .nv-item.off { opacity:.55; }
+  .nv-item .nv-txt { flex:1; min-width:0; }
+  .nv-item b { display:block; font-size:.9rem; }
+  .nv-item p { margin:.2rem 0 .35rem; font-size:.8rem; color:var(--fg2); white-space:pre-line; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .nv-chip { display:inline-block; font-size:.68rem; font-weight:700; padding:.1rem .5rem; border-radius:20px; margin-right:.3rem; background:rgba(99,102,241,.12); color:var(--accent); }
+  .nv-chip.data { background:none; color:var(--fg2); font-weight:500; padding-left:0; }
+  .nv-acoes { display:flex; flex-direction:column; gap:.35rem; }
   .contato-linha { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); font-size:.85rem; }
   .contato-linha input { flex:1; min-width:200px; padding:.55rem .8rem; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--radius-sm); color:var(--fg); font-family:var(--font); font-size:.88rem; outline:none; }
   .fld { display:flex; flex-direction:column; gap:.3rem; margin-bottom:.7rem; }
@@ -274,6 +294,29 @@
       <button class="btn-add" id="btnSalvarContato" style="padding:.55rem 1rem;"><i class="fa-solid fa-check"></i> Salvar</button>
     </div>
     <p class="msg-feedback" id="msgPlanos"></p>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2><i class="fa-solid fa-bullhorn"></i> Novidades (avisos)</h2>
+      <span style="font-size:.78rem;color:var(--fg2);">Aparece <b>uma vez</b> para cada pessoa, ao abrir o portal ou o gerenciador, em todas as igrejas.</span>
+    </div>
+    <div class="nv-form">
+      <input type="text" id="nvTitulo" maxlength="80" placeholder="Título. Ex.: Agora o Um Só Corpo tem app para Android!">
+      <textarea id="nvTexto" maxlength="700" placeholder="Texto do aviso (pode pular linha)"></textarea>
+      <div class="nv-linha">
+        <input type="url" id="nvLink" placeholder="Link (opcional). Ex.: o PDF do informativo">
+        <input type="text" id="nvBotao" maxlength="40" placeholder="Texto do botão do link. Ex.: Ver o passo a passo">
+      </div>
+      <div class="nv-onde">
+        <span style="color:var(--fg2);">Mostrar no:</span>
+        <label><input type="checkbox" id="nvPortal" checked> Portal (membros)</label>
+        <label><input type="checkbox" id="nvGer" checked> Gerenciador (líderes e equipe)</label>
+        <button class="btn-add" id="btnNvPublicar"><i class="fa-solid fa-paper-plane"></i> Publicar aviso</button>
+      </div>
+    </div>
+    <div class="nv-lista" id="nvLista"></div>
+    <p class="msg-feedback" id="msgNv"></p>
   </div>
 
   <div class="card migra-card oculto" id="cardMigrar">
@@ -613,7 +656,7 @@
     document.getElementById('telaLoginAdm').classList.add('oculto');
     document.getElementById('painelAdm').classList.remove('oculto');
     document.getElementById('btnLogoutAdm').classList.remove('oculto');
-    if (!_painelAberto) { _painelAberto = true; carregarMinisterios(); carregarPlanos(); }
+    if (!_painelAberto) { _painelAberto = true; carregarMinisterios(); carregarPlanos(); carregarNovidades(); }
   }
 
   function logoutAdm() { auth.signOut().then(function(){ location.reload(); }); }
@@ -951,6 +994,53 @@
       alert('Erro ao salvar: ' + msgAuth(err));
     });
   });
+
+  /* ===== Novidades (config/novidades): aviso que aparece uma vez no portal e/ou no gerenciador ===== */
+  var cfgNovRef = db.collection('config').doc('novidades');
+  var NOVIDADES = [];
+  function nvMsg(cls, t){ var m=document.getElementById('msgNv'); m.className='msg-feedback'+(cls?' '+cls:''); m.textContent=t||''; if(cls==='ok') setTimeout(function(){ if(m.textContent===t) m.textContent=''; },3500); }
+  function carregarNovidades(){
+    cfgNovRef.onSnapshot(function(doc){
+      NOVIDADES = (doc.exists && doc.data().itens) || [];
+      renderNovidades();
+    }, function(err){ nvMsg('err','Não consegui ler as novidades: '+msgAuth(err)); });
+  }
+  function renderNovidades(){
+    var el=document.getElementById('nvLista');
+    if(!NOVIDADES.length){ el.innerHTML='<p style="font-size:.82rem;color:var(--fg2);margin:0;">Nenhum aviso publicado ainda.</p>'; return; }
+    el.innerHTML = NOVIDADES.slice().sort(function(a,b){ return (b.em||0)-(a.em||0); }).map(function(n){
+      var onde=(n.onde&&n.onde.portal?'<span class="nv-chip">Portal</span>':'')+(n.onde&&n.onde.gerenciador?'<span class="nv-chip">Gerenciador</span>':'');
+      var dt=n.em?new Date(n.em).toLocaleDateString('pt-BR'):'';
+      var ativo=n.ativo!==false;
+      return '<div class="nv-item'+(ativo?'':' off')+'"><div class="nv-txt"><b>'+escH(n.titulo)+'</b><p>'+escH(n.texto)+'</p>'+onde+'<span class="nv-chip data">'+dt+(ativo?'':' · desativado')+'</span></div>'+
+        '<div class="nv-acoes"><button class="btn-sm '+(ativo?'btn-bloquear':'btn-renovar')+'" onclick="nvAlternar(\''+escH(n.id)+'\')"><i class="fa-solid fa-'+(ativo?'eye-slash':'eye')+'"></i> '+(ativo?'Desativar':'Ativar')+'</button>'+
+        '<button class="btn-sm btn-bloquear" onclick="nvExcluir(\''+escH(n.id)+'\')"><i class="fa-solid fa-trash"></i> Excluir</button></div></div>';
+    }).join('');
+  }
+  function salvarNovidades(lista){ return cfgNovRef.set({ itens:lista, atualizadoEm:Date.now() }).then(function(){ NOVIDADES=lista; renderNovidades(); }); }
+  document.getElementById('btnNvPublicar').addEventListener('click', function(){
+    var t=document.getElementById('nvTitulo').value.trim(), x=document.getElementById('nvTexto').value.trim();
+    var link=document.getElementById('nvLink').value.trim(), bot=document.getElementById('nvBotao').value.trim();
+    var po=document.getElementById('nvPortal').checked, ge=document.getElementById('nvGer').checked;
+    if(!t||!x){ nvMsg('err','⚠ Escreva o título e o texto do aviso.'); return; }
+    if(!po&&!ge){ nvMsg('err','⚠ Escolha onde o aviso vai aparecer.'); return; }
+    if(link && !/^https?:\/\//i.test(link)){ nvMsg('err','⚠ O link precisa começar com https://'); return; }
+    var item={ id:'nv'+Date.now(), titulo:t, texto:x, link:link, botao:bot, onde:{portal:po, gerenciador:ge}, ativo:true, em:Date.now() };
+    var b=this; b.disabled=true;
+    salvarNovidades([item].concat(NOVIDADES)).then(function(){
+      ['nvTitulo','nvTexto','nvLink','nvBotao'].forEach(function(i){ document.getElementById(i).value=''; });
+      nvMsg('ok','✓ Aviso publicado. Cada pessoa vai vê-lo uma vez, na próxima vez que abrir.');
+    }).catch(function(e){ nvMsg('err','Não consegui publicar: '+msgAuth(e)); }).then(function(){ b.disabled=false; });
+  });
+  window.nvAlternar=function(id){
+    salvarNovidades(NOVIDADES.map(function(n){ return n.id===id ? Object.assign({}, n, {ativo:n.ativo===false}) : n; }))
+      .catch(function(e){ nvMsg('err','Não consegui salvar: '+msgAuth(e)); });
+  };
+  window.nvExcluir=function(id){
+    if(!confirm('Excluir este aviso? Quem ainda não viu não vai mais vê-lo.')) return;
+    salvarNovidades(NOVIDADES.filter(function(n){ return n.id!==id; }))
+      .catch(function(e){ nvMsg('err','Não consegui excluir: '+msgAuth(e)); });
+  };
 
   /* ===== Planos e preços (config/planos) ===== */
   function fmtPreco(v){ return (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }

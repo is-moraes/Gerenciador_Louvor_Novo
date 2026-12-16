@@ -1147,6 +1147,13 @@ body:not([data-theme="claro"]) .ua-tag{color:#3ddc84}
 .ua-baixar{border:0;background:#3ddc84;color:#06301a;box-shadow:0 6px 18px #3ddc8444}
 .ua-abrir{border:1px solid var(--line);background:var(--surface2);color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.ua-wid,.ua-dedo,.ua-ov.aberto,.ua-box{animation:none}}
+.fl-ic i{color:#f3d39a;font-size:18px}
+.fl-sub{display:block;font-size:.72rem;color:var(--fg2);font-weight:600;margin-top:.1rem}
+.nv-item{padding:.75rem 0;border-top:1px solid var(--line)}
+.nv-item:first-child{border-top:0;padding-top:0}
+.nv-item h4{margin:0 0 .3rem!important}
+.nv-link{display:inline-flex;align-items:center;gap:.4rem;margin-top:.55rem;font-size:.84rem;font-weight:700;color:var(--accent);text-decoration:none}
+.ua-pe .ua-ok{border:0;background:linear-gradient(135deg,#4f7cff,#7c5cff);color:#fff;box-shadow:0 6px 18px #4f7cff40}
 .ua-box.modo-app .ua-so-site{display:none!important}
 .ua-box:not(.modo-app) .ua-so-app{display:none!important}
 .ua-mini .wl{display:flex;flex-direction:column;gap:4px}
@@ -1806,6 +1813,7 @@ function copiarLinkAtual(){
 
   _idMin=id||'';
   appAvisar();
+  avisosIniciaisUsc();
   try{ var _bc=id&&localStorage.getItem('mlBanner:'+id); if(_bc){ _bannerCfg=JSON.parse(_bc); aplicarBanner(); } }catch(e){}
   if(!id){renderErroGeral('fa-link-slash','Link Inválido','Solicite o link correto ao seu líder.');return;}
 
@@ -3389,6 +3397,82 @@ function appAvisar(){
   location.href='umsocorpo://app?'+msg;
 }
 function pedirWidgetUsc(){ location.href='umsocorpo://pedir-widget'; }
+
+/* ══ Folhas (pop-up de baixo) dos avisos: uma de cada vez, em fila ══ */
+var _filaFl=[];
+function enfileirarFolha(o){ _filaFl.push(o); if(!document.querySelector('.fl-usc')) proximaFolha(); }
+function proximaFolha(){
+  var o=_filaFl.shift(); if(!o) return;
+  var ov=document.createElement('div'); ov.className='ua-ov aberto fl-usc'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+  ov.innerHTML='<div class="ua-box"><div class="ua-cab"><div class="ua-ic fl-ic">'+(o.icone||'')+'</div><div><b>'+esc(o.titulo)+'</b>'+(o.sub?'<span class="fl-sub">'+esc(o.sub)+'</span>':'')+'</div>'+
+    '<button class="ua-x" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="ua-corpo">'+o.html+'</div><div class="ua-pe"></div></div>';
+  var pe=ov.querySelector('.ua-pe'), fechado=false;
+  function fechar(){
+    if(fechado) return; fechado=true; ov.remove();
+    if(!document.querySelector('.ua-ov.aberto')) document.body.style.overflow='';
+    if(o.aoFechar) o.aoFechar();
+    setTimeout(proximaFolha,400);
+  }
+  (o.botoes||[]).forEach(function(b){ var x=document.createElement('button'); x.type='button'; x.className=b.cls||'ua-abrir'; x.innerHTML=b.html; x.onclick=function(){ if(b.fn) b.fn(); fechar(); }; pe.appendChild(x); });
+  ov.querySelector('.ua-x').onclick=fechar;
+  ov.addEventListener('click',function(e){ if(e.target===ov) fechar(); });
+  document.body.appendChild(ov); document.body.style.overflow='hidden';
+}
+function simboloUsc(){ var s=document.querySelector('.usc-sym'); return s?s.outerHTML:'<i class="fa-solid fa-mobile-screen"></i>'; }
+
+/* ══ Versão nova do app (só dentro do app Android). O app conta a versão no user agent: "UmSoCorpoApp/1.0.N".
+   Apps instalados antes disso só dizem "UmSoCorpoApp" (versão 0): para eles o botão abre o download no navegador. ══ */
+var APP_USC_API='https://api.github.com/repos/is-moraes/Gerenciador_Louvor_Novo/releases/tags/app-umsocorpo';
+function versaoAppUsc(){ var m=/UmSoCorpoApp(?:\/1\.0\.(\d+))?/.exec(navigator.userAgent); return m?(m[1]?+m[1]:0):null; }
+function atualizarAppUsc(){
+  var v=versaoAppUsc();
+  location.href = v>0 ? 'umsocorpo://atualizar?u='+encodeURIComponent(APP_USC_APK) : APP_USC_APK;
+}
+function checarVersaoAppUsc(){
+  var v=versaoAppUsc(); if(v===null) return;
+  var c=null; try{ c=JSON.parse(localStorage.getItem('usc_app_ultima')||'null'); }catch(e){}
+  var pega = (c && Date.now()-c.em < 3*3600e3) ? Promise.resolve(c.n) :
+    fetch(APP_USC_API,{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      var t=j&&/Vers[aã]o 1\.0\.(\d+)/.exec(j.body||''); if(!t) return 0;
+      try{ localStorage.setItem('usc_app_ultima',JSON.stringify({n:+t[1],em:Date.now()})); }catch(e){}
+      return +t[1];
+    }).catch(function(){ return 0; });
+  pega.then(function(n){
+    if(!(n>v)) return;
+    var chave='usc_app_adiar_'+n, ad=0; try{ ad=+(localStorage.getItem(chave)||0); }catch(e){}
+    if(Date.now()-ad < 20*3600e3) return; // "Depois": avisa de novo no dia seguinte
+    var atualizou=false;
+    enfileirarFolha({ titulo:'Nova versão do app', sub:'Versão 1.0.'+n+' disponível', icone:simboloUsc(),
+      html:'<p>Saiu uma versão nova do aplicativo <b>Um Só Corpo</b>, com melhorias.</p><p style="margin-top:.5rem"><b>Não precisa desinstalar</b>: toque em <b>Atualizar agora</b> e confirme no aviso do Android. A sua igreja e o widget continuam como estão.</p>'+
+        (v>0?'':'<p class="ua-nota" style="margin-top:.7rem"><i class="fa-solid fa-circle-info"></i> Desta vez o download abre no navegador: abra o arquivo baixado e toque em <b>Instalar</b>. Nas próximas, o próprio app cuida disso.</p>'),
+      botoes:[{html:'<i class="fa-solid fa-download"></i> Atualizar agora', cls:'ua-baixar', fn:function(){ atualizou=true; atualizarAppUsc(); }},
+              {html:'Depois', cls:'ua-abrir'}],
+      aoFechar:function(){ if(!atualizou){ try{ localStorage.setItem(chave,String(Date.now())); }catch(e){} } } });
+  });
+}
+
+/* ══ Novidades: aviso escrito no admin.html (config/novidades) que aparece uma vez por aparelho ══ */
+function novidadesUsc(){
+  db.collection('config').doc('novidades').get().then(function(d){
+    var vistas=[]; try{ vistas=JSON.parse(localStorage.getItem('usc_nv_vistas')||'[]'); }catch(e){}
+    var itens=((d.exists&&d.data().itens)||[]).filter(function(n){
+      return n && n.ativo!==false && n.onde && n.onde.portal && vistas.indexOf(n.id)<0 && (!n.em || Date.now()-n.em < 120*864e5);
+    }).sort(function(a,b){ return (b.em||0)-(a.em||0); }).slice(0,3);
+    if(!itens.length) return;
+    enfileirarFolha({ titulo:itens.length>1?'Novidades':'Novidade', sub:'Um Só Corpo', icone:'<i class="fa-solid fa-bullhorn"></i>',
+      html:itens.map(function(n){
+        return '<div class="nv-item"><h4>'+esc(n.titulo)+'</h4><p>'+esc(n.texto).replace(/\n/g,'<br>')+'</p>'+
+          (n.link?'<a class="nv-link" href="'+esc(n.link)+'" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> '+esc(n.botao||'Abrir')+'</a>':'')+'</div>';
+      }).join(''),
+      botoes:[{html:'Entendi', cls:'ua-ok'}],
+      aoFechar:function(){ try{ localStorage.setItem('usc_nv_vistas',JSON.stringify(vistas.concat(itens.map(function(n){ return n.id; })).slice(-60))); }catch(e){} } });
+  }).catch(function(){});
+}
+var _avisosUsc=false;
+function avisosIniciaisUsc(){
+  if(_avisosUsc) return; _avisosUsc=true;
+  setTimeout(function(){ checarVersaoAppUsc(); novidadesUsc(); }, 2500);
+}
 (function(){
   if(!emAppUsc()) return;
   document.documentElement.classList.add('app-nativo');

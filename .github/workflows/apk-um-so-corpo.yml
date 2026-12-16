@@ -52,6 +52,10 @@ jobs:
       - name: Criar o projeto Android (se ainda não existir)
         run: if [ ! -d android ]; then npx cap add android; fi
 
+      # O app conta a versão para o portal ("UmSoCorpoApp/1.0.N" no user agent): assim o portal avisa quando há versão nova
+      - name: Versão do app no user agent
+        run: node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.appendUserAgent='UmSoCorpoApp/1.0.${{ github.run_number }}';fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));console.log(c.appendUserAgent)"
+
       - name: Copiar a pasta www para dentro do Android
         run: npx cap sync android
 
@@ -86,6 +90,10 @@ jobs:
           if(!x.includes('TarefaWidget')){
             const tarefa='<service android:name=\".TarefaWidget\" android:permission=\"android.permission.BIND_JOB_SERVICE\" android:exported=\"false\"/>';
             x=x.replace('</application>', tarefa+'</application>');
+          }
+          // Atualizar sem desinstalar: o app baixa o APK novo e abre o instalador
+          if(!x.includes('REQUEST_INSTALL_PACKAGES')){
+            x=x.replace('<application', '<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>\n    <application');
           }
           if(!x.includes('RECEIVE_BOOT_COMPLETED')){
             x=x.replace('<application', '<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\"/>\n    <application');

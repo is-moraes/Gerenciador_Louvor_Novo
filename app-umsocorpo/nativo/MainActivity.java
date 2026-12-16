@@ -22,6 +22,7 @@ import com.getcapacitor.BridgeActivity;
 //   umsocorpo://app?id=X&tema=T    o portal (dentro do app) avisa a igreja e o tema
 //   umsocorpo://pedir-widget       o portal pede para pôr o widget na tela inicial
 //   umsocorpo://abrir?u=intent://… abre outro app (ex.: Meu Retorno), com plano B
+//   umsocorpo://atualizar?u=<APK>   baixa a versão nova do app e abre o instalador (sem desinstalar)
 public class MainActivity extends BridgeActivity {
     private boolean pronto = false;
 
@@ -66,6 +67,7 @@ public class MainActivity extends BridgeActivity {
         }
         if ("pedir-widget".equals(acao)) { pedirWidget(); return; }
         if ("abrir".equals(acao)) { abrirOutroApp(u.getQueryParameter("u")); return; }
+        if ("atualizar".equals(acao)) { Atualizador.baixar(this, u.getQueryParameter("u"), "um-so-corpo.apk"); return; }
 
         // "widget" (vindo do portal no navegador) ou "portal" (toque no widget)
         if (temId) {

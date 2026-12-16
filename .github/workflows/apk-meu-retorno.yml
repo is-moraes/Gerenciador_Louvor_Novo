@@ -48,6 +48,10 @@ jobs:
       - name: Criar o projeto Android (se ainda não existir)
         run: if [ ! -d android ]; then npx cap add android; fi
 
+      # O app conta a versão ("MeuRetornoApp/1.0.N" no user agent): assim ele avisa quando há versão nova
+      - name: Versão do app no user agent
+        run: node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('capacitor.config.json','utf8'));c.appendUserAgent='MeuRetornoApp/1.0.${{ github.run_number }}';fs.writeFileSync('capacitor.config.json',JSON.stringify(c,null,2));console.log(c.appendUserAgent)"
+
       - name: Copiar a pasta www para dentro do Android
         run: npx cap sync android
 
@@ -77,7 +81,8 @@ jobs:
           }
           // Gravar o retorno: o app precisa poder usar a entrada de áudio (cabo/interface USB ou microfone)
           // Wi-Fi da mesa: pedir a rede Wi-Fi mesmo sem internet (plugin RedeMesa)
-          for (const perm of ['android.permission.RECORD_AUDIO','android.permission.MODIFY_AUDIO_SETTINGS','android.permission.ACCESS_NETWORK_STATE','android.permission.CHANGE_NETWORK_STATE']) {
+          // Atualizar sem desinstalar: baixar o APK novo e abrir o instalador (plugin Atualizador)
+          for (const perm of ['android.permission.RECORD_AUDIO','android.permission.MODIFY_AUDIO_SETTINGS','android.permission.ACCESS_NETWORK_STATE','android.permission.CHANGE_NETWORK_STATE','android.permission.REQUEST_INSTALL_PACKAGES']) {
             if (!x.includes(perm)) { x=x.replace('</manifest>','    <uses-permission android:name=\"'+perm+'\" />\n</manifest>'); fs.writeFileSync(p,x); }
           }
           console.log(x.includes('RECORD_AUDIO')?'ok: gravar audio':'FALHOU gravar audio');
@@ -85,6 +90,13 @@ jobs:
           console.log(x.includes('meuretorno')?'ok: meuretorno://':'FALHOU');
           console.log(x.includes('usesCleartextTraffic')?'ok: conexao local (ws://) liberada':'FALHOU cleartext');
           "
+
+      # Cada APK novo com número maior (o mesmo da release), para instalar por cima do anterior
+      - name: Número da versão
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
+          grep -E "versionCode|versionName" $G
 
       # Sempre a MESMA chave de assinatura, para cada APK novo instalar por cima do antigo
       - name: Usar chave de assinatura fixa
