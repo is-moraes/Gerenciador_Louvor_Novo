@@ -1102,11 +1102,12 @@ body:not([data-theme="claro"]) .ua-tag{color:#3ddc84}
 .ua-tela::after{content:'';position:absolute;top:9px;right:16px;width:22px;height:7px;border-radius:2px;border:1px solid #fff9}
 .ua-wid{background:linear-gradient(135deg,#1b2246,#0c0f24);border:1px solid #2c3560;border-radius:16px;padding:9px 10px;color:#f2f4fb;box-shadow:0 0 0 2px #7c5cff66,0 8px 20px rgba(0,0,0,.4);animation:uaBrilho 2.4s ease-in-out infinite}
 @keyframes uaBrilho{50%{box-shadow:0 0 0 4px #7c5cff33,0 8px 20px rgba(0,0,0,.4)}}
-.ua-wid-h{display:flex;align-items:center;gap:5px;font:700 8.5px/1.2 system-ui}
+.ua-wid-h{display:flex;align-items:center;gap:4px;font:700 8.5px/1.2 system-ui}
 .ua-wid-h i{width:15px;height:15px;display:flex;align-items:center;justify-content:center;--lg-p:#f1e2c9;--lg-c1:#f3d39a;--lg-c2:#c48a45}
 .ua-wid-h i svg{width:15px;height:15px}
-.ua-wid-h span{flex:1}
-.ua-wid-h em{font-style:normal;font-size:7px;background:#26306a;color:#c9d3ff;padding:1px 5px;border-radius:9px}
+.ua-wid-h span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ua-wid-h em{font-style:normal;font-size:6.5px;background:#26306a;color:#c9d3ff;padding:1px 4px;border-radius:9px;white-space:nowrap}
+.ua-wid-h .ua-rf{flex-shrink:0;width:13px;height:13px;border-radius:50%;background:#26306a;color:#c9d3ff;font-size:8px;display:flex;align-items:center;justify-content:center}
 .ua-wid small{display:block;margin-top:6px;font:800 6px/1 system-ui;letter-spacing:.12em;color:#8ea2ff}
 .ua-wid ol{list-style:none;padding:0;margin:3px 0 0}
 .ua-wid li{font:500 8.5px/1.55 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3405,7 +3406,7 @@ function abrirAppUsc(){
   var d=(typeof progs!=='undefined'&&progs[chave(semAtual)])||null, linhas=[];
   [['vocal','Vocal'],['instrumental','Instrumental']].forEach(function(g){ var n=(d&&d[g[0]]||[]).filter(Boolean); if(n.length) linhas.push('<div><span>'+g[1]+':</span> '+esc(n.slice(0,3).join(', '))+(n.length>3?'…':'')+'</div>'); });
   el('uaDemoEsc').innerHTML=linhas.join('')||'<div><span>Vocal:</span> Ana, João</div><div><span>Instrumental:</span> Pedro, Lia</div>';
-  try{ var dom=domingoISO(ano,semAtual); el('uaDemoData').textContent='Domingo '+String(dom.getDate()).padStart(2,'0')+'/'+String(dom.getMonth()+1).padStart(2,'0'); }catch(e){}
+  try{ var dom=domingoISO(ano,semAtual); el('uaDemoData').textContent='Dom. '+String(dom.getDate()).padStart(2,'0')+'/'+String(dom.getMonth()+1).padStart(2,'0'); }catch(e){}
   var sym=document.querySelector('.usc-sym'); /* o símbolo do Um Só Corpo, igual ao ícone do app */
   if(sym){ if(!el('uaIc').firstChild) el('uaIc').innerHTML=sym.outerHTML; if(!el('uaDemoIc').firstChild) el('uaDemoIc').innerHTML=sym.outerHTML; }
   var bx=document.querySelector('#uaOverlay .ua-box'); if(bx) bx.classList.toggle('modo-app',emAppUsc());
@@ -3824,7 +3825,7 @@ function alternarOrdem(){
       {t:'No Início, em <b>Acesso Rápido</b>, toque em <b>Widget</b>.', alvo:A('.quick .app-link'), antes:function(){ irPara('home'); return 300; }},
       'Toque em <b>Adicionar o widget</b> e confirme no aviso do Android.',
       'Se o aviso não aparecer: segure num espaço vazio da tela inicial › <b>Widgets</b> › <b>Um Só Corpo</b>.'
-     ], dica:'O widget atualiza sozinho a cada 30 minutos. Tocando nele, o app abre.'},
+     ], dica:'O widget atualiza sozinho a cada 15 minutos e, na hora, tocando no ↻ dele. Tocando no resto do widget, o app abre.'},
     /* ── Ouvir e estudar ── */
     {id:'ouvir', grupo:'Ouvir e estudar', ico:'fa-solid fa-play', titulo:'Ouvir as músicas do culto', resumo:'Vídeo, Spotify ou tudo em sequência',
      passos:[
@@ -4039,7 +4040,7 @@ function alternarOrdem(){
       <div class="ua-demo" aria-hidden="true">
         <div class="ua-cel"><div class="ua-tela">
           <div class="ua-wid">
-            <div class="ua-wid-h"><i id="uaDemoIc"></i><span>Um Só Corpo</span><em id="uaDemoData">Domingo</em></div>
+            <div class="ua-wid-h"><i id="uaDemoIc"></i><span>Um Só Corpo</span><em id="uaDemoData">Dom.</em><b class="ua-rf">↻</b></div>
             <small>MÚSICAS</small><ol id="uaDemoMus"></ol>
             <small>ESCALA</small><div class="ua-esc" id="uaDemoEsc"></div>
           </div>
@@ -4068,7 +4069,7 @@ function alternarOrdem(){
         <li><div class="ua-txt">Se o aviso não aparecer: segure o dedo num <b>espaço vazio</b> da tela inicial › <b>Widgets</b> › <b>Um Só Corpo</b>, segure o widget e solte na tela.</div>
           <div class="ua-mini" aria-hidden="true"><div class="wl"><span>Relógio</span><span class="on"><em></em>Um Só Corpo</span><span>Tempo</span></div></div></li>
       </ol>
-      <p class="ua-nota" id="uaNota"><i class="fa-solid fa-circle-info"></i> O widget atualiza sozinho a cada 30 minutos.<span class="ua-so-site"> No iPhone não tem app nem widget; dá para pôr o portal na tela inicial pelo Safari (Compartilhar › Adicionar à Tela de Início).</span></p>
+      <p class="ua-nota" id="uaNota"><i class="fa-solid fa-circle-info"></i> O widget atualiza sozinho a cada 15 minutos e, na hora, tocando no <b>↻</b> dele.<span class="ua-so-site"> No iPhone não tem app nem widget; dá para pôr o portal na tela inicial pelo Safari (Compartilhar › Adicionar à Tela de Início).</span></p>
     </div>
     <div class="ua-pe">
       <button class="ua-baixar ua-so-site" onclick="baixarAppUsc()"><i class="fa-solid fa-download"></i> Baixar o app (Android)</button>

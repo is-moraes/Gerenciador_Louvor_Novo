@@ -32,7 +32,8 @@ import java.util.Locale;
    por último (o mesmo que o portal mostra ao abrir).
    - Lê ministerios/{id}.programacao direto do Firestore (leitura pública,
      igual ao portal), sem login.
-   - Atualiza a cada 30 min (mínimo do Android) e sempre que o app abre.
+   - Atualiza a cada 15 min (TarefaWidget, mínimo do Android), sempre que o app abre
+     e no botão ↻ do próprio widget.
    - Guarda a última resposta: sem internet, mostra a última lista.
    - Tocar no widget abre o app, já no portal da igreja.
    ===================================================================== */
@@ -46,11 +47,37 @@ public class WidgetMusicas extends AppWidgetProvider {
     private static final int COR_NUM = Color.parseColor("#8EA2FF");
     private static final int COR_ROT = Color.parseColor("#A2ABC8");
 
+    /* toque no ↻ do widget */
+    public static final String ACAO_ATUALIZAR = "br.app.umsocorpo.app.ATUALIZAR_WIDGET";
+
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         desenhar(c, m, ids);
-        buscar(c, goAsync());
+        TarefaWidget.agendar(c);
+        buscar(c, goAsync(), null);
     }
+
+    @Override
+    public void onReceive(Context c, Intent intent) {
+        if (intent != null && ACAO_ATUALIZAR.equals(intent.getAction())) {
+            int[] ids = ids(c);
+            if (ids.length > 0) {
+                RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_musicas);
+                rv.setTextViewText(R.id.tvRodape, "Atualizando…");
+                AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(ids, rv);
+            }
+            buscar(c, goAsync(), null);
+            return;
+        }
+        super.onReceive(c, intent);
+    }
+
+    // primeiro widget colocado: liga a atualização a cada 15 min; último retirado: desliga
+    @Override
+    public void onEnabled(Context c) { TarefaWidget.agendar(c); }
+
+    @Override
+    public void onDisabled(Context c) { TarefaWidget.cancelar(c); }
 
     public static int quantos(Context c) {
         return ids(c).length;
@@ -64,10 +91,12 @@ public class WidgetMusicas extends AppWidgetProvider {
     public static void atualizarTodos(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         desenhar(c, m, ids(c));
-        buscar(c, null);
+        TarefaWidget.agendar(c);
+        buscar(c, null, null);
     }
 
-    private static void buscar(Context c, final PendingResult pr) {
+    /* busca a programação no banco e redesenha; "fim" avisa quem pediu (a tarefa de 15 min) */
+    static void buscar(Context c, final PendingResult pr, final Runnable fim) {
         final Context app = c.getApplicationContext();
         new Thread(new Runnable() {
             @Override
@@ -83,6 +112,7 @@ public class WidgetMusicas extends AppWidgetProvider {
                 } finally {
                     desenhar(app, AppWidgetManager.getInstance(app), ids(app));
                     if (pr != null) pr.finish();
+                    if (fim != null) fim.run();
                 }
             }
         }).start();
@@ -231,6 +261,9 @@ public class WidgetMusicas extends AppWidgetProvider {
         abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(c, 0, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         rv.setOnClickPendingIntent(R.id.raiz, pi);
+        Intent atualizar = new Intent(c, WidgetMusicas.class).setAction(ACAO_ATUALIZAR);
+        PendingIntent pa = PendingIntent.getBroadcast(c, 1, atualizar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        rv.setOnClickPendingIntent(R.id.btAtualizar, pa);
         m.updateAppWidget(ids, rv);
     }
 }

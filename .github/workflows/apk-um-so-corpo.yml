@@ -69,7 +69,7 @@ jobs:
           cp -r res/. android/app/src/main/res/
           find android/app/src/main/res -name 'widget_*' -o -name 'icone_*' -o -name 'umsocorpo.xml'
 
-      # Registra o widget e deixa o portal abrir o app por umsocorpo://widget?id=...
+      # Registra o widget (e a atualização a cada 15 min) e deixa o portal abrir o app por umsocorpo://widget?id=...
       - name: Registrar o widget e o link do portal
         run: |
           node -e "
@@ -83,9 +83,17 @@ jobs:
             const rec='<receiver android:name=\".WidgetMusicas\" android:exported=\"false\" android:label=\"Músicas da semana\"><intent-filter><action android:name=\"android.appwidget.action.APPWIDGET_UPDATE\"/></intent-filter><meta-data android:name=\"android.appwidget.provider\" android:resource=\"@xml/widget_musicas_info\"/></receiver>';
             x=x.replace('</application>', rec+'</application>');
           }
+          if(!x.includes('TarefaWidget')){
+            const tarefa='<service android:name=\".TarefaWidget\" android:permission=\"android.permission.BIND_JOB_SERVICE\" android:exported=\"false\"/>';
+            x=x.replace('</application>', tarefa+'</application>');
+          }
+          if(!x.includes('RECEIVE_BOOT_COMPLETED')){
+            x=x.replace('<application', '<uses-permission android:name=\"android.permission.RECEIVE_BOOT_COMPLETED\"/>\n    <application');
+          }
           fs.writeFileSync(p,x);
           console.log(x.includes('umsocorpo')?'ok: umsocorpo://':'FALHOU link');
           console.log(x.includes('WidgetMusicas')?'ok: widget registrado':'FALHOU widget');
+          console.log(x.includes('TarefaWidget')?'ok: atualização a cada 15 min':'FALHOU tarefa');
           "
 
       # Cada APK novo com número maior, para instalar por cima do anterior

@@ -48,6 +48,19 @@
             android:textColor="#C9D3FF"
             android:textSize="11sp"
             android:textStyle="bold" />
+
+        <!-- ↻ atualizar agora -->
+        <TextView
+            android:id="@+id/btAtualizar"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginLeft="6dp"
+            android:gravity="center"
+            android:background="@drawable/widget_pilula"
+            android:text="↻"
+            android:textColor="#C9D3FF"
+            android:textSize="16sp"
+            android:contentDescription="Atualizar agora" />
     </LinearLayout>
 
     <TextView
