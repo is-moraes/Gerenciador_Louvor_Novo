@@ -1,0 +1,10 @@
+# ═════════════════════════════════════════════════════════════════════
+# Netlify (plano grátis): cada publicação do site gasta 15 dos 300 créditos do mês.
+# Quando os créditos acabam, o site fica fora do ar até o mês virar.
+#
+# Mudanças só nos apps Android (app-umsocorpo/, app-android/), nos workflows do GitHub (.github/)
+# ou em textos .md não mexem no site: o Netlify pula essas publicações e não gasta crédito.
+# (git diff --quiet devolve 0 quando não há mudança no resto do repositório = pular.)
+# ═════════════════════════════════════════════════════════════════════
+[build]
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)app-umsocorpo' ':(exclude)app-android' ':(exclude).github' ':(exclude)*.md'"
