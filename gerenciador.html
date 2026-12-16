@@ -718,6 +718,9 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .aceite-chk{ display:flex; gap:.6rem; align-items:flex-start; font-size:.85rem; line-height:1.45; cursor:pointer; margin-bottom:1rem; }
   .aceite-chk input{ margin-top:.2rem; width:18px; height:18px; accent-color:var(--accent); flex-shrink:0; }
   .aceite-acoes{ display:flex; gap:.6rem; justify-content:flex-end; flex-wrap:wrap; }
+  /* pop-ups altos (ex.: Novidades) rolam por dentro, sem cortar em cima e embaixo; o botão fica sempre à vista */
+  .aceite-box{ max-height:calc(100vh - 2rem); max-height:calc(100dvh - 2rem); overflow-y:auto; overscroll-behavior:contain; }
+  #nvGerOv .aceite-acoes{ position:sticky; bottom:-1.2rem; margin:1rem -1.3rem -1.2rem !important; padding:.8rem 1.3rem 1rem; background:var(--surface); border-top:1px solid var(--border); }
   .aceite-acoes button{ padding:.65rem 1.1rem; border-radius:12px; font-family:var(--font); font-weight:700; font-size:.88rem; cursor:pointer; }
   .aceite-sair{ background:none; border:1px solid var(--border); color:var(--fg2); }
   .aceite-ok{ background:var(--grad); border:none; color:#fff; }
