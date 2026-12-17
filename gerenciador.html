@@ -6276,8 +6276,8 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     {id:'acordes', grupo:'Músicas', ico:'fa-solid fa-table-cells', titulo:'Sequência de acordes para o pad', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return podeMus() && rec('acordes')(); },
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequência de acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
-      'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte até <b>3 linhas</b>, cada uma com até 6 acordes maiores ou menores, e diga quanto cada acorde dura: ½, 1 ou 2 compassos.',
-      'Uma ideia: linha 1 = verso, linha 2 = refrão, linha 3 = ponte. No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
+      'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte até <b>4 linhas</b>, cada uma com até 6 acordes maiores ou menores, e diga quanto cada acorde dura: ½, 1 ou 2 compassos.',
+      'Uma ideia: linha 1 = verso, linha 2 = pré-refrão, linha 3 = refrão, linha 4 = ponte. No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
       'Da próxima vez que a música entrar num culto, a sequência vem sozinha (a última que foi salva).',
       {t:publicarTxt, alvo:PUB}
      ]},
@@ -6552,17 +6552,17 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     resumir(); new MutationObserver(resumir).observe(mais,{subtree:true,attributes:true,attributeFilter:['class','style']});
   }
 })();
-/* ══ SEQUÊNCIA DE ACORDES (12/2026) — o líder monta até 3 linhas por música; o portal toca com o pad.
+/* ══ SEQUÊNCIA DE ACORDES (12/2026) — o líder monta até 4 linhas por música (eram 3 até 17/12/2026); o portal toca com o pad.
    Fica na própria música (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],[…],[…]]}). Quando a música volta em outro culto
    sem sequência, o editor e o portal usam a última que foi salva para ela (pelo nome). ══ */
-var AC_DURS=[.5,1,2], AC_NOME_DUR={'0.5':'½','1':'1','2':'2'};
+var AC_LINHAS=4, AC_DURS=[.5,1,2], AC_NOME_DUR={'0.5':'½','1':'1','2':'2'};
 function acNormal(s){
   var t=String(s||'').trim().replace('♯','#').replace('♭','b').replace(/\s+/g,'');
   if(!t) return '';
   var m=/^([A-Ga-g])([#b]?)(m|min|-)?$/.exec(t); if(!m) return null;
   return m[1].toUpperCase()+(m[2]||'')+(m[3]?'m':'');
 }
-function acVazio(){ return {c:'4/4', l:[[],[],[]]}; }
+function acVazio(){ return {c:'4/4', l:[[],[],[],[]]}; }
 /* No banco: {c, linhas:[{acordes:[…]},…]} — o Firestore não aceita lista dentro de lista. Na tela: {c, l:[[…],…]}. */
 function acParaBanco(ac){ return ac ? {c:ac.c||'4/4', linhas:(ac.l||[]).map(function(l){ return {acordes:l||[]}; })} : null; }
 function acDoBanco(x){
@@ -6612,7 +6612,7 @@ function abrirAcordes(btn){
   var ac=acDoCard(card), hist=null;
   if(!ac){ hist=acHistorico(nome); if(hist) ac=hist.ac; }
   _acRasc=JSON.parse(JSON.stringify(ac||acVazio()));
-  while(_acRasc.l.length<3) _acRasc.l.push([]);
+  while(_acRasc.l.length<AC_LINHAS) _acRasc.l.push([]);
   document.getElementById('acNome').textContent=nome;
   document.getElementById('acComp').value=_acRasc.c||'4/4';
   document.getElementById('acBpm').value=(card.querySelector('.seqMusica')||{}).value||'';
@@ -6647,7 +6647,7 @@ function acAdicionar(li){
   l.push({a:'', d:l.length?l[l.length-1].d:1}); acRender();
   var s=document.querySelectorAll('.ac-linha[data-l="'+li+'"] .ac-slot input'); if(s.length) s[s.length-1].focus();
 }
-function acLimpar(){ _acRasc.l=[[],[],[]]; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
+function acLimpar(){ _acRasc.l=[[],[],[],[]]; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
 function acFechar(){ if(typeof acpParar==='function') acpParar(); document.getElementById('modalAcordes').classList.add('oculto'); _acCard=null; _acRasc=null; }
 function acSalvar(){
   if(!_acCard||!_acRasc) return;
