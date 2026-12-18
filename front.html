@@ -734,6 +734,9 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .seq-linha.fila{border-color:#ffcf6e;animation:seqFila 1.1s ease-in-out infinite}
 .seq-linha.fila .sl-n{background:#ffcf6e;color:#0b0e16}
 @keyframes seqFila{50%{box-shadow:0 0 0 3px rgba(255,207,110,.22)}}
+.sl-col{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.sl-regra{font:800 .56rem var(--fd);color:#ffcf6e;white-space:nowrap;letter-spacing:.01em}
+.sl-regra:empty{display:none}
 .sl-tag{position:absolute;top:3px;right:9px;font:800 .56rem var(--fd);letter-spacing:.09em;text-transform:uppercase;color:#ffcf6e;display:none}
 .seq-linha.fila .sl-tag{display:block}
 .sl-prog{position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0) * 100%);background:var(--c1);opacity:0}
@@ -2430,7 +2433,7 @@ function fecharPad(e){
    maiúscula/minúscula: no Windows "_M" e "_m" viram o mesmo arquivo.
    Sem os arquivos, toca um acorde sintetizado de reserva. ══ */
 var SEQ_LACO = 16, SEQ_BATIDAS = {'2/4':2, '3/4':3, '4/4':4, '6/8':6};
-var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, tocando:false, carregando:false, prox:null, ev:[], timer:0, raf:0,
+var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, inicio:-1, fimT:0, tocando:false, carregando:false, prox:null, ev:[], timer:0, raf:0,
            voz:null, ultimo:'', bufs:null, somAtivo:null, ciclo:0, cicloDur:0, k:0, vis:'', entrada:null,
            fade:(function(){ try{ var f = parseFloat(localStorage.getItem('usc_seq_fade')); return f > 0 && f <= 4 ? f : 0; }catch(e){ return 0; } })()};
 var _docPortal = null;
@@ -2438,9 +2441,30 @@ function acTemSeq(ac){ return !!(ac && ac.l && ac.l.some(function(l){ return l &
 /* no banco: {c, linhas:[{acordes:[…]},…]} (o Firestore não aceita lista dentro de lista); aqui: {c, l:[[…],…]} */
 function acDoBanco(x){
   if(!x) return null;
-  if(Array.isArray(x.linhas)) return {c:x.c || '4/4', l:x.linhas.map(function(o){ return (o && o.acordes) || []; })};
+  if(Array.isArray(x.linhas)) return {c:x.c || '4/4', loop:!!x.loop,
+    l:x.linhas.map(function(o){ return (o && o.acordes) || []; }),
+    r:x.linhas.map(function(o){ var n = o && +o.rep > 0 ? Math.min(8, Math.round(+o.rep)) : 0; return {n:n, p:n && o.prox >= 0 ? +o.prox : -1}; })};
   if(Array.isArray(x.l)) return x;
   return null;
+}
+/* passagem automática (18/12/2026): cada linha pode repetir n vezes (0 = sempre, em loop) e depois ir para a linha p (-1 = fim).
+   Com o "Loop geral" ligado, o fim volta para a linha onde a música começou. Só o gerenciador programa; aqui só toca. */
+function seqRegra(l){
+  var r = SEQ.ac && SEQ.ac.r && SEQ.ac.r[l], n = r && r.n > 0 ? r.n : 0, p = n ? r.p : -1;
+  if(p >= 0 && !(SEQ.ac.l[p] && SEQ.ac.l[p].length)) p = -1;
+  return {n:n, p:p};
+}
+function seqTemRegras(){ return !!(SEQ.ac && SEQ.ac.l.some(function(l, i){ return l && l.length && seqRegra(i).n; })); }
+/* para onde vai depois das repetições: linha, ou -1 = fim */
+function seqDestino(rg){
+  if(rg.p >= 0) return rg.p;
+  if(SEQ.ac.loop){ var i = SEQ.inicio >= 0 && SEQ.ac.l[SEQ.inicio] && SEQ.ac.l[SEQ.inicio].length ? SEQ.inicio : seqPrimeiraLinha(); return i; }
+  return -1;
+}
+function seqRegraTexto(l, vez){
+  var rg = seqRegra(l); if(!rg.n) return '';
+  var d = rg.p >= 0 ? String(rg.p + 1) : (SEQ.ac.loop ? 'início' : 'Fim');
+  return (vez ? vez + '/' + rg.n : rg.n + '×') + ' → ' + d;
 }
 /* a sequência da música; se ela não tiver, a última salva para a mesma música em outro culto */
 function acordesDe(m){
@@ -2516,15 +2540,29 @@ function seqAcorde(nome, t){
 function seqAgendar(){
   if(!SEQ.tocando) return;
   var ctx = PAD.ctx, lim = ctx.currentTime + (document.hidden ? 2.5 : .2), n = 0;
-  while(SEQ.prox.t < lim && n++ < 48){
-    var p = SEQ.prox, linha = SEQ.ac.l[p.l], c = linha[p.i], bar = seqCompasso(), dur = c.d * bar;
+  if(!SEQ.prox){ if(SEQ.fimT && ctx.currentTime >= SEQ.fimT) seqParar(2, false, true); return; }
+  while(SEQ.prox && SEQ.prox.t < lim && n++ < 48){
+    var p = SEQ.prox;
+    /* fim da volta: a próxima linha só é decidida agora, logo antes do 1º acorde dela, então um toque
+       durante o último acorde da linha ainda vale (antes a decisão era tomada quando o último acorde começava) */
+    if(p.i >= SEQ.ac.l[p.l].length){
+      var rg0 = seqRegra(p.l), l2 = p.l, v2 = p.v + 1;
+      if(SEQ.fila >= 0){ l2 = SEQ.fila; SEQ.fila = -1; v2 = 1; }
+      else if(rg0.n && p.v >= rg0.n){
+        var d = seqDestino(rg0);
+        if(d < 0){ SEQ.prox = null; seqFimEm(p.t); break; }
+        l2 = d; v2 = 1;
+      }
+      p = SEQ.prox = {l:l2, i:0, t:p.t, v:v2};
+    }
+    var linha = SEQ.ac.l[p.l], c = linha[p.i], bar = seqCompasso(), dur = c.d * bar;
     if(p.i === 0){ SEQ.ciclo = p.t; SEQ.k = 0; var tot = 0; linha.forEach(function(x){ tot += x.d; }); SEQ.cicloDur = tot * bar; }
     seqAcorde(c.a, p.t);
-    SEQ.ev.push({t:p.t, fim:p.t + dur, l:p.l, i:p.i, a:c.a, k0:SEQ.k, b:60 / SEQ.bpm, c0:SEQ.ciclo, cd:SEQ.cicloDur});
+    var rg = seqRegra(p.l), ult = rg.n && p.v >= rg.n;
+    SEQ.ev.push({t:p.t, fim:p.t + dur, l:p.l, i:p.i, a:c.a, k0:SEQ.k, b:60 / SEQ.bpm, c0:SEQ.ciclo, cd:SEQ.cicloDur,
+                 v:p.v, n:rg.n, dst:ult ? seqDestino(rg) : -2});
     SEQ.k += c.d * seqBatidasPorCompasso();
-    var i2 = p.i + 1, l2 = p.l;
-    if(i2 >= linha.length){ i2 = 0; if(SEQ.fila >= 0){ l2 = SEQ.fila; SEQ.fila = -1; } }
-    SEQ.prox = {l:l2, i:i2, t:p.t + dur};
+    SEQ.prox = {l:p.l, i:p.i + 1, t:p.t + dur, v:p.v};
   }
   while(SEQ.ev.length > 3 && SEQ.ev[1].fim < ctx.currentTime - 1) SEQ.ev.shift();
 }
@@ -2549,6 +2587,17 @@ function seqFadeTela(){
   var d = document.getElementById('seqFadeSeg');
   if(d) d.textContent = SEQ.fade ? (Math.round(SEQ.fade * seqCompasso() * 10) / 10).toString().replace('.', ',') + ' s' : 'Sem';
 }
+/* fim da passagem automática: solta o último acorde na hora certa (com o fade da barra, se houver) */
+function seqFimEm(t){
+  SEQ.fimT = t;
+  var e = SEQ.entrada, v = SEQ.voz, ctx = PAD.ctx; if(!v) return;
+  if(SEQ.fade && e){
+    var dur = SEQ.fade * seqCompasso();
+    if(e.gain.cancelAndHoldAtTime) e.gain.cancelAndHoldAtTime(t); else e.gain.setValueAtTime(1, t);
+    e.gain.setValueCurveAtTime(seqCurva(1, 0), t + .01, dur);
+    v.soltar(t + dur, .05);
+  } else v.soltar(t, .5);
+}
 function seqPrimeiraLinha(){ var l = SEQ.ac ? SEQ.ac.l : []; for(var i = 0; i < l.length; i++) if(l[i] && l[i].length) return i; return 0; }
 function seqTocar(l){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
@@ -2559,8 +2608,8 @@ function seqTocar(l){
   var inicia = function(bufs){
     if(!SEQ.carregando) return;                          /* pararam enquanto carregava */
     SEQ.carregando = false; SEQ.tocando = true; SEQ.bufs = bufs; SEQ.somAtivo = som;
-    SEQ.fila = -1; SEQ.ultimo = ''; SEQ.ev = []; SEQ.voz = null;
-    SEQ.prox = {l:SEQ.sel, i:0, t:ctx.currentTime + .08};
+    SEQ.fila = -1; SEQ.ultimo = ''; SEQ.ev = []; SEQ.voz = null; SEQ.inicio = SEQ.sel; SEQ.fimT = 0;
+    SEQ.prox = {l:SEQ.sel, i:0, t:ctx.currentTime + .08, v:1};
     var e = ctx.createGain(); e.connect(PAD.direto); SEQ.entrada = e;
     if(SEQ.fade){ e.gain.value = 0; e.gain.setValueCurveAtTime(seqCurva(0, 1), SEQ.prox.t - .03, SEQ.fade * seqCompasso()); }
     seqAgendar(); clearInterval(SEQ.timer); SEQ.timer = setInterval(seqAgendar, 40);
@@ -2569,10 +2618,11 @@ function seqTocar(l){
   var vai = function(){ seqCarregar(som).then(inicia, function(){ inicia(null); }); };
   if(ctx.state !== 'running' && ctx.resume) ctx.resume().then(vai, vai); else vai();
 }
-function seqParar(seg, comFade){
+function seqParar(seg, comFade, jaSolto){
   var estava = SEQ.tocando || SEQ.carregando;
   SEQ.carregando = false; SEQ.tocando = false; clearInterval(SEQ.timer); cancelAnimationFrame(SEQ.raf);
-  var e = SEQ.entrada; SEQ.entrada = null;
+  var e = SEQ.entrada; SEQ.entrada = null; SEQ.fimT = 0;
+  if(jaSolto) SEQ.voz = null;                            /* fim da passagem automática: o último acorde já foi solto em seqFimEm */
   if(SEQ.voz && PAD.ctx){
     var ctx = PAD.ctx, t = ctx.currentTime;
     if(comFade && SEQ.fade && e){
@@ -2593,6 +2643,7 @@ function seqLinha(l){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
   if(SEQ.carregando){ SEQ.sel = l; seqRender(); return; }
   if(!SEQ.tocando){ seqTocar(l); return; }
+  if(!SEQ.prox) return;                                  /* a passagem automática já está terminando */
   var ev = seqEventoAgora(), atual = ev ? ev.l : SEQ.sel;
   SEQ.fila = (SEQ.fila === l || l === atual) ? -1 : l;
   SEQ.sel = l; SEQ.vis = ''; seqVisualQuadro();
@@ -2625,15 +2676,17 @@ function seqVisualQuadro(){
   if(ev){
     var kb = ev.k0 + Math.floor((agora - ev.t) / ev.b + 1e-6);
     bat = ((kb % bpc) + bpc) % bpc;
+    if(fila < 0 && ev.dst >= 0 && ev.dst !== ev.l) fila = ev.dst;
     if(fila < 0 && prox && prox.l !== ev.l) fila = prox.l;
   }
-  var est = (ev ? ev.l + ':' + ev.i + ':' + bat : 'x') + '|' + fila + '|' + (prox ? prox.a + prox.l : '');
+  var est = (ev ? ev.l + ':' + ev.i + ':' + bat + ':' + ev.v : 'x') + '|' + fila + '|' + (prox ? prox.a + prox.l : '');
   if(est !== SEQ.vis){
     SEQ.vis = est;
     var ac = document.getElementById('seqAcorde'), px = document.getElementById('seqProx');
     if(ac) ac.textContent = ev ? ev.a : '–';
     if(px){
-      px.textContent = !ev ? '' : (fila >= 0 && fila !== ev.l) ? 'Depois: linha ' + (fila + 1) : (prox && prox.a !== ev.a ? 'Depois: ' + prox.a : '');
+      px.textContent = !ev ? '' : (fila >= 0 && fila !== ev.l) ? 'Depois: linha ' + (fila + 1)
+        : (ev.dst === -1 && ev.i === SEQ.ac.l[ev.l].length - 1) ? 'Depois: fim' : (prox && prox.a !== ev.a ? 'Depois: ' + prox.a : '');
     }
     var bs = document.querySelectorAll('#seqBatidas span');
     bs.forEach(function(s, i){ s.classList.toggle('on', i === bat); });
@@ -2643,6 +2696,7 @@ function seqVisualQuadro(){
       b.classList.toggle('tocando', toc);
       b.classList.toggle('fila', fila === l && (!ev || ev.l !== l));
       b.querySelectorAll('.sl-a').forEach(function(x, i){ x.classList.toggle('agora', toc && i === ev.i); });
+      var rg = b.querySelector('.sl-regra'); if(rg) rg.textContent = seqRegraTexto(l, toc && ev.n ? Math.min(ev.v, ev.n) : 0);
     });
   }
   if(ev){
@@ -2657,7 +2711,7 @@ function seqVisual(){
 }
 function seqInfo(){
   var i = document.getElementById('seqInfo');
-  if(i && SEQ.ac) i.textContent = (SEQ.ac.c || '4/4') + ' · ' + SEQ.bpm + ' BPM';
+  if(i && SEQ.ac) i.textContent = (SEQ.ac.c || '4/4') + ' · ' + SEQ.bpm + ' BPM' + (SEQ.ac.loop && seqTemRegras() ? ' · Loop' : '');
   seqFadeTela();
 }
 function seqRender(){
@@ -2666,7 +2720,7 @@ function seqRender(){
   box.innerHTML = SEQ.ac.l.map(function(l, li){
     if(!l || !l.length) return '';
     return '<button type="button" class="seq-linha' + (li === SEQ.sel && !SEQ.tocando ? ' escolhida' : '') + '" data-l="' + li + '" onclick="seqLinha(' + li + ')">' +
-      '<span class="sl-n">' + (li + 1) + '</span><span class="sl-acordes">' +
+      '<span class="sl-col"><span class="sl-n">' + (li + 1) + '</span><small class="sl-regra">' + esc(seqRegraTexto(li, 0)) + '</small></span><span class="sl-acordes">' +
       l.map(function(x){ return '<span class="sl-a" style="flex-grow:' + x.d + '">' + esc(x.a) + '</span>'; }).join('') +
       '</span><span class="sl-tag">Próxima</span><span class="sl-prog"></span></button>';
   }).join('');
@@ -2676,6 +2730,10 @@ function seqRender(){
   var ac = document.getElementById('seqAcorde');
   if(ac && !SEQ.tocando){ var l0 = SEQ.ac.l[SEQ.sel] || []; ac.textContent = l0.length ? l0[0].a : '–'; }
   var px = document.getElementById('seqProx'); if(px && !SEQ.tocando) px.textContent = 'Toque numa linha para começar';
+  var dc = document.getElementById('seqDica');
+  if(dc) dc.textContent = seqTemRegras()
+    ? 'As linhas passam sozinhas como o líder programou (ex.: 2× → 3 = toca 2 vezes e vai para a linha 3). Tocar em outra linha muda o caminho no fim da volta.'
+    : 'Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.';
   seqInfo(); SEQ.vis = '';
 }
 /* troca entre "Pad no tom" e "Acordes" */
@@ -3705,7 +3763,7 @@ function alternarOrdem(){
       <div class="seq-linhas" id="seqLinhas"></div>
       <div class="seq-info"><button type="button" onclick="seqBpm(-1)" aria-label="Diminuir BPM"><i class="fa-solid fa-minus"></i></button><span id="seqInfo">4/4 · 70 BPM</span><button type="button" onclick="seqBpm(1)" aria-label="Aumentar BPM"><i class="fa-solid fa-plus"></i></button></div>
       <label class="mt-vol pad-vol seq-fade"><span>Fade</span><input type="range" id="seqFadeR" min="0" max="4" step="0.25" value="0" oninput="seqFadeEscolher(this.value)" aria-label="Fade: tempo para o som surgir e sumir"><b id="seqFadeSeg">Sem</b></label>
-      <p class="seq-dica">Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.</p>
+      <p class="seq-dica" id="seqDica">Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.</p>
     </div>
     <div class="pad-som"><small>Som</small><b id="padSomNome">—</b><span id="padSomDesc"></span></div>
     <button class="pad-trocar" onclick="padAbrirLista()"><i class="fa-solid fa-shuffle"></i> Trocar som</button>

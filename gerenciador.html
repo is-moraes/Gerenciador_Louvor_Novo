@@ -1744,6 +1744,11 @@ body:not(.tem-acordes) .ac-row{display:none!important}
 .ac-x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg2);font-size:.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .ac-add{min-height:92px;border:1.5px dashed var(--border);border-radius:11px;background:transparent;color:var(--fg2);font:600 .8rem var(--font);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem}
 .ac-add:hover{color:#ec4899;border-color:#ec4899}
+.ac-regra{display:flex;flex-wrap:wrap;gap:.35rem .7rem;margin-top:.55rem;padding-top:.5rem;border-top:1px dashed var(--border)}
+.ac-regra label{display:flex;align-items:center;gap:.4rem;font-size:.76rem;font-weight:700;color:var(--fg2)}
+.ac-regra select{height:32px;padding:0 .45rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:600 .8rem var(--font)}
+.ac-loop span{display:flex;align-items:center;gap:.4rem;height:38px;padding:0 .7rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);color:var(--fg);font-size:.86rem;font-weight:600;text-transform:none;letter-spacing:0;cursor:pointer}
+.ac-loop input{width:18px;height:18px;accent-color:#ec4899;margin:0}
 .ac-hist{margin:.1rem 0 .4rem;font-size:.78rem;color:#ec4899}
 .ac-hist:empty{display:none}
 .ac-lcab{align-items:center}
@@ -2423,7 +2428,8 @@ body:not(.tem-acordes) .ac-row{display:none!important}
     <div class="ac-topo">
       <label class="ac-campo">Compasso<select id="acComp"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="6/8">6/8</option></select></label>
       <label class="ac-campo">BPM<input type="number" id="acBpm" min="30" max="250" inputmode="numeric" placeholder="—"></label>
-      <p class="ac-dica">Até 6 acordes por linha, maiores ou menores (C, Am, F#, Bbm). Escolha quanto cada um dura: ½, 1 ou 2 compassos.</p>
+      <label class="ac-campo ac-loop" title="Quando a passagem automática chega ao Fim, volta para a linha onde a música começou">Loop geral<span><input type="checkbox" id="acLoop" onchange="acLoopMudou()"> Voltar ao início</span></label>
+      <p class="ac-dica">Até 6 acordes por linha, maiores ou menores (C, Am, F#, Bbm). Escolha quanto cada um dura: ½, 1 ou 2 compassos. Em <b>Repetir</b>, a linha toca as vezes escolhidas e passa sozinha para a próxima; em "Sempre", fica em loop.</p>
     </div>
     <p class="ac-hist" id="acHist"></p>
     <div id="acLinhas"></div>
@@ -6278,6 +6284,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequência de acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
       'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte até <b>4 linhas</b>, cada uma com até 6 acordes maiores ou menores, e diga quanto cada acorde dura: ½, 1 ou 2 compassos.',
       'Uma ideia: linha 1 = verso, linha 2 = pré-refrão, linha 3 = refrão, linha 4 = ponte. No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
+      'Passagem automática: em <b>Repetir</b>, escolha quantas vezes a linha toca e, em <b>depois vai para</b>, a linha seguinte (ou Fim). Ligue o <b>Loop geral</b> para recomeçar do início quando chegar ao Fim. Em "Sempre", a linha fica em loop.',
       'Da próxima vez que a música entrar num culto, a sequência vem sozinha (a última que foi salva).',
       {t:publicarTxt, alvo:PUB}
      ]},
@@ -6564,10 +6571,22 @@ function acNormal(s){
 }
 function acVazio(){ return {c:'4/4', l:[[],[],[],[]]}; }
 /* No banco: {c, linhas:[{acordes:[…]},…]} — o Firestore não aceita lista dentro de lista. Na tela: {c, l:[[…],…]}. */
-function acParaBanco(ac){ return ac ? {c:ac.c||'4/4', linhas:(ac.l||[]).map(function(l){ return {acordes:l||[]}; })} : null; }
+/* Passagem automática (18/12/2026): por linha {n: repetições (0 = sempre, em loop), p: linha seguinte (-1 = fim)}; loop = Loop geral.
+   No banco vai como linhas[i].rep / linhas[i].prox e loop (só quando usados). */
+function acParaBanco(ac){
+  if(!ac) return null;
+  var o={c:ac.c||'4/4', linhas:(ac.l||[]).map(function(l,i){
+    var r=(ac.r||[])[i], x={acordes:l||[]};
+    if(r&&r.n>0&&l&&l.length){ x.rep=r.n; x.prox=r.p>=0?r.p:-1; }
+    return x;
+  })};
+  if(ac.loop) o.loop=true;
+  return o;
+}
 function acDoBanco(x){
   if(!x) return null;
-  if(Array.isArray(x.linhas)) return {c:x.c||'4/4', l:x.linhas.map(function(o){ return (o&&o.acordes)||[]; })};
+  if(Array.isArray(x.linhas)) return {c:x.c||'4/4', loop:!!x.loop, l:x.linhas.map(function(o){ return (o&&o.acordes)||[]; }),
+    r:x.linhas.map(function(o){ var n=o&&+o.rep>0?Math.min(8,Math.round(+o.rep)):0; return {n:n, p:n&&o.prox>=0?+o.prox:-1}; })};
   if(Array.isArray(x.l)) return x;
   return null;
 }
@@ -6597,7 +6616,7 @@ function acResumo(card){
   if(acTem(ac)){
     var n=ac.l.filter(function(l){ return l&&l.length; }).length;
     r.textContent=acTextoLinha(ac.l.filter(function(l){ return l&&l.length; })[0])+(n>1?'  +'+(n-1)+' linha'+(n>2?'s':''):'');
-    s.textContent=ac.c; b.classList.add('tem');
+    s.textContent=ac.c+((ac.r||[]).some(function(r,i){ return r&&r.n>0&&ac.l[i]&&ac.l[i].length; })?' · auto':''); b.classList.add('tem');
   }else{
     var nome=(card.querySelector('.nomeMusica')||{}).value||'', h=nome&&acHistorico(nome);
     r.textContent=h&&acTem(h.ac)?'Usar a da última vez: '+acTextoLinha(h.ac.l.filter(function(l){ return l&&l.length; })[0]):'Sequência de acordes';
@@ -6613,6 +6632,9 @@ function abrirAcordes(btn){
   if(!ac){ hist=acHistorico(nome); if(hist) ac=hist.ac; }
   _acRasc=JSON.parse(JSON.stringify(ac||acVazio()));
   while(_acRasc.l.length<AC_LINHAS) _acRasc.l.push([]);
+  if(!Array.isArray(_acRasc.r)) _acRasc.r=[];
+  while(_acRasc.r.length<_acRasc.l.length) _acRasc.r.push({n:0,p:-1});
+  document.getElementById('acLoop').checked=!!_acRasc.loop;
   document.getElementById('acNome').textContent=nome;
   document.getElementById('acComp').value=_acRasc.c||'4/4';
   document.getElementById('acBpm').value=(card.querySelector('.seqMusica')||{}).value||'';
@@ -6634,20 +6656,42 @@ function acRender(){
         '<div class="ac-dur">'+AC_DURS.map(function(d){ return '<button type="button" class="'+(x.d===d?'on':'')+'" onclick="acDuracao('+li+','+i+','+d+')">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</div></div>';
     });
     if(l.length<6) h+='<button type="button" class="ac-add" onclick="acAdicionar('+li+')"><i class="fa-solid fa-plus"></i>Acorde</button>';
-    h+='</div></div>';
+    h+='</div>';
+    if(l.length){
+      var r=_acRasc.r[li]||{n:0,p:-1}, op='<option value="0"'+(r.n?'':' selected')+'>Sempre (em loop)</option>';
+      for(var k=1;k<=8;k++) op+='<option value="'+k+'"'+(r.n===k?' selected':'')+'>'+k+(k>1?' vezes':' vez')+'</option>';
+      h+='<div class="ac-regra"><label>Repetir<select onchange="acRegra('+li+',\'n\',this.value)">'+op+'</select></label>';
+      if(r.n){
+        var dp='';
+        _acRasc.l.forEach(function(x,k){ if(x&&x.length) dp+='<option value="'+k+'"'+(r.p===k?' selected':'')+'>Linha '+(k+1)+(k===li?' (de novo)':'')+'</option>'; });
+        dp+='<option value="-1"'+(r.p<0?' selected':'')+'>'+(_acRasc.loop?'Fim (volta ao início)':'Fim (para)')+'</option>';
+        h+='<label>depois vai para<select onchange="acRegra('+li+',\'p\',this.value)">'+dp+'</select></label>';
+      }
+      h+='</div>';
+    }
+    h+='</div>';
   });
   document.getElementById('acLinhas').innerHTML=h;
   if(typeof acpBotoes==='function') acpBotoes();
 }
+function acRegra(li,k,v){
+  var r=_acRasc.r[li]||(_acRasc.r[li]={n:0,p:-1}); v=parseInt(v,10);
+  if(k==='n'){
+    var novo=!r.n&&v>0; r.n=v>0?Math.min(8,v):0;
+    if(novo){ r.p=-1; for(var j=li+1;j<_acRasc.l.length;j++) if(_acRasc.l[j]&&_acRasc.l[j].length){ r.p=j; break; } }
+  } else r.p=v>=0?v:-1;
+  acRender();
+}
+function acLoopMudou(){ _acRasc.loop=document.getElementById('acLoop').checked; acRender(); }
 function acDigitar(li,i,inp){ _acRasc.l[li][i].a=inp.value; inp.closest('.ac-slot').classList.remove('erro'); }
 function acDuracao(li,i,d){ _acRasc.l[li][i].d=d; acRender(); }
-function acRemover(li,i){ _acRasc.l[li].splice(i,1); acRender(); }
+function acRemover(li,i){ _acRasc.l[li].splice(i,1); if(!_acRasc.l[li].length&&_acRasc.r[li]) _acRasc.r[li]={n:0,p:-1}; acRender(); }
 function acAdicionar(li){
   var l=_acRasc.l[li]; if(l.length>=6) return;
   l.push({a:'', d:l.length?l[l.length-1].d:1}); acRender();
   var s=document.querySelectorAll('.ac-linha[data-l="'+li+'"] .ac-slot input'); if(s.length) s[s.length-1].focus();
 }
-function acLimpar(){ _acRasc.l=[[],[],[],[]]; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
+function acLimpar(){ _acRasc.l=[[],[],[],[]]; _acRasc.r=[]; while(_acRasc.r.length<AC_LINHAS) _acRasc.r.push({n:0,p:-1}); _acRasc.loop=false; document.getElementById('acLoop').checked=false; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
 function acFechar(){ if(typeof acpParar==='function') acpParar(); document.getElementById('modalAcordes').classList.add('oculto'); _acCard=null; _acRasc=null; }
 function acSalvar(){
   if(!_acCard||!_acRasc) return;
@@ -6662,6 +6706,17 @@ function acSalvar(){
     saida.l.push(nova);
   });
   if(ruim){ acStatus('Use só acordes maiores ou menores, como C, Am, F#, Bbm. Corrija os marcados em vermelho.', true); return; }
+  /* passagem automática: só vale em linha com acordes; se apontar para uma linha que ficou vazia, avisa */
+  var regraRuim='';
+  saida.r=saida.l.map(function(l,li){
+    var r=(_acRasc.r||[])[li]||{n:0,p:-1};
+    if(!l.length||!(r.n>0)) return {n:0,p:-1};
+    if(r.p>=0&&!(saida.l[r.p]&&saida.l[r.p].length)&&!regraRuim) regraRuim='A linha '+(li+1)+' vai para a linha '+(r.p+1)+', que está vazia. Escolha outra linha ou "Fim".';
+    return {n:r.n, p:r.p>=0?r.p:-1};
+  });
+  if(regraRuim){ acStatus(regraRuim, true); return; }
+  if(document.getElementById('acLoop').checked) saida.loop=true;
+  if(!saida.r.some(function(r){ return r.n>0; })) delete saida.r;
   var card=_acCard, antes=acDoCard(card);
   var nome=card.querySelector('.nomeMusica').value.trim();
   if(acTem(saida) || antes || (nome && acHistorico(nome))) card.dataset.acordes=JSON.stringify(saida);
