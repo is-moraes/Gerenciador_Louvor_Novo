@@ -1105,6 +1105,80 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .cfg-acc.bloqueado:not(.aberto) > .lock-msg{ display:none; }
   .cfg-acc.bloqueado.aberto > .lock-msg{ top:60px; }
   @media (max-width:560px){ .cfg-aba{ flex:1 1 0; padding:.55rem .35rem; font-size:.78rem; } .cfg-aba i, .cfg-aba-n{ display:none; } .cfg-chip{ max-width:40%; } .cfg-acc-corpo{ padding:.2rem 1rem 1.1rem; } }
+  /* ══ AJUSTES EM CARTÕES (20/12/2026): carrossel colorido + lista; o painel de cada ajuste abre em tela cheia ══ */
+  #secao-config.cfg-hub-on > .secao-titulo, #secao-config.cfg-hub-on .cfg-abas{ display:none !important; }
+  #secao-config.cfg-hub-on .cfg-acc:not(.aberto){ display:none !important; }
+  .cfg-hub{ margin:0 0 .5rem; }
+  .cfg-h{ margin:.1rem 0 0; font-size:1.55rem; line-height:1.15; font-weight:800; letter-spacing:-.01em; color:var(--fg); }
+  .cfg-resumo{ margin:.35rem 0 0; color:var(--fg2); font-size:.9rem; line-height:1.45; }
+  .cfg-resumo b{ color:var(--fg); }
+  .cfg-busca{ position:relative; margin-top:.9rem; }
+  .cfg-busca > i{ position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--fg2); font-size:.85rem; pointer-events:none; }
+  .cfg-busca input{ width:100%; height:46px; border-radius:14px; border:1px solid var(--border); background:var(--surface); color:var(--fg); padding:0 14px 0 40px; font:inherit; font-size:16px; }
+  .cfg-busca input::placeholder{ color:var(--fg2); }
+  .cfg-busca input:focus{ outline:none; border-color:var(--accent); }
+  .cfg-car{ display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:18px calc(50% - min(39vw,160px)) 8px; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .cfg-car::-webkit-scrollbar{ display:none; }
+  .cfg-cart{ flex:0 0 min(78vw,320px); height:262px; scroll-snap-align:center; border:0; border-radius:26px; padding:20px; text-align:left; color:#fff; font:inherit; cursor:pointer; position:relative; overflow:hidden; display:flex; flex-direction:column; background:var(--cc); box-shadow:0 14px 28px -16px var(--cc); transform:scale(var(--s,1)); opacity:var(--o,1); transition:transform .18s ease-out, opacity .18s; -webkit-tap-highlight-color:transparent; }
+  .cfg-cart::before{ content:""; position:absolute; inset:0; background:radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,.22), transparent 55%); pointer-events:none; }
+  .cfg-cart:focus-visible{ outline:3px solid var(--fg); outline-offset:3px; }
+  .cfg-marca{ position:absolute; right:-18px; bottom:-26px; font-size:150px; line-height:1; opacity:.13; pointer-events:none; }
+  .cfg-cart-ic{ position:relative; width:50px; height:50px; border-radius:15px; background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:22px; }
+  .cfg-cart-st{ position:absolute; top:20px; right:18px; max-width:58%; font-size:12px; font-weight:700; padding:5px 10px; border-radius:99px; background:rgba(0,0,0,.24); display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cfg-cart-st.ok{ background:rgba(255,255,255,.95); color:var(--cc); }
+  .cfg-cart-t{ position:relative; margin:auto 0 6px; font-size:1.38rem; line-height:1.15; font-weight:800; }
+  .cfg-cart-d{ position:relative; font-size:.88rem; line-height:1.4; color:rgba(255,255,255,.9); }
+  .cfg-cart-ir{ position:relative; margin-top:14px; font-size:.85rem; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .cfg-cart-ir i{ transition:transform .2s; }
+  .cfg-cart:active .cfg-cart-ir i{ transform:translateX(4px); }
+  .cfg-pontos{ display:flex; justify-content:center; gap:4px; margin-top:4px; }
+  .cfg-pontos button{ width:24px; height:24px; border:0; background:none; padding:0; display:grid; place-items:center; cursor:pointer; }
+  .cfg-pontos span{ width:7px; height:7px; border-radius:99px; background:var(--border); transition:width .2s, background .2s; }
+  .cfg-pontos .ok span{ background:color-mix(in srgb, var(--c-ok) 55%, var(--border)); }
+  .cfg-pontos .at span{ width:20px; background:var(--fg); }
+  .cfg-setas{ display:none; }
+  .cfg-nada{ margin:1.4rem 0 0; padding:1rem; border-radius:16px; border:1px dashed var(--border); color:var(--fg2); text-align:center; font-size:.9rem; }
+  .cfg-hub.cfg-um .cfg-car{ padding-left:0; padding-right:0; justify-content:center; }
+  .cfg-lista-box{ margin-top:1.5rem; }
+  .cfg-lista-box h4{ margin:0 0 .5rem; font-size:.8rem; font-weight:600; color:var(--fg2); }
+  .cfg-lista{ border-radius:16px; overflow:hidden; border:1px solid var(--border); }
+  .cfg-lin{ width:100%; display:flex; align-items:center; gap:12px; padding:11px 12px; border:0; border-top:1px solid var(--border); background:var(--surface); color:var(--fg); text-align:left; font:inherit; cursor:pointer; }
+  .cfg-lin:first-child{ border-top:0; }
+  .cfg-lin:active{ background:var(--surface2); }
+  .cfg-lin-ic{ width:36px; height:36px; flex:none; border-radius:11px; display:grid; place-items:center; color:#fff; background:var(--cc); font-size:15px; }
+  .cfg-lin-tx{ flex:1; min-width:0; }
+  .cfg-lin-tx b{ display:block; font-size:.92rem; font-weight:600; }
+  .cfg-lin-tx small{ display:flex; align-items:center; gap:6px; font-size:.78rem; color:var(--fg2); }
+  .cfg-lin-tx small::before{ content:""; width:6px; height:6px; border-radius:9px; background:currentColor; flex:none; }
+  .cfg-lin-tx small.ok{ color:var(--c-ok); }
+  .cfg-lin-tx small.pend{ color:var(--c-warn); }
+  .cfg-lin > i{ color:var(--fg2); font-size:.8rem; }
+  @media (max-width:760px){ .cfg-car{ margin:0 -1rem; } }
+  @media (min-width:761px){ .cfg-setas{ display:flex; justify-content:center; gap:8px; margin-top:6px; } .cfg-setas button{ width:40px; height:40px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--fg); cursor:pointer; } }
+  /* painel do ajuste em tela cheia */
+  .cfg-acc-head .cfg-voltar, .cfg-acc-head .cfg-acc-sub, .cfg-acc-head .cfg-marca{ display:none; }
+  body.cfg-folha-on{ overflow:hidden; }
+  #secao-config .cfg-acc.aberto{ position:fixed !important; inset:0; z-index:900; margin:0 !important; max-width:none; border:0 !important; border-radius:0 !important; background:var(--bg) !important; box-shadow:none; overflow-y:auto; overscroll-behavior:contain; padding:0 0 calc(2.5rem + env(safe-area-inset-bottom)) !important; animation:cfgSobe .26s cubic-bezier(.22,1,.36,1) both !important; }
+  @keyframes cfgSobe{ from{ transform:translateY(100%); } to{ transform:none; } }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head{ position:sticky; top:0; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .6rem; padding:calc(.6rem + env(safe-area-inset-top)) 1rem 1.15rem; background:var(--cc); color:#fff; overflow:hidden; cursor:default; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-voltar{ display:grid; place-items:center; width:42px; height:42px; margin-left:-.4rem; border:0; border-radius:12px; background:transparent; color:#fff; font-size:1.1rem; cursor:pointer; position:relative; z-index:1; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-voltar:active{ background:rgba(255,255,255,.18); }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-voltar:focus-visible{ outline:2px solid rgba(255,255,255,.75); outline-offset:0; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-chip{ margin-left:auto; max-width:60%; position:relative; z-index:1; background:rgba(0,0,0,.24); color:#fff; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-chip.ok{ background:#fff; color:var(--cc); }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head h2{ flex-basis:100%; position:relative; z-index:1; margin:.35rem 0 0; color:#fff; font-size:1.4rem; font-weight:800; line-height:1.15; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head h2 i{ display:none; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-marca{ display:block; font-size:120px; bottom:-34px; right:-12px; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-head .cfg-seta{ display:none; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-corpo{ display:block; max-width:720px; margin:0 auto; padding:1.1rem 1.1rem 1.5rem; border-top:0; animation:none; }
+  #secao-config .cfg-acc.aberto > .cfg-acc-corpo > :first-child{ margin-top:0; }
+  #secao-config .cfg-acc.bloqueado.aberto > .lock-msg{ bottom:0; border-radius:0; }
+  @media (min-width:900px){
+    #secao-config .cfg-acc.aberto{ inset:4vh 0; width:min(760px, calc(100% - 48px)); margin:0 auto !important; border-radius:22px !important; box-shadow:0 0 0 100vmax rgba(0,0,0,.55), 0 24px 60px rgba(0,0,0,.45); animation:cfgSurge .22s ease-out both !important; }
+    #secao-config .cfg-acc.aberto > .cfg-acc-head{ padding-top:.8rem; }
+    @keyframes cfgSurge{ from{ opacity:0; transform:translateY(16px); } to{ opacity:1; transform:none; } }
+  }
+  @media (prefers-reduced-motion:reduce){ .cfg-cart, .cfg-pontos span{ transition:none; } #secao-config .cfg-acc.aberto{ animation:none !important; } }
   body.sem-separador .mt-row{ display:none !important; }
   .link-row-icon.mt{ background:rgba(139,92,246,.12); color:#8b5cf6; border:1.5px solid rgba(139,92,246,.3); }
   .btn-buscar.mtb{ background:rgba(139,92,246,.1); color:#8b5cf6; border-color:rgba(139,92,246,.3); }
@@ -1854,7 +1928,7 @@ body:not(.tem-acordes) .ac-row{display:none!important}
       <button class="side-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
       <button class="side-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
       <button class="side-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
-      <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Administração</button>
+      <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Ajustes</button>
       <button class="side-nav-item" data-secao="plano" onclick="trocarSecao('plano')"><i class="fa-solid fa-crown"></i> Meu plano</button>
       <button class="side-nav-item" data-secao="ajuda" onclick="ajudaAbrir()"><i class="fa-solid fa-circle-question"></i> Ajuda</button>
       <div class="side-foot">
@@ -2145,11 +2219,11 @@ body:not(.tem-acordes) .ac-row{display:none!important}
       </section>
 
       <section class="secao" id="secao-config">
-        <div class="secao-titulo"><i class="fa-solid fa-gear"></i> Configuração</div>
+        <div class="secao-titulo"><i class="fa-solid fa-gear"></i> Ajustes</div>
   <!-- Equipe com acesso (só o líder vê) -->
   <div class="wa-card" id="equipeCard" data-recurso="equipe">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-user-shield"></i> Equipe com acesso</h2></div>
-    <p class="wa-desc">Dê acesso ao gerenciador para outras pessoas (ex.: quem monta o repertório, quem faz a escala, o técnico de som) e escolha o que cada uma pode mexer. A <b>Configuração</b> e esta lista continuam só com você. Cada pessoa cria a própria senha.</p>
+    <p class="wa-desc">Dê acesso ao gerenciador para outras pessoas (ex.: quem monta o repertório, quem faz a escala, o técnico de som) e escolha o que cada uma pode mexer. Os <b>Ajustes</b> e esta lista continuam só com você. Cada pessoa cria a própria senha.</p>
     <div class="eq-form">
       <input type="text" id="eqNome" placeholder="Nome" autocomplete="off">
       <input type="email" id="eqEmail" placeholder="E-mail da pessoa" autocomplete="off">
@@ -2430,7 +2504,7 @@ body:not(.tem-acordes) .ac-row{display:none!important}
     <button class="bottom-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
     <button class="bottom-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
     <button class="bottom-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
-    <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Admin</button>
+    <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Ajustes</button>
   </nav>
 </div>
 
@@ -4434,7 +4508,8 @@ function trocarSecao(secao){
   /* scroll ao topo ao trocar */
   var content = document.querySelector('.app-content');
   if(content) window.scrollTo({top:0, behavior:'smooth'});
-  if(secao==='config' && typeof cfgAtualizar==='function') cfgAtualizar();
+  if(secao!=='config' && typeof cfgFechar==='function') cfgFechar();
+  if(secao==='config' && typeof cfgAtualizar==='function'){ cfgAtualizar(true); requestAnimationFrame(cfgIrPendente); }
   if(secao==='plano' && typeof plMostrar==='function') plMostrar();
 }
 
@@ -4994,67 +5069,112 @@ function recursosDe(u){
   return o;
 }
 function temRecurso(k){ return !!recursosMin[k]; }
-/* ── Configuração em abas + painéis recolhíveis ── */
+/* ── Ajustes em cartões (20/12/2026): carrossel de cartões coloridos + lista; cada ajuste abre em tela cheia ──
+   Os painéis de sempre (equipeCard, bannerCfgCard…) continuam os mesmos: viram a "folha" que sobe ao tocar no cartão. */
 var CFG_ABAS=[
   {id:'geral', nome:'Geral', ico:'fa-sliders', cards:['bannerCfgCard','cifrasDriveCard']},
   {id:'equipe', nome:'Equipe', ico:'fa-users', cards:['equipeCard','contatosCard']},
   {id:'integ', nome:'Integrações', ico:'fa-plug', cards:['multitrackCard','retornoCfgCard']},
   {id:'play', nome:'Playlists', ico:'fa-list', cards:['spotifyCard','youtubeCard']}
 ];
-var _cfgAba=null, _cfgMontado=false;
+var CFG_INFO={
+  equipeCard:{t:'Quem pode editar', f:'quem pode editar', d:'Convide outros líderes e escolha o que cada um pode mudar no gerenciador.', c:'#2347c9', ico:'fa-solid fa-user-shield'},
+  contatosCard:{t:'Contatos da equipe', f:'contatos', d:'Nome e WhatsApp de cada integrante, para montar a escala e avisar.', c:'#0b7468', ico:'fa-solid fa-address-book'},
+  bannerCfgCard:{t:'Banner do portal', f:'banner', d:'A foto e a mensagem de boas-vindas que os membros veem no portal.', c:'#9a6a12', ico:'fa-solid fa-image'},
+  cifrasDriveCard:{t:'Cifras no Google Drive', f:'pasta das cifras', d:'Uma pasta do ministério no Drive para as cifras abrirem no portal.', c:'#b8501f', ico:'fa-solid fa-file-lines'},
+  multitrackCard:{t:'Faixas separadas', f:'faixas separadas', d:'Os membros ouvem voz, bateria e baixo de cada música em volumes separados.', c:'#5e35cf', ico:'fa-solid fa-sliders'},
+  retornoCfgCard:{t:'Mesa de som', f:'mesa de som', d:'Cada músico ajusta o próprio retorno pelo celular, na Soundcraft Ui24R.', c:'#a92d5f', ico:'fa-solid fa-headphones'},
+  spotifyCard:{t:'Playlist no Spotify', f:'Spotify', d:'Com um toque, o repertório do culto vira uma playlist no Spotify.', c:'#137f42', ico:'fa-brands fa-spotify'},
+  youtubeCard:{t:'Playlist no YouTube', f:'YouTube', d:'Com um toque, as músicas do culto viram uma playlist no YouTube.', c:'#c02a2a', ico:'fa-brands fa-youtube'}
+};
+var CFG_ORDEM=['equipeCard','contatosCard','bannerCfgCard','cifrasDriveCard','multitrackCard','retornoCfgCard','spotifyCard','youtubeCard'];
+var _cfgAba=null, _cfgMontado=false, _cfgAberto=null, _cfgAss='', _cfgVis=[];
+function cfgAbaDo(id){ for(var i=0;i<CFG_ABAS.length;i++){ if(CFG_ABAS[i].cards.indexOf(id)>=0) return CFG_ABAS[i].id; } return 'geral'; }
+function cfgEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function montarAbasConfig(){
   if(_cfgMontado) return; var sec=document.getElementById('secao-config'); if(!sec) return;
   _cfgMontado=true;
   var tit=sec.querySelector('.secao-titulo');
-  var bar=document.createElement('div'); bar.className='cfg-abas'; bar.id='cfgAbas'; bar.setAttribute('role','tablist');
-  CFG_ABAS.forEach(function(a){
-    var b=document.createElement('button'); b.type='button'; b.className='cfg-aba'; b.setAttribute('data-aba',a.id); b.setAttribute('role','tab');
-    b.innerHTML='<i class="fa-solid '+a.ico+'"></i> '+a.nome+' <span class="cfg-aba-n"></span>';
-    b.onclick=function(){ cfgMostrarAba(a.id); };
-    bar.appendChild(b);
-    a.cards.forEach(function(id){
-      var card=document.getElementById(id); if(!card) return;
-      card.classList.add('cfg-acc'); card.setAttribute('data-aba',a.id);
-      var head=card.querySelector(':scope > .card-header, :scope > .wa-card-header, :scope > .sp-card-header, :scope > .yt-card-header');
-      var h2=head?head.querySelector('h2'):null;
-      var corpo=document.createElement('div'); corpo.className='cfg-acc-corpo';
-      while(card.firstChild) corpo.appendChild(card.firstChild);
-      var nh=document.createElement('div'); nh.className='cfg-acc-head'; nh.tabIndex=0; nh.setAttribute('role','button');
-      if(h2) nh.appendChild(h2);
-      var chip=document.createElement('span'); chip.className='cfg-chip'; nh.appendChild(chip);
-      var seta=document.createElement('i'); seta.className='fa-solid fa-chevron-down cfg-seta'; nh.appendChild(seta);
-      nh.onclick=function(){ cfgAlternar(card); };
-      nh.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); cfgAlternar(card); } };
-      if(head && !head.querySelector('*')) head.remove();
-      card.appendChild(nh); card.appendChild(corpo);
-      /* a mensagem de "fora do plano" fica por cima do card */
-      var lk=corpo.querySelector(':scope > .lock-msg'); if(lk) card.appendChild(lk);
-    });
+  CFG_ORDEM.forEach(function(id){
+    var card=document.getElementById(id); if(!card) return; var inf=CFG_INFO[id];
+    card.classList.add('cfg-acc'); card.setAttribute('data-aba',cfgAbaDo(id)); card.style.setProperty('--cc',inf.c);
+    card.setAttribute('role','dialog'); card.setAttribute('aria-label',inf.t);
+    var head=card.querySelector(':scope > .card-header, :scope > .wa-card-header, :scope > .sp-card-header, :scope > .yt-card-header');
+    var h2=head?head.querySelector('h2'):null;
+    if(h2){ var ic=h2.querySelector('i'); h2.textContent=''; if(ic){ h2.appendChild(ic); h2.appendChild(document.createTextNode(' ')); } h2.appendChild(document.createTextNode(inf.t)); }
+    var corpo=document.createElement('div'); corpo.className='cfg-acc-corpo';
+    while(card.firstChild) corpo.appendChild(card.firstChild);
+    var nh=document.createElement('div'); nh.className='cfg-acc-head';
+    var volta=document.createElement('button'); volta.type='button'; volta.className='cfg-voltar'; volta.setAttribute('aria-label','Voltar aos ajustes');
+    volta.innerHTML='<i class="fa-solid fa-arrow-left"></i>'; volta.onclick=function(){ cfgFechar(); };
+    nh.appendChild(volta);
+    var chip=document.createElement('span'); chip.className='cfg-chip'; nh.appendChild(chip);
+    if(h2) nh.appendChild(h2);
+    var p=document.createElement('p'); p.className='cfg-acc-sub'; p.textContent=inf.d; nh.appendChild(p);
+    var marca=document.createElement('i'); marca.className=inf.ico+' cfg-marca'; marca.setAttribute('aria-hidden','true'); nh.appendChild(marca);
+    if(head && !head.querySelector('*')) head.remove();
+    card.appendChild(nh); card.appendChild(corpo);
+    /* a mensagem de "fora do plano" fica por cima do painel */
+    var lk=corpo.querySelector(':scope > .lock-msg'); if(lk) card.appendChild(lk);
   });
-  tit.parentNode.insertBefore(bar, tit.nextSibling);
-  var salva=null; try{ salva=localStorage.getItem('mlCfgAba'); }catch(e){}
-  cfgAtualizar(); cfgMostrarAba(salva||'geral');
+  var hub=document.createElement('div'); hub.className='cfg-hub'; hub.id='cfgHub';
+  hub.innerHTML='<h2 class="cfg-h">Ajustes do ministério</h2><p class="cfg-resumo" id="cfgResumo"></p>'+
+    '<div class="cfg-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="cfgQ" placeholder="Buscar um ajuste…" autocomplete="off" aria-label="Buscar um ajuste"></div>'+
+    '<div class="cfg-car" id="cfgCar" role="list" aria-label="Ajustes"></div><div class="cfg-pontos" id="cfgPontos"></div>'+
+    '<div class="cfg-setas"><button type="button" id="cfgAnt" aria-label="Ajuste anterior"><i class="fa-solid fa-chevron-left"></i></button><button type="button" id="cfgProx" aria-label="Próximo ajuste"><i class="fa-solid fa-chevron-right"></i></button></div>'+
+    '<div class="cfg-nada" id="cfgNada" hidden></div>'+
+    '<div class="cfg-lista-box" id="cfgListaBox"><h4>Todos os ajustes</h4><div class="cfg-lista" id="cfgLista"></div></div>';
+  tit.parentNode.insertBefore(hub, tit.nextSibling);
+  sec.classList.add('cfg-hub-on');
+  var car=document.getElementById('cfgCar');
+  car.addEventListener('scroll',function(){ requestAnimationFrame(cfgEscala); },{passive:true});
+  document.getElementById('cfgPontos').addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) cfgIrPara(+b.getAttribute('data-i')); });
+  document.getElementById('cfgAnt').onclick=function(){ cfgIrPara(Math.max(0,cfgEscala()-1)); };
+  document.getElementById('cfgProx').onclick=function(){ cfgIrPara(cfgEscala()+1); };
+  hub.addEventListener('click',function(e){ var b=e.target.closest('[data-card]'); if(b){ var c=document.getElementById(b.getAttribute('data-card')); if(c) cfgAlternar(c); } });
+  var q=document.getElementById('cfgQ');
+  q.addEventListener('input',function(){ cfgAtualizar(true); car.scrollLeft=0; requestAnimationFrame(cfgEscala); });
+  q.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); if(_cfgVis[0]) cfgAlternar(document.getElementById(_cfgVis[0])); } });
+  document.addEventListener('keydown',function(e){
+    if(_cfgAberto && e.key==='Escape' && !document.querySelector('.modal-overlay:not(.oculto)')){ cfgFechar(); return; }
+    if(!sec.classList.contains('ativa') || _cfgAberto || /INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')) return;
+    if(e.key==='ArrowRight') cfgIrPara(cfgEscala()+1);
+    if(e.key==='ArrowLeft') cfgIrPara(Math.max(0,cfgEscala()-1));
+  });
+  window.addEventListener('popstate',function(){ if(_cfgAberto) cfgFechar(true); });
+  cfgAtualizar(true); cfgIrPendente();
   setInterval(function(){ if(sec.classList.contains('ativa')) cfgAtualizar(); }, 1500);
 }
+/* abre (ou fecha) o painel de um ajuste em tela cheia */
 function cfgAlternar(card){
-  var abrir=!card.classList.contains('aberto');
-  document.querySelectorAll('#secao-config .cfg-acc.aberto').forEach(function(c){ c.classList.remove('aberto'); c.querySelector('.cfg-acc-head').setAttribute('aria-expanded','false'); });
-  card.classList.toggle('aberto', abrir);
-  card.querySelector('.cfg-acc-head').setAttribute('aria-expanded', abrir?'true':'false');
-  if(abrir) setTimeout(function(){ var r=card.getBoundingClientRect(); if(r.top<70||r.top>window.innerHeight*.6) window.scrollTo({top:window.scrollY+r.top-80, behavior:'smooth'}); }, 30);
+  if(card.classList.contains('aberto')){ cfgFechar(); return; }
+  if(_cfgAberto) cfgFechar(true);
+  card.classList.add('aberto'); _cfgAberto=card.id; _cfgAba=cfgAbaDo(card.id);
+  document.body.classList.add('cfg-folha-on');
+  card.scrollTop=0;
+  var cab=card.querySelector('.cfg-acc-head'), lk=card.querySelector(':scope > .lock-msg');
+  if(lk && cab) lk.style.top=cab.offsetHeight+'px';
+  try{ history.pushState({cfgFolha:card.id}, ''); }catch(e){}
+  setTimeout(function(){ var v=card.querySelector('.cfg-voltar'); if(v) v.focus({preventScroll:true}); }, 60);
+}
+function cfgFechar(semHistoria){
+  if(!_cfgAberto) return;
+  var id=_cfgAberto, card=document.getElementById(id); _cfgAberto=null;
+  if(card) card.classList.remove('aberto');
+  document.body.classList.remove('cfg-folha-on');
+  if(!semHistoria){ try{ if(history.state && history.state.cfgFolha) history.back(); }catch(e){} }
+  cfgAtualizar(true);
+  var b=document.querySelector('#cfgCar [data-card="'+id+'"]'); if(b){ cfgIrPara(_cfgVis.indexOf(id), false); b.focus({preventScroll:true}); }
 }
 function cfgAbasVisiveis(){
   return CFG_ABAS.filter(function(a){ return a.cards.some(function(id){ var c=document.getElementById(id); return c && !c.classList.contains('perm-oculto'); }); });
 }
+/* compatível com a Ajuda e as permissões: guarda a área e leva o carrossel até o 1º ajuste dela (não abre nada) */
 function cfgMostrarAba(id){
-  var vis=cfgAbasVisiveis(); if(!vis.length) return;
-  if(!vis.some(function(a){ return a.id===id; })) id=vis[0].id;
+  var a=CFG_ABAS.filter(function(x){ return x.id===id; })[0]; if(!a) return;
   _cfgAba=id; try{ localStorage.setItem('mlCfgAba', id); }catch(e){}
-  document.querySelectorAll('#cfgAbas .cfg-aba').forEach(function(b){ var on=b.getAttribute('data-aba')===id; b.classList.toggle('ativa',on); b.setAttribute('aria-selected',on?'true':'false'); });
-  CFG_ABAS.forEach(function(a){ a.cards.forEach(function(cid){ var c=document.getElementById(cid); if(c){ c.classList.toggle('cfg-fora', a.id!==id); if(a.id!==id) c.classList.remove('aberto'); } }); });
-  /* aba com um só item: já abre */
-  var cards=CFG_ABAS.filter(function(a){return a.id===id;})[0].cards.map(function(x){return document.getElementById(x);}).filter(function(c){ return c && !c.classList.contains('perm-oculto'); });
-  if(cards.length===1 && !cards[0].classList.contains('aberto')) cfgAlternar(cards[0]);
+  if(_cfgAberto) return;
+  for(var i=0;i<_cfgVis.length;i++){ if(a.cards.indexOf(_cfgVis[i])>=0){ cfgIrPara(i,false); break; } }
 }
 function cfgStatus(id, card){
   if(card.classList.contains('bloqueado')) return ['Fora do plano','bloq'];
@@ -5063,31 +5183,75 @@ function cfgStatus(id, card){
     case 'bannerCfgCard': return (bannerCfg&&(bannerCfg.img||bannerCfg.titulo||bannerCfg.msg)) ? ['Personalizado','ok'] : ['Padrão',''];
     case 'equipeCard': var n=(_eqLista||[]).length; return n ? [n+(n>1?' pessoas':' pessoa'),'ok'] : ['Só você',''];
     case 'contatosCard': var c=coletarContatos().length; return c ? [c+(c>1?' contatos':' contato'),'ok'] : ['Nenhum contato','pend'];
-    case 'cifrasDriveCard': return (cfCfg&&cfCfg.pastaId) ? ['Pasta pronta','ok'] : ['Pasta não criada','pend'];
-    case 'multitrackCard': return mtEhDrive(mtCfg) ? ['Drive conectado','ok'] : ['Drive não conectado','pend'];
+    case 'cifrasDriveCard': return (cfCfg&&cfCfg.pastaId) ? ['Pasta pronta','ok'] : ['Falta criar a pasta','pend'];
+    case 'multitrackCard': return mtEhDrive(mtCfg) ? ['Drive conectado','ok'] : ['Falta conectar','pend'];
     case 'retornoCfgCard': var m=(window._rmLista||[]).length; return m ? [m+(m>1?' músicos':' músico'),'ok'] : ['Nenhum músico','pend'];
     case 'spotifyCard': var sc=document.getElementById('spStatusChip'); return [txt('spStatusTxt')||'Não configurado', sc&&/conectado|pronto|ok/.test(sc.className)&&!/nao-config|aguardando/.test(sc.className)?'ok':'pend'];
     case 'youtubeCard': var yc=document.getElementById('ytStatusChip'); return [txt('ytStatusTxt')||'Não conectado', yc&&!/aguardando|nao-config|erro/.test(yc.className)?'ok':'pend'];
   }
   return ['',''];
 }
-function cfgAtualizar(){
+function cfgAtualizar(forcar){
   if(!_cfgMontado) return;
-  CFG_ABAS.forEach(function(a){
-    var vis=0;
-    a.cards.forEach(function(id){
-      var card=document.getElementById(id); if(!card) return;
-      if(!card.classList.contains('perm-oculto')) vis++;
-      var chip=card.querySelector('.cfg-chip'); if(!chip) return;
-      var st; try{ st=cfgStatus(id,card); }catch(e){ st=['','']; }
-      chip.textContent=st[0]; chip.className='cfg-chip '+st[1]; chip.style.display=st[0]?'':'none';
-    });
-    var b=document.querySelector('#cfgAbas .cfg-aba[data-aba="'+a.id+'"]');
-    if(b){ b.style.display=vis?'':'none'; b.querySelector('.cfg-aba-n').textContent=vis; }
+  var q=((document.getElementById('cfgQ')||{}).value||'').trim().toLowerCase();
+  var todos=[], st={};
+  CFG_ORDEM.forEach(function(id){
+    var card=document.getElementById(id); if(!card || card.classList.contains('perm-oculto')) return;
+    var s; try{ s=cfgStatus(id,card); }catch(e){ s=['','']; }
+    st[id]=s; todos.push(id);
+    var chip=card.querySelector('.cfg-chip');
+    if(chip){ chip.textContent=s[0]; chip.className='cfg-chip '+s[1]; chip.style.display=s[0]?'':'none'; }
   });
-  var bar=document.getElementById('cfgAbas'), nv=cfgAbasVisiveis();
-  if(bar) bar.style.display=nv.length>1?'':'none';
-  if(_cfgAba && !nv.some(function(a){return a.id===_cfgAba;})) cfgMostrarAba(_cfgAba);
+  var vis=todos.filter(function(id){ var i=CFG_INFO[id]; return !q || (i.t+' '+i.d+' '+i.f).toLowerCase().indexOf(q)>=0; });
+  var ass=q+'|'+todos.map(function(id){ return id+':'+st[id].join('/'); }).join(',');
+  if(!forcar && ass===_cfgAss) return;
+  _cfgAss=ass; _cfgVis=vis;
+  var car=document.getElementById('cfgCar'), sl=car.scrollLeft;
+  function ico(i){ return '<i class="'+i.ico+'"></i>'; }
+  car.innerHTML=vis.map(function(id){
+    var i=CFG_INFO[id], s=st[id], cl=s[1];
+    var acao=cl==='pend'?'Configurar agora':(cl==='bloq'?'Ver o que inclui':'Ver e mudar');
+    return '<button type="button" class="cfg-cart" role="listitem" data-card="'+id+'" style="--cc:'+i.c+'">'+
+      '<i class="'+i.ico+' cfg-marca" aria-hidden="true"></i><span class="cfg-cart-ic">'+ico(i)+'</span>'+
+      (s[0]?'<span class="cfg-cart-st '+cl+'">'+(cl==='ok'?'<i class="fa-solid fa-check"></i>':(cl==='bloq'?'<i class="fa-solid fa-lock"></i>':''))+cfgEsc(s[0])+'</span>':'')+
+      '<b class="cfg-cart-t">'+cfgEsc(i.t)+'</b><span class="cfg-cart-d">'+cfgEsc(i.d)+'</span>'+
+      '<span class="cfg-cart-ir">'+acao+' <i class="fa-solid fa-arrow-right"></i></span></button>';
+  }).join('');
+  car.scrollLeft=sl;
+  document.getElementById('cfgPontos').innerHTML=vis.length>1?vis.map(function(id,n){ return '<button type="button" data-i="'+n+'" class="'+(st[id][1]==='ok'?'ok':'')+'" aria-label="'+cfgEsc(CFG_INFO[id].t)+'"><span></span></button>'; }).join(''):'';
+  document.getElementById('cfgLista').innerHTML=todos.map(function(id){
+    var i=CFG_INFO[id], s=st[id];
+    return '<button type="button" class="cfg-lin" data-card="'+id+'" style="--cc:'+i.c+'"><span class="cfg-lin-ic">'+ico(i)+'</span><span class="cfg-lin-tx"><b>'+cfgEsc(i.t)+'</b>'+(s[0]?'<small class="'+s[1]+'">'+cfgEsc(s[0])+'</small>':'')+'</span><i class="fa-solid fa-chevron-right"></i></button>';
+  }).join('');
+  var nada=document.getElementById('cfgNada');
+  nada.hidden=!!vis.length; nada.textContent=vis.length?'':'Nenhum ajuste com “'+q+'”. Tente “WhatsApp”, “Drive” ou “mesa”.';
+  document.getElementById('cfgListaBox').hidden=!!q || todos.length<2;
+  var conta=todos.filter(function(id){ return st[id][1]!=='bloq'; }), falta=conta.filter(function(id){ return st[id][1]==='pend'; });
+  var r=document.getElementById('cfgResumo'), nomes=falta.map(function(id){ return cfgEsc(CFG_INFO[id].f); });
+  document.querySelector('#cfgHub .cfg-busca').hidden=todos.length<4 && !q;
+  r.innerHTML=conta.length<2?'':(falta.length?'<b>'+(conta.length-falta.length)+' de '+conta.length+' prontos.</b> Falta: '+(nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]:nomes[0])+'.':'<b>Tudo pronto.</b> Toque num ajuste para ver ou mudar.');
+  document.getElementById('cfgHub').classList.toggle('cfg-um', vis.length<2);
+  requestAnimationFrame(cfgEscala);
+}
+/* o cartão do meio fica maior; os vizinhos, menores e apagados */
+function cfgEscala(){
+  var car=document.getElementById('cfgCar'); if(!car || !car.children.length) return 0;
+  var r=car.getBoundingClientRect(), cx=r.left+r.width/2, at=0, md=1e9;
+  Array.prototype.forEach.call(car.children,function(c,i){ var b=c.getBoundingClientRect(), d=Math.abs(b.left+b.width/2-cx), k=Math.min(d/(b.width||1),1); c.style.setProperty('--s',(1-.07*k).toFixed(3)); c.style.setProperty('--o',(1-.35*k).toFixed(3)); if(d<md){ md=d; at=i; } });
+  Array.prototype.forEach.call(document.getElementById('cfgPontos').children,function(p,i){ p.classList.toggle('at', i===at); });
+  if(!_cfgAberto && _cfgVis[at]) _cfgAba=cfgAbaDo(_cfgVis[at]);
+  return at;
+}
+function cfgIrPara(i, suave){
+  var car=document.getElementById('cfgCar'), c=car&&car.children[i]; if(!c) return;
+  var alvo=c.offsetLeft+c.offsetWidth/2-car.clientWidth/2;
+  car.scrollTo({left:Math.max(0,alvo), behavior:suave===false?'auto':'smooth'});
+  requestAnimationFrame(cfgEscala);
+}
+/* ao abrir, começa no primeiro ajuste que falta */
+function cfgIrPendente(){
+  var c=document.querySelector('#cfgCar .cfg-cart-st.pend'); c=c&&c.closest('.cfg-cart');
+  var i=c?Array.prototype.indexOf.call(c.parentNode.children,c):0; cfgIrPara(i,false);
 }
 document.addEventListener('DOMContentLoaded', montarAbasConfig);
 
@@ -6048,7 +6212,7 @@ function loginEntrada(){
 _TITULOS_SECAO.agenda=['fa-regular fa-calendar','Agenda'];
 _TITULOS_SECAO.musicas=['fa-music','Músicas'];
 _TITULOS_SECAO.escalas=['fa-users','Equipes'];
-_TITULOS_SECAO.config=['fa-sliders','Administração'];
+_TITULOS_SECAO.config=['fa-sliders','Ajustes'];
 (function(){
   /* cartões que agora moram na Agenda */
   var NA_AGENDA=['cardSemana','cardAvisos','listaAvisos','semanaCtx','agResumo'];
@@ -6368,7 +6532,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
     /* ── Primeiros passos ── */
     {id:'tour', grupo:'Primeiros passos', ico:'fa-solid fa-route', titulo:'Tour de 1 minuto pelo gerenciador', resumo:'Onde fica cada coisa',
      passos:[
-      {t:'Este é o <b>menu principal</b>. Cada botão leva a uma parte do gerenciador: <b>Agenda</b> (o culto e os avisos), <b>Músicas</b>, <b>Equipes</b> (a escala) e <b>Administração</b> (no celular, <b>Admin</b>: as configurações).', alvo:A('.bottom-nav','.side-nav'), antes:ir('inicio')},
+      {t:'Este é o <b>menu principal</b>. Cada botão leva a uma parte do gerenciador: <b>Agenda</b> (o culto e os avisos), <b>Músicas</b>, <b>Equipes</b> (a escala) e <b>Ajustes</b> (as configurações do ministério).', alvo:A('.bottom-nav','.side-nav'), antes:ir('inicio')},
       {t:'Aqui aparece o <b>próximo culto</b>, com quantas músicas e pessoas já foram colocadas. Toque nele para ir direto ao culto.', alvo:'.prox-culto', antes:ir('inicio')},
       {t:'Os <b>atalhos</b> levam ao repertório, à escala, à programação e aos avisos.', alvo:'.qa-grid'},
       {t:'Tudo o que você muda fica só no seu aparelho até você <b>publicar</b>. Quando houver mudanças, aparece embaixo a barra <b>“Alterações não publicadas”</b> com o botão <b>Publicar</b>.', alvo:A('#btnSalvarSide')},
@@ -6438,7 +6602,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
      ]},
     {id:'cifra', grupo:'Músicas', ico:'fa-solid fa-file-lines', titulo:'Cifras: colar o link e trocar o tom', resumo:'Cifra em Google Docs, com troca de tom no portal', quando:podeMus,
      passos:[
-      'Escreva a cifra num documento do <b>Google Docs</b> e deixe o compartilhamento como <b>“Qualquer pessoa com o link”</b>. (Ou crie a pasta pronta em Administração → Geral → <b>Cifras no Google Drive</b>.)',
+      'Escreva a cifra num documento do <b>Google Docs</b> e deixe o compartilhamento como <b>“Qualquer pessoa com o link”</b>. (Ou crie a pasta pronta em Ajustes → <b>Cifras no Google Drive</b>.)',
       {t:'Abra os <b>links</b> da música e cole o link do documento no campo <b>Cifra</b>. Se a pasta de cifras estiver criada, aparece a lista das cifras dela para escolher.', alvo:primeiraMusica('.linkCifra'), antes:abrirLinks},
       {t:'Para os músicos poderem <b>trocar o tom</b> no portal, toque no botão amarelo ao lado (<b>Texto da cifra</b>) e depois em <b>Buscar do Google Docs</b>.', alvo:primeiraMusica('.btn-buscar.ci')},
       {t:publicarTxt, alvo:PUB}
@@ -6461,10 +6625,10 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
       {t:'Toque no <b>+</b> do grupo (Vocal, Instrumental, Multimídia ou Mídia).', alvo:'.escala-grupo[data-grupo="vocal"] .eg-add', antes:function(){ trocarSecao('escalas'); var c=document.getElementById('cardEscala'); if(c) c.classList.remove('recolhido'); return 420; }},
       {t:'Escolha a <b>pessoa</b> e a <b>função</b> (Voz principal, Back, Violão…). Se a função não estiver na lista, escolha <b>Outro…</b> e escreva.', alvo:'#membros-vocal', antes:abrirGrupo('vocal')},
       {t:publicarTxt, alvo:PUB}
-     ], dica:'A lista de pessoas vem dos <b>Contatos da Equipe</b>. Se alguém não aparece, cadastre primeiro em Administração → Equipe → Contatos da Equipe.'},
+     ], dica:'A lista de pessoas vem dos <b>Contatos da Equipe</b>. Se alguém não aparece, cadastre primeiro em Ajustes → Contatos da equipe.'},
     {id:'contatos', grupo:'Escalas e equipe', ico:'fa-solid fa-address-book', titulo:'Cadastrar os contatos da equipe', resumo:'Nome e WhatsApp de cada integrante', quando:podeEsc,
      passos:[
-      {t:'Abra <b>Administração</b> → aba <b>Equipe</b> → <b>Contatos da Equipe</b>.', alvo:'#contatosCard', antes:abrirCfg('equipe','contatosCard')},
+      {t:'Abra <b>Ajustes</b> e toque em <b>Contatos da equipe</b>.', alvo:'#contatosCard', antes:abrirCfg('equipe','contatosCard')},
       {t:'Toque em <b>Gerenciar Contatos</b> → <b>Adicionar contato</b>. Escreva o nome e o WhatsApp no formato <b>55 + DDD + número</b> (ex.: 5516999998888).', alvo:'#contatosCard .btn-wa'},
       'Toque em <b>Concluir</b> e depois <b>publique</b>: os contatos ficam salvos e aparecem na escala de todos os cultos.'
      ]},
@@ -6476,30 +6640,30 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
      ], dica:'Só aparece quem tem WhatsApp cadastrado nos Contatos da Equipe.'},
     {id:'acesso', grupo:'Escalas e equipe', ico:'fa-solid fa-user-shield', titulo:'Dar acesso ao gerenciador para alguém', resumo:'Quem monta o repertório, quem faz a escala, o técnico', quando:function(){ return lider() && rec('equipe')(); },
      passos:[
-      {t:'Abra <b>Administração</b> → aba <b>Equipe</b> → <b>Equipe com acesso</b>.', alvo:'#equipeCard', antes:abrirCfg('equipe','equipeCard')},
+      {t:'Abra <b>Ajustes</b> e toque em <b>Quem pode editar</b>.', alvo:'#equipeCard', antes:abrirCfg('equipe','equipeCard')},
       {t:'Escreva o <b>nome</b> e o <b>e-mail</b> da pessoa e marque o que ela pode mexer: <b>Músicas &amp; Avisos</b>, <b>Escalas</b>, <b>Multitrack</b> ou <b>Mesa de som</b>.', alvo:'#equipeCard .eq-form'},
       {t:'Toque em <b>Adicionar à equipe</b> e depois em <b>Enviar convite</b> (WhatsApp).', alvo:'#equipeCard .eq-form .btn-add'},
       'A pessoa abre o gerenciador, toca em <b>Fui adicionado à equipe · Primeiro acesso</b>, cria a senha e confirma pelo link que chega no e-mail. Também pode usar <b>Entrar com Google</b> com o mesmo e-mail.'
-     ], dica:'A Administração completa e o plano continuam só com você. Para mudar as áreas de alguém, marque ou desmarque na lista: vale no próximo acesso da pessoa.'},
+     ], dica:'Os Ajustes completos e o plano continuam só com você. Para mudar as áreas de alguém, marque ou desmarque na lista: vale no próximo acesso da pessoa.'},
 
     /* ── Personalizar e recursos ── */
     {id:'banner', grupo:'Personalizar e recursos', ico:'fa-solid fa-image', titulo:'Colocar a foto da igreja no banner', resumo:'Aparece no portal e no início do gerenciador', quando:function(){ return lider() && rec('banner')(); },
      passos:[
-      {t:'Abra <b>Administração</b> → aba <b>Geral</b> → <b>Banner principal</b>.', alvo:'#bannerCfgCard', antes:abrirCfg('geral','bannerCfgCard')},
+      {t:'Abra <b>Ajustes</b> e toque em <b>Banner do portal</b>.', alvo:'#bannerCfgCard', antes:abrirCfg('geral','bannerCfgCard')},
       {t:'Toque em <b>Enviar foto</b> (de preferência horizontal) ou cole o link de uma imagem.', alvo:'.bn-img-acoes'},
       {t:'Escreva o <b>título</b> e a <b>mensagem</b>, ajuste o <b>enquadramento</b> e o quanto <b>escurecer</b> a foto. A prévia mostra como fica.', alvo:'#bnPrev'},
       {t:'Toque em <b>Salvar banner</b>. Ele vale na hora, sem precisar publicar.', alvo:'#bnSalvar'}
      ]},
     {id:'playlist', grupo:'Personalizar e recursos', ico:'fa-solid fa-circle-play', titulo:'Gerar a playlist da semana (YouTube ou Spotify)', resumo:'Uma playlist com as músicas do culto, pronta para mandar', quando:function(){ return lider() && (rec('playlistYt')()||rec('playlistSp')()); },
      passos:[
-      {t:'Abra <b>Administração</b> → aba <b>Playlists</b>.', alvo:A('#youtubeCard','#spotifyCard'), antes:abrirCfg('play','youtubeCard')},
+      {t:'Abra <b>Ajustes</b> e toque em <b>Playlist no YouTube</b> (ou no Spotify).', alvo:A('#youtubeCard','#spotifyCard'), antes:abrirCfg('play','youtubeCard')},
       {t:'<b>YouTube:</b> toque em <b>Conectar YouTube</b> e entre com a conta Google da igreja. Depois, <b>Gerar Playlist da Semana</b>.', alvo:A('#youtubeCard .yt-btn-row')},
       {t:'<b>Spotify:</b> na primeira vez, toque em <b>Configurar</b> e siga os passos da janela. Depois, <b>Conectar conta</b> e <b>Gerar Playlist da Semana</b>.', alvo:A('#spotifyCard .sp-btn-row'), antes:abrirCfg('play','spotifyCard')},
       'O sistema procura cada música e cria a playlist com o nome da semana. Use <b>Abrir</b> para copiar o link e mandar à equipe.'
      ], dica:'Músicas com o link do YouTube/Spotify já preenchido entram exatamente como estão; as outras são procuradas pelo nome.'},
     {id:'multitrack', grupo:'Personalizar e recursos', ico:'fa-solid fa-sliders', titulo:'Multitrack: separar as faixas de uma música', resumo:'Voz, bateria, baixo e outros em faixas separadas', quando:function(){ return (lider()||pode('multitrack')) && rec('separador')(); },
      passos:[
-      {t:'Abra <b>Administração</b> → aba <b>Integrações</b> → <b>Multitrack</b>.', alvo:'#multitrackCard', antes:abrirCfg('integ','multitrackCard')},
+      {t:'Abra <b>Ajustes</b> e toque em <b>Faixas separadas</b>.', alvo:'#multitrackCard', antes:abrirCfg('integ','multitrackCard')},
       {t:'Toque em <b>Conectar Google Drive</b> com a conta da igreja. O sistema cria a pasta <b>Um Só Corpo / Multitracks</b>.', alvo:A('#mtDriveBox .mt-acoes')},
       'Num <b>computador</b>, toque em <b>Separar faixas</b> e escolha o MP3 da música. As faixas vão sozinhas para o Drive.',
       'Na música do repertório, abra os <b>links</b>: no campo <b>Multitrack</b>, a <b>varinha</b> acha a pasta com o mesmo nome. A <b>bandeira</b> abre o estúdio para marcar Intro, Verso, Refrão…',
@@ -6507,7 +6671,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
      ]},
     {id:'retorno', grupo:'Personalizar e recursos', ico:'fa-solid fa-headphones', titulo:'Meu Retorno: liberar o retorno de cada músico', resumo:'Cada um ajusta o próprio fone na mesa Ui24R', quando:function(){ return (lider()||pode('mesa')) && rec('retorno')(); },
      passos:[
-      {t:'Abra <b>Administração</b> → aba <b>Integrações</b> → <b>Retorno (mesa de som)</b>.', alvo:'#retornoCfgCard', antes:abrirCfg('integ','retornoCfgCard')},
+      {t:'Abra <b>Ajustes</b> e toque em <b>Mesa de som</b>.', alvo:'#retornoCfgCard', antes:abrirCfg('integ','retornoCfgCard')},
       'O <b>técnico</b> precisa, uma vez, entrar no app, conectar na mesa e tocar em <b>⚙️ Técnico → Enviar canais e retornos</b>. Assim os nomes reais dos canais aparecem aqui.',
       {t:'Para cada músico: nome, <b>e-mail</b>, o <b>AUX</b> dele e os <b>canais</b> que ele pode mexer. Toque em <b>Salvar músico</b> e mande o convite.', alvo:'#retornoCfgCard .rm-form:not([style])'},
       'O músico instala o app pelo botão <b>Meu Retorno</b> do portal, toca em <b>Primeiro acesso</b> e cria a senha com o e-mail cadastrado.'
@@ -6567,13 +6731,13 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
   /* botão ? do topo: pop-up com a ajuda só da tela atual (a pessoa não sai de onde está) */
   var TUT_DA_TELA={inicio:['tour','culto','link'], agenda:['semana','avulso','avisos','culto'], musicas:['musica','ordem','medley','cifra','link'], escalas:['escala','whats','contatos'], plano:['plano','senha'], ajuda:['tour']};
   var TUT_DA_ABA={geral:['banner','cifra'], equipe:['acesso','contatos'], integ:['multitrack','retorno'], play:['playlist']};
-  var NOME_ABA={geral:'Geral', equipe:'Equipe', integ:'Integrações', play:'Playlists'};
+  var NOME_ABA={geral:'Banner e cifras', equipe:'Equipe e contatos', integ:'Faixas e mesa de som', play:'Playlists'};
   window.ajudaContexto=function(){
     if(!_montada) montar();
     if(document.body.classList.contains('menu-aberto')) toggleMenu(false);
     var at=document.querySelector('.secao.ativa'), s=at?at.id.replace('secao-',''):'inicio';
     var ids=TUT_DA_TELA[s]||['tour'], tit=(_TITULOS_SECAO[s]||[0,'Início'])[1];
-    if(s==='config'){ var a=(typeof _cfgAba!=='undefined'&&_cfgAba)||'geral'; ids=TUT_DA_ABA[a]||[]; tit='Administração · '+(NOME_ABA[a]||''); }
+    if(s==='config'){ var a=(typeof _cfgAba!=='undefined'&&_cfgAba)||'geral'; ids=TUT_DA_ABA[a]||[]; tit='Ajustes · '+(NOME_ABA[a]||''); }
     if(s==='inicio') tit='Início';
     USCAjuda.popup(ids, {titulo:tit, aoVerTudo:function(){ ajudaAbrir(); }});
   };
@@ -6671,7 +6835,7 @@ _TITULOS_SECAO.config=['fa-sliders','Administração'];
   };
 })();
 (function(){
-  /* 1) Pulsar pra confirmar nos botões de salvar da Administração */
+  /* 1) Pulsar pra confirmar nos botões de salvar dos Ajustes */
   var ultimo=null, ultimoEm=0;
   document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('button'); if(b){ ultimo=b; ultimoEm=Date.now(); } },true);
   function avaliar(st){
