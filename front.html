@@ -1519,16 +1519,28 @@ function renderAlt(cards){
   }).join('');
   if(row) row.classList.toggle('tem-alt',cards.length>0);
 }
+/* Cultos avulsos na Início (19/12/2026): cada um aparece só na semana dele (segunda a domingo da semana mostrada).
+   Na semana atual, só até o dia do evento; nas semanas que já passaram, continua aparecendo como histórico
+   ("realizado"), visitando pelas setas. Sem data: só na semana atual. */
+var _avsPortal=null;
+function dataLocalISO(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
 function altAvulsos(avs){
-  var ids=Object.keys(avs||{}).filter(function(k){var a=avs[k];return a&&a.programacao;});
-  var hoje=new Date().toISOString().slice(0,10);
-  ids.sort(function(x,y){
-    var dx=avs[x].data||'9999',dy=avs[y].data||'9999',fx=dx>=hoje?0:1,fy=dy>=hoje?0:1;
-    return fx!==fy?fx-fy:(fx?dy.localeCompare(dx):dx.localeCompare(dy));
+  if(avs!==undefined) _avsPortal=avs||{};
+  avs=_avsPortal||{};
+  var hoje=dataLocalISO(new Date());
+  var dom=domingoISO(ano,semAtual||semISO()), seg=new Date(dom); seg.setDate(dom.getDate()-6);
+  var ini=dataLocalISO(seg), fim=dataLocalISO(dom), estaSemana=(semAtual||semISO())===semISO();
+  var ids=Object.keys(avs).filter(function(k){
+    var a=avs[k]; if(!a||!a.programacao) return false;
+    if(!a.data) return estaSemana;
+    if(a.data<ini || a.data>fim) return false;
+    return !estaSemana || a.data>=hoje;
   });
+  ids.sort(function(x,y){ return (avs[x].data||'9999').localeCompare(avs[y].data||'9999'); });
   renderAlt(ids.map(function(k){
     var a=avs[k],d=a.data?new Date(a.data+'T12:00'):null;
-    return {tipo:'esp',href:urlCulto(k),icone:'fa-star',label:'Culto Especial',titulo:a.nome||'Culto Especial',data:d?fmtDataCurta(d):'',cta:'Abrir culto'};
+    var foi=a.data&&a.data<hoje;
+    return {tipo:'esp',href:urlCulto(k),icone:foi?'fa-clock-rotate-left':'fa-star',label:foi?'Culto Especial · realizado':'Culto Especial',titulo:a.nome||'Culto Especial',data:d?fmtDataCurta(d):'',cta:foi?'Ver culto':'Abrir culto'};
   }));
 }
 function altSemanal(){
@@ -1547,6 +1559,7 @@ function renderSem(s){
   var d=progs[chave(s)]||null;
   renderConteudo(d,'Sem programação','Nenhum repertório cadastrado para esta semana.');
   renderCultos();
+  if(_avsPortal) altAvulsos();
 }
 function selecionarSemana(s){renderSem(s);irPara('home');}
 
@@ -1849,8 +1862,8 @@ function copiarLinkAtual(){
       progs[chave(p0.semana||1)]=p0;
     }
     if(!semAtual){semAtual=(data.programacao||{}).semana||semISO();}
+    _avsPortal=data.avulsos||{};
     renderSem(semAtual);
-    altAvulsos(data.avulsos);
   },function(err){renderErroGeral('fa-triangle-exclamation','Erro de Conexão',err.message);});
 })();
 
