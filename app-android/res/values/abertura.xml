@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- fundo da tela de abertura = fundo da entrada animada -->
+    <color name="fundo_abertura">#0A0D1F</color>
+</resources>

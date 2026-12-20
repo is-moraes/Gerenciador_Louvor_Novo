@@ -4,6 +4,9 @@
   "webDir": "www",
   "appendUserAgent": "UmSoCorpoApp",
   "server": {
-    "allowNavigation": ["louvo-gerent.netlify.app"]
-  }
+    "allowNavigation": [
+      "louvo-gerent.netlify.app"
+    ]
+  },
+  "backgroundColor": "#0a0d1f"
 }

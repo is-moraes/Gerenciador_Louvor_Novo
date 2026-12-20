@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- tela de abertura do app: símbolo do Um Só Corpo no azul-noite do portal
+<!-- tela de abertura do app: só o azul-noite da entrada animada (a animação com o símbolo
+     toca logo depois, no portal). Sem ícone aqui para não ter duas entradas.
      (o workflow apaga os splash.png padrão do Capacitor para esta valer) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/fundo_abertura" />
-    <item android:gravity="center" android:width="132dp" android:height="132dp" android:drawable="@drawable/icone_logo" />
 </layer-list>

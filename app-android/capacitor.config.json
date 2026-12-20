@@ -5,5 +5,6 @@
   "server": {
     "androidScheme": "http",
     "cleartext": true
-  }
+  },
+  "backgroundColor": "#0a0d1f"
 }

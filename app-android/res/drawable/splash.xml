@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tela de abertura do app: só o azul-noite da entrada animada (a animação com o símbolo
+     toca logo depois, no portal). Sem ícone aqui para não ter duas entradas.
+     (o workflow apaga os splash.png padrão do Capacitor para esta valer) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/fundo_abertura" />
+</layer-list>

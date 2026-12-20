@@ -73,6 +73,19 @@ jobs:
           cp -r res/. android/app/src/main/res/
           find android/app/src/main/res -name 'widget_*' -o -name 'icone_*' -o -name 'umsocorpo.xml'
 
+      # Tela de abertura = só o fundo azul-noite da entrada animada (sem ícone no Android 12+), para não ter várias entradas
+      - name: Tela de abertura igual à entrada animada
+        run: |
+          node -e "
+          const fs=require('fs'); const p='android/app/src/main/res/values/styles.xml';
+          let x=fs.readFileSync(p,'utf8');
+          if(!x.includes('splash_vazio')){
+            x=x.replace(/(<style name=\"AppTheme.NoActionBarLaunch\"[^>]*>)/, '\$1<item name=\"windowSplashScreenBackground\">@color/fundo_abertura</item><item name=\"windowSplashScreenAnimatedIcon\">@drawable/splash_vazio</item><item name=\"android:windowBackground\">@color/fundo_abertura</item>');
+            fs.writeFileSync(p,x);
+          }
+          console.log(x.includes('splash_vazio')?'ok: abertura sem ícone':'FALHOU abertura');
+          "
+
       # Registra o widget (e a atualização a cada 15 min) e deixa o portal abrir o app por umsocorpo://widget?id=...
       - name: Registrar o widget e o link do portal
         run: |

@@ -2,5 +2,5 @@
 <resources>
     <string name="widget_descricao">Músicas e escala do próximo culto</string>
     <color name="icone_fundo">#5B3FE0</color>
-    <color name="fundo_abertura">#0D0F16</color>
+    <color name="fundo_abertura">#0A0D1F</color>
 </resources>
