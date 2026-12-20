@@ -757,6 +757,124 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .eq-acoes button:hover{ color:var(--accent); border-color:var(--accent); }
   .eq-acoes button.rem:hover{ color:#ef4444; border-color:#ef4444; }
   .eq-msg{ font-size:.82rem; margin-top:.5rem; min-height:1rem; color:var(--fg2); }
+  /* ══ QUEM PODE EDITAR e MESA DE SOM no padrão novo (20/12/2026): lista primeiro + janela de cadastro que sobe de baixo ══ */
+  .us-intro{ margin:0 0 1rem; font-size:.9rem; color:var(--fg2); line-height:1.45; }
+  .us-sec-t{ display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin:0 0 .6rem; }
+  .us-sec-t h3, .us-h3{ margin:0; font-size:1.05rem; font-weight:700; color:var(--fg); }
+  .us-sec-t h3 small{ color:var(--fg2); font-weight:500; }
+  .us-h3{ margin:1.6rem 0 .6rem; }
+  .us-bt{ min-height:44px; border:0; border-radius:13px; padding:0 16px; font:inherit; font-weight:700; font-size:.92rem; background:var(--accent); color:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .us-bt:active{ transform:scale(.97); }
+  .us-bt:disabled{ opacity:.6; }
+  .us-bt.sec{ background:var(--surface2); color:var(--fg); }
+  .us-bt.wa{ background:#1f9d55; color:#fff; }
+  .us-bt.perigo{ background:var(--c-err); color:#fff; }
+  .us-bt.peq{ min-height:38px; padding:0 13px; font-size:.86rem; }
+  .us-bt[hidden], .us-linha[hidden]{ display:none !important; }
+  .us-lista{ background:var(--surface); border:1px solid var(--border); border-radius:18px; overflow:hidden; }
+  .us-item{ display:flex; align-items:center; gap:4px; padding:10px 6px 10px 12px; border-top:1px solid var(--border); }
+  .us-item:first-child{ border-top:0; }
+  .us-ab{ flex:1; min-width:0; display:flex; align-items:center; gap:12px; border:0; background:none; padding:0; text-align:left; font:inherit; color:var(--fg); cursor:pointer; }
+  .us-av{ width:42px; height:42px; flex:none; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:.92rem; color:#fff; background:var(--c); }
+  .us-itx{ min-width:0; }
+  .us-itx b{ display:block; font-size:.95rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .us-itx small{ display:block; font-size:.8rem; color:var(--fg2); }
+  .us-tags{ display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; }
+  .us-tag{ font-size:.7rem; font-weight:600; padding:2px 8px; border-radius:99px; background:color-mix(in srgb, var(--c) 14%, transparent); color:color-mix(in srgb, var(--c) 75%, var(--fg)); }
+  .us-ib{ width:42px; height:42px; flex:none; border:0; border-radius:12px; background:none; color:var(--fg2); display:grid; place-items:center; cursor:pointer; font-size:1rem; }
+  .us-ib.wa{ color:#1f9d55; font-size:1.2rem; }
+  .us-ib:active{ background:var(--surface2); }
+  .us-vazio{ padding:24px 16px; text-align:center; }
+  .us-vazio > i{ font-size:1.9rem; color:var(--cc, var(--accent)); }
+  .us-vazio b{ display:block; margin:10px 0 4px; font-size:1rem; color:var(--fg); }
+  .us-vazio p{ margin:0 auto 14px; color:var(--fg2); font-size:.88rem; max-width:340px; }
+  .us-nota{ display:flex; gap:10px; font-size:.84rem; color:var(--fg2); margin:14px 2px 0; }
+  .us-nota i{ margin-top:3px; }
+  .us-passo{ display:flex; gap:12px; padding:14px; border-radius:16px; background:var(--c-warn-s); margin-bottom:18px; }
+  .us-passo > i{ color:var(--c-warn); font-size:1.2rem; margin-top:2px; }
+  .us-passo > div > b{ display:block; font-size:.95rem; color:var(--fg); }
+  .us-passo p b, .us-ltx small b{ color:var(--fg); }
+  .us-passo p{ margin:3px 0 10px; font-size:.86rem; color:var(--fg2); }
+  .us-linha{ display:flex; align-items:center; gap:12px; padding:12px 14px; border-top:1px solid var(--border); }
+  .us-lista > .us-linha:first-child{ border-top:0; }
+  .us-lic{ width:36px; height:36px; flex:none; border-radius:11px; display:grid; place-items:center; background:var(--c, var(--surface2)); color:var(--fg2); }
+  .us-lic[style]{ color:#fff; }
+  .us-ltx{ flex:1; min-width:0; }
+  .us-ltx > b{ display:block; font-size:.9rem; font-weight:600; color:var(--fg); }
+  .us-ltx > small{ display:block; font-size:.8rem; color:var(--fg2); line-height:1.35; }
+  .us-st-ok{ color:var(--c-ok) !important; } .us-st-av{ color:var(--c-warn) !important; }
+  .us-linha select{ max-width:46%; height:40px; border-radius:11px; border:1px solid var(--border); background:var(--bg); color:var(--fg); padding:0 8px; font:inherit; font-size:.86rem; }
+  .us-det{ border-top:1px solid var(--border); }
+  .us-det summary{ list-style:none; display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; font-weight:600; font-size:.9rem; color:var(--fg); }
+  .us-det summary::-webkit-details-marker{ display:none; }
+  .us-det summary::after{ content:"\f078"; font:900 .75rem "Font Awesome 6 Free"; margin-left:auto; color:var(--fg2); transition:transform .2s; }
+  .us-det[open] summary::after{ transform:rotate(180deg); }
+  .us-det ol{ margin:0; padding:0 16px 14px 62px; font-size:.86rem; color:var(--fg2); display:flex; flex-direction:column; gap:6px; }
+  .us-det ol b{ color:var(--fg); }
+  /* janela de cadastro */
+  .us-ov{ position:fixed; inset:0; z-index:950; background:rgba(10,12,20,.5); opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s; }
+  .us-ov.on{ opacity:1; visibility:visible; }
+  .us-ed{ position:fixed; left:0; right:0; bottom:0; z-index:951; max-height:94dvh; background:var(--bg); color:var(--fg); border-radius:22px 22px 0 0; display:flex; flex-direction:column; transform:translateY(105%); visibility:hidden; transition:transform .28s cubic-bezier(.22,1,.36,1), visibility .28s; }
+  .us-ed.on{ transform:none; visibility:visible; }
+  @media (min-width:760px){ .us-ed{ left:50%; right:auto; width:620px; bottom:auto; top:50%; max-height:90vh; border-radius:22px; transform:translate(-50%,-46%); opacity:0; transition:opacity .2s, transform .2s, visibility .2s; } .us-ed.on{ transform:translate(-50%,-50%); opacity:1; } }
+  body.us-ed-on{ overflow:hidden; }
+  .us-ed-cab{ display:flex; align-items:center; gap:8px; padding:12px 12px 10px 18px; border-bottom:1px solid var(--border); }
+  .us-ed-cab h3{ flex:1; min-width:0; margin:0; font-size:1.1rem; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .us-ed-corpo{ overflow-y:auto; overscroll-behavior:contain; padding:16px 18px 8px; flex:1; }
+  .us-ed-pe{ padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--border); display:flex; gap:10px; }
+  .us-ed-pe .us-bt{ flex:1; }
+  .us-erro-geral{ margin:0 0 14px; padding:10px 12px; border-radius:12px; background:var(--c-err-s); color:var(--c-err); font-size:.86rem; }
+  .us-bloco{ margin-bottom:22px; }
+  .us-bloco > b{ display:block; font-size:.95rem; font-weight:700; }
+  .us-bloco > small{ display:block; color:var(--fg2); font-size:.8rem; margin:1px 0 10px; }
+  .us-bloco > small.err{ color:var(--c-err); }
+  .us-campo{ display:block; margin-bottom:10px; }
+  .us-campo span{ display:block; font-size:.8rem; font-weight:600; color:var(--fg2); margin-bottom:5px; }
+  .us-campo input{ width:100%; height:46px; border:1px solid var(--border); background:var(--surface); color:var(--fg); border-radius:12px; padding:0 12px; font:inherit; font-size:16px; }
+  .us-campo input:focus{ outline:none; border-color:var(--accent); }
+  .us-campo input:disabled{ opacity:.65; }
+  .us-campo em{ display:block; font-style:normal; font-size:.78rem; color:var(--fg2); margin-top:4px; }
+  .us-campo.erro input{ border-color:var(--c-err); }
+  .us-campo.erro em{ color:var(--c-err); }
+  .us-fones{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; }
+  .us-fone{ border:1.5px solid var(--border); background:var(--surface); color:var(--fg); border-radius:14px; padding:10px 12px; text-align:left; font:inherit; cursor:pointer; position:relative; }
+  .us-fone b{ display:block; font-size:.9rem; font-weight:600; padding-right:18px; }
+  .us-fone small{ font-size:.75rem; color:var(--fg2); }
+  .us-fone .us-usa{ display:block; font-size:.72rem; color:var(--c-warn); margin-top:2px; }
+  .us-fone[aria-checked=true]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  .us-fone[aria-checked=true]::after{ content:"\f058"; font:900 1rem "Font Awesome 6 Free"; color:var(--accent); position:absolute; top:9px; right:10px; }
+  .us-can-t{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:.8rem; color:var(--fg2); }
+  .us-can-t b{ color:var(--fg); }
+  .us-mini{ border:1px solid var(--border); background:var(--surface); color:var(--fg); border-radius:99px; padding:5px 12px; font:inherit; font-size:.8rem; cursor:pointer; margin-left:4px; }
+  .us-canais{ display:flex; flex-wrap:wrap; gap:7px; }
+  .us-can{ border:1.5px solid var(--border); background:var(--surface); color:var(--fg); border-radius:99px; padding:8px 13px; font:inherit; font-size:.86rem; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+  .us-can i{ display:none; }
+  .us-can[aria-pressed=true]{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .us-can[aria-pressed=true] i{ display:inline; }
+  .us-mais{ border:0; background:none; color:var(--accent); font:inherit; font-weight:600; padding:10px 0 0; cursor:pointer; font-size:.86rem; }
+  .us-sw{ display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--border); cursor:pointer; }
+  .us-bloco > b + .us-sw{ border-top:0; }
+  .us-sw input{ appearance:none; -webkit-appearance:none; width:48px; height:28px; flex:none; border-radius:99px; background:var(--border); position:relative; cursor:pointer; transition:background .2s; margin:0; }
+  .us-sw input::after{ content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s; }
+  .us-sw input:checked{ background:var(--accent); }
+  .us-sw input:checked::after{ transform:translateX(20px); }
+  .us-sw input:disabled{ opacity:.45; }
+  .us-areas{ display:flex; flex-direction:column; gap:8px; }
+  .us-area{ display:flex; align-items:center; gap:12px; border:1.5px solid var(--border); background:var(--surface); color:var(--fg); border-radius:14px; padding:11px 12px; text-align:left; font:inherit; cursor:pointer; }
+  .us-area .us-ck{ width:24px; height:24px; flex:none; border-radius:7px; border:2px solid var(--border); display:grid; place-items:center; color:#fff; font-size:.72rem; }
+  .us-area[aria-checked=true]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .us-area[aria-checked=true] .us-ck{ background:var(--accent); border-color:var(--accent); }
+  .us-area[aria-checked=false] .us-ck i{ visibility:hidden; }
+  .us-tirar{ border:0; background:none; color:var(--c-err); font:inherit; font-weight:600; padding:8px 0; cursor:pointer; font-size:.88rem; }
+  .us-conf{ padding:12px; border-radius:14px; background:var(--c-err-s); font-size:.88rem; margin-top:6px; }
+  .us-conf div{ display:flex; gap:8px; margin-top:10px; }
+  .us-conf .us-bt{ min-height:40px; font-size:.86rem; }
+  .us-ok{ text-align:center; padding:14px 4px 6px; }
+  .us-ok > i{ font-size:2.5rem; color:var(--c-ok); }
+  .us-ok > b{ display:block; font-size:1.1rem; margin:10px 0 4px; }
+  .us-ok p{ color:var(--fg2); margin:0 auto 16px; max-width:380px; font-size:.9rem; }
+  .us-ok .us-bt{ width:100%; margin-bottom:8px; }
+  @media (prefers-reduced-motion:reduce){ .us-ed, .us-ov, .us-sw input, .us-sw input::after{ transition:none; } }
   .eq-msg.erro{ color:#ef4444; } .eq-msg.ok{ color:#22c55e; }
   .eq-vazio{ color:var(--fg2); font-size:.85rem; padding:.4rem 0; }
   @media (max-width:560px){ .eq-form{ grid-template-columns:1fr; } }
@@ -2223,20 +2341,11 @@ body:not(.tem-acordes) .ac-row{display:none!important}
   <!-- Equipe com acesso (só o líder vê) -->
   <div class="wa-card" id="equipeCard" data-recurso="equipe">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-user-shield"></i> Equipe com acesso</h2></div>
-    <p class="wa-desc">Dê acesso ao gerenciador para outras pessoas (ex.: quem monta o repertório, quem faz a escala, o técnico de som) e escolha o que cada uma pode mexer. Os <b>Ajustes</b> e esta lista continuam só com você. Cada pessoa cria a própria senha.</p>
-    <div class="eq-form">
-      <input type="text" id="eqNome" placeholder="Nome" autocomplete="off">
-      <input type="email" id="eqEmail" placeholder="E-mail da pessoa" autocomplete="off">
-      <div class="eq-perms" id="eqPermsNovo">
-        <label class="eq-perm"><input type="checkbox" value="musicas" checked> <i class="fa-solid fa-list-ul"></i> Músicas &amp; Avisos</label>
-        <label class="eq-perm"><input type="checkbox" value="escalas"> <i class="fa-solid fa-users"></i> Escalas</label>
-        <label class="eq-perm"><input type="checkbox" value="multitrack"> <i class="fa-solid fa-sliders"></i> Multitrack</label>
-        <label class="eq-perm"><input type="checkbox" value="mesa"> <i class="fa-solid fa-headphones"></i> Mesa de som</label>
-      </div>
-      <button class="btn-add" onclick="eqAdicionar()"><i class="fa-solid fa-user-plus"></i> Adicionar à equipe</button>
-    </div>
+    <p class="us-intro">Convide quem ajuda no ministério (quem monta o repertório, quem faz a escala, o técnico de som) e escolha o que cada um pode mudar.</p>
+    <div class="us-sec-t"><h3>Pessoas <small id="eqN"></small></h3><button type="button" class="us-bt peq" id="eqAddBt" onclick="eqAbrir(null)"><i class="fa-solid fa-plus"></i> Convidar</button></div>
+    <div class="us-lista" id="eqLista"></div>
     <p class="eq-msg" id="eqMsg"></p>
-    <div class="eq-lista" id="eqLista"><div class="eq-vazio">Ninguém além de você tem acesso ainda.</div></div>
+    <p class="us-nota"><i class="fa-solid fa-lock"></i><span>Você é o líder: tem acesso a tudo. Os Ajustes completos e o plano ficam só com você. Cada pessoa cria a própria senha.</span></p>
   </div>
   <!-- Cadastro de Contatos -->
   <div class="wa-card" id="bannerCfgCard" data-recurso="banner">
@@ -2327,42 +2436,22 @@ body:not(.tem-acordes) .ac-row{display:none!important}
   <!-- Retorno (mesa de som): o que cada músico pode mexer no app Meu Retorno -->
   <div class="wa-card" id="retornoCfgCard" data-recurso="retorno">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-headphones"></i> Retorno (mesa de som)</h2></div>
-    <p class="wa-desc">Cada músico controla o próprio retorno (fone ou monitor) na mesa Soundcraft Ui24R pelo app <b>Meu Retorno</b>, entrando com o <b>e-mail dele</b>. Aqui você escolhe qual retorno (AUX) e quais canais cada um pode mexer.</p>
-    <p class="wa-contatos-hint" id="rmCanaisStatus"><i class="fa-solid fa-circle-info"></i> <span>Carregando…</span></p>
-    <div class="rm-form" style="margin-bottom:.8rem;">
-      <label class="rm-l">Reverb dos retornos
-        <select id="rmReverbFx" onchange="rmSalvarReverb()"></select>
-      </label>
-      <p class="wa-contatos-hint" style="margin:0;"><i class="fa-solid fa-wave-square"></i> <span>Escolha um dos 4 efeitos da mesa para ser o reverb só dos retornos (o som da igreja não muda). Cada músico liberado ganha a faixa <b>REVERB</b> no app; o técnico prepara a mesa em <b>⚙️ Técnico → Preparar reverb do retorno</b>. Dica: use o FX 4 se ele estiver livre.</span></p>
-    </div>
-    <div class="rm-form">
-      <input type="text" id="rmNome" placeholder="Nome do músico (ex.: João – bateria)" autocomplete="off">
-      <input type="email" id="rmEmail" placeholder="E-mail do músico" autocomplete="off">
-      <label class="rm-l">Retorno (AUX) que ele controla
-        <select id="rmAux"></select>
-      </label>
-      <label class="eq-perm rm-master"><input type="checkbox" id="rmMaster" checked> Pode mexer no volume geral do retorno</label>
-      <label class="eq-perm rm-master"><input type="checkbox" id="rmReverb" checked> Pode ajustar o reverb no retorno dele</label>
-      <div class="rm-canais-tit"><span>Canais que ele pode mexer</span><span><button type="button" class="rm-mini" onclick="rmMarcar(true)">Todos</button><button type="button" class="rm-mini" onclick="rmMarcar(false)">Nenhum</button></span></div>
-      <div class="rm-canais" id="rmCanais"></div>
-      <div class="eq-acoes">
-        <button class="btn-add" id="rmSalvar" onclick="rmSalvar()"><i class="fa-solid fa-floppy-disk"></i> Salvar músico</button>
-        <button id="rmLimpar" onclick="rmLimpar()">Limpar</button>
-      </div>
-    </div>
+    <p class="us-intro">Cada músico mexe só no próprio fone, pelo celular, com o app <b>Meu Retorno</b> (mesa Soundcraft Ui24R).</p>
+    <div id="rmAviso"></div>
+    <div class="us-sec-t"><h3>Músicos <small id="rmN"></small></h3><button type="button" class="us-bt peq" id="rmAddBt" onclick="rmAbrir(null)"><i class="fa-solid fa-plus"></i> Adicionar</button></div>
+    <div class="us-lista" id="rmLista"></div>
     <p class="eq-msg" id="rmMsg"></p>
-    <div class="eq-lista" id="rmLista"></div>
-    <details class="cfg-det" style="margin-top:.8rem;">
-      <summary>Como funciona o app Meu Retorno</summary>
-      <ul class="rm-ajuda">
-        <li><b>Técnico:</b> peça ao líder a área <b>Mesa de som</b> (Configuração → Equipe com acesso). No app, entre com o seu e-mail, conecte na mesa e toque em <b>⚙️ Técnico → Enviar canais e retornos</b>. Assim os nomes reais dos canais aparecem aqui.</li>
-        <li><b>Músico:</b> instala o app pelo botão <b>Meu Retorno</b> do portal dos membros, toca em <b>Primeiro acesso</b>, cria a senha com o e-mail cadastrado aqui e confirma pelo link que chega no e-mail.</li>
-        <li>Na primeira vez o app precisa de internet. Depois funciona só com o Wi-Fi da mesa e pega as mudanças feitas aqui quando tiver internet de novo.</li>
-        <li>O app só deixa mexer no retorno e nos canais liberados. Mas quem tiver a senha do Wi-Fi da mesa consegue abrir o painel da própria Ui24R: guarde essa senha com o técnico.</li>
-      </ul>
-    </details>
+    <h3 class="us-h3">Mesa</h3>
+    <div class="us-lista">
+      <div class="us-linha" id="rmTecLinha"><span class="us-lic"><i class="fa-solid fa-user-gear"></i></span><span class="us-ltx"><b>Quem pode mexer na mesa</b><small id="rmTec">Só você</small></span><button type="button" class="us-bt sec peq" onclick="rmIrEquipe()">Mudar</button></div>
+      <div class="us-linha"><span class="us-lic"><i class="fa-solid fa-sliders"></i></span><span class="us-ltx"><b>Nomes dos canais</b><small id="rmCanaisStatus">Carregando…</small></span></div>
+      <div class="us-linha"><span class="us-lic"><i class="fa-solid fa-water"></i></span><span class="us-ltx"><b>Reverb nos fones</b><small>Só nos retornos. O som da igreja não muda.</small></span><select id="rmReverbFx" onchange="rmSalvarReverb()" aria-label="Efeito da mesa usado como reverb dos retornos"></select></div>
+      <details class="us-det"><summary><span class="us-lic"><i class="fa-solid fa-mobile-screen"></i></span>Como o músico entra no app</summary>
+        <ol><li>Recebe o convite pelo WhatsApp e instala o app <b>Meu Retorno</b> (Android). Também tem o botão <b>Meu Retorno</b> no portal dos membros.</li><li>Toca em <b>Primeiro acesso</b>, cria a senha com o e-mail cadastrado aqui e confirma pelo link que chega no e-mail.</li><li>No culto, liga o celular no Wi-Fi da mesa e toca em <b>Procurar mesa</b>. Na primeira vez o app precisa de internet.</li></ol></details>
+      <details class="us-det"><summary><span class="us-lic"><i class="fa-solid fa-screwdriver-wrench"></i></span>Para o técnico de som</summary>
+        <ol><li>O líder dá a área <b>Mesa de som</b> em Ajustes → <b>Quem pode editar</b>.</li><li>No app, conectado na mesa: <b>⚙️ Técnico → Enviar canais e retornos</b>. Faça de novo se renomear canais na mesa.</li><li>Com o reverb escolhido acima: <b>⚙️ Técnico → Preparar reverb do retorno</b>. Dica: use o FX 4 se ele estiver livre.</li><li>O app só deixa cada músico mexer no fone e nos canais dele. Mas quem tem a senha do Wi-Fi da mesa abre o painel da própria Ui24R: guarde essa senha com o técnico.</li></ol></details>
+    </div>
   </div>
-
   <div class="wa-card" id="contatosCard">
     <div class="wa-card-header">
       <h2><i class="fa-solid fa-address-book"></i> Contatos da Equipe</h2>
@@ -2899,8 +2988,71 @@ function aplicarPermissoes(){
   if(atual && !lider){ var id=atual.id.replace('secao-',''); if((id==='musicas'&&!(mus||esc))||(id==='escalas'&&!esc)||(id==='config'&&!(mt||mesaP))) trocarSecao('inicio'); }
 }
 
-/* ── Equipe com acesso (líder) ── */
-var NOMES_PERM={musicas:'Músicas & Avisos', escalas:'Escalas', multitrack:'Multitrack', mesa:'Mesa de som'};
+/* ── Janela de cadastro que sobe de baixo (Quem pode editar e Mesa de som, 20/12/2026) ── */
+var _usEd=null, _usEdVoltando=false;
+function usEdCriar(){
+  if(document.getElementById('usEd')) return;
+  var ov=document.createElement('div'); ov.className='us-ov'; ov.id='usEdOv'; ov.onclick=function(){ usEdFechar(); };
+  var ed=document.createElement('div'); ed.className='us-ed'; ed.id='usEd'; ed.setAttribute('role','dialog'); ed.setAttribute('aria-modal','true'); ed.setAttribute('aria-labelledby','usEdTit');
+  ed.innerHTML='<div class="us-ed-cab"><h3 id="usEdTit"></h3><button type="button" class="us-ib" id="usEdX" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div><div class="us-ed-corpo" id="usEdCorpo"></div><div class="us-ed-pe" id="usEdPe"></div>';
+  document.body.appendChild(ov); document.body.appendChild(ed);
+  document.getElementById('usEdX').onclick=function(){ usEdFechar(); };
+  ed.addEventListener('click', usEdClique);
+}
+function usEdAbrir(estado, titulo){
+  usEdCriar(); _usEd=estado; _usEd.erro={};
+  document.getElementById('usEdTit').textContent=titulo;
+  usEdDesenhar();
+  document.getElementById('usEdOv').classList.add('on'); document.getElementById('usEd').classList.add('on');
+  document.body.classList.add('us-ed-on');
+  try{ history.pushState({usEd:1}, ''); }catch(e){}
+  setTimeout(function(){ var f=document.getElementById(estado.i==null?'usNome':'usEdX'); if(f) f.focus({preventScroll:true}); }, 300);
+}
+function usEdFechar(semHistoria){
+  if(!_usEd) return; _usEd=null;
+  document.getElementById('usEdOv').classList.remove('on'); document.getElementById('usEd').classList.remove('on');
+  document.body.classList.remove('us-ed-on');
+  if(!semHistoria){ try{ if(history.state && history.state.usEd){ _usEdVoltando=true; history.back(); } }catch(e){} }
+}
+window.addEventListener('popstate', function(e){
+  if(_usEdVoltando){ _usEdVoltando=false; e.stopImmediatePropagation(); return; }
+  if(_usEd){ usEdFechar(true); e.stopImmediatePropagation(); }
+});
+document.addEventListener('keydown', function(e){ if(_usEd && e.key==='Escape'){ e.stopImmediatePropagation(); usEdFechar(); } }, true);
+function usEdDesenhar(){ if(!_usEd) return; if(_usEd.tipo==='eq') eqEdDesenhar(); else rmEdDesenhar(); }
+function usEdLer(){
+  if(!_usEd || _usEd.feito) return;
+  var n=document.getElementById('usNome'), e=document.getElementById('usEmail'), m=document.getElementById('usMaster'), r=document.getElementById('usRev');
+  if(n) _usEd.nome=n.value; if(e) _usEd.email=e.value; if(m) _usEd.master=m.checked; if(r && !r.disabled) _usEd.reverb=r.checked;
+}
+function usCampo(id, rot, val, ph, tipo, trava, erro, dica){
+  return '<label class="us-campo'+(erro?' erro':'')+'"><span>'+rot+'</span><input id="'+id+'" type="'+(tipo||'text')+'" value="'+eqEsc(val)+'" placeholder="'+ph+'" autocomplete="off"'+(trava?' disabled':'')+'><em>'+(erro||dica||'')+'</em></label>';
+}
+function usIni(n){ return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(p){ return p.charAt(0); }).join('').toUpperCase(); }
+var US_CORES=['#2347c9','#0b7468','#9a6a12','#b8501f','#5e35cf','#a92d5f','#137f42','#c02a2a'];
+function usTirarHtml(txt, rot){
+  return _usEd.confTirar ? '<div class="us-conf">'+txt+'<div><button type="button" class="us-bt perigo" data-ac="simTirar">'+rot+'</button><button type="button" class="us-bt sec" data-ac="naoTirar">Cancelar</button></div></div>'
+    : '<button type="button" class="us-tirar" data-ac="tirar"><i class="fa-solid fa-user-minus"></i> '+rot+'</button>';
+}
+function usEdErroGeral(t){ var c=document.getElementById('usEdCorpo'); var d=document.getElementById('usErroGeral'); if(!d){ d=document.createElement('p'); d.id='usErroGeral'; d.className='us-erro-geral'; c.insertBefore(d,c.firstChild); } d.textContent=t; c.scrollTop=0; }
+function usEdClique(ev){
+  var b=ev.target.closest('button'); if(!b || !_usEd) return;
+  var ac=b.getAttribute('data-ac'); if(!ac) return;
+  usEdLer();
+  if(ac==='ok'){ usEdFechar(); return; }
+  if(ac==='tirar'){ _usEd.confTirar=true; usEdDesenhar(); var s=document.querySelector('#usEd [data-ac="simTirar"]'); if(s) s.scrollIntoView({block:'center'}); return; }
+  if(ac==='naoTirar'){ _usEd.confTirar=false; usEdDesenhar(); return; }
+  if(_usEd.tipo==='eq') eqEdAcao(ac,b); else rmEdAcao(ac,b);
+}
+
+/* ── Quem pode editar (Equipe com acesso, só o líder) ── */
+var NOMES_PERM={musicas:'Músicas e avisos', escalas:'Escala', multitrack:'Faixas separadas', mesa:'Mesa de som'};
+var EQ_AREAS=[
+  {k:'musicas', d:'Monta o repertório, os tons e os avisos do culto.', c:'#5e35cf', ico:'fa-music'},
+  {k:'escalas', d:'Monta quem toca e canta em cada culto e avisa a equipe.', c:'#0b7468', ico:'fa-users'},
+  {k:'multitrack', d:'Separa as faixas das músicas para os membros ensaiarem.', c:'#2347c9', ico:'fa-sliders'},
+  {k:'mesa', d:'Cadastra os músicos no Meu Retorno e cuida da mesa. É a área do técnico.', c:'#a92d5f', ico:'fa-headphones'}
+];
 var _eqLista=[];
 function eqMsg(t, tipo){ var m=document.getElementById('eqMsg'); if(!m) return; m.className='eq-msg '+(tipo||''); m.textContent=t||''; }
 function eqEsc(s){ return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -2914,51 +3066,82 @@ function eqCarregar(){
 }
 function eqRender(){
   var box=document.getElementById('eqLista'); if(!box) return;
-  if(!_eqLista.length){ box.innerHTML='<div class="eq-vazio">Ninguém além de você tem acesso ainda.</div>'; return; }
-  box.innerHTML=_eqLista.map(function(p,i){
+  var n=document.getElementById('eqN'); if(n) n.textContent=_eqLista.length?'('+_eqLista.length+')':'';
+  var add=document.getElementById('eqAddBt'); if(add) add.hidden=!_eqLista.length;
+  if(!_eqLista.length){
+    box.innerHTML='<div class="us-vazio"><i class="fa-solid fa-user-shield"></i><b>Só você mexe no gerenciador</b><p>Convide quem ajuda: quem monta o repertório, quem faz a escala, o técnico de som. Você escolhe o que cada um pode mudar.</p><button type="button" class="us-bt" id="eqAddVazio" onclick="eqAbrir(null)"><i class="fa-solid fa-plus"></i> Convidar a primeira pessoa</button></div>';
+  } else box.innerHTML=_eqLista.map(function(p,i){
     var pm=p.permissoes||{};
-    return '<div class="eq-item"><div class="eq-topo"><div class="av">'+eqEsc((p.nome||p.email).trim().charAt(0).toUpperCase())+'</div><div class="nm"><b>'+eqEsc(p.nome||'(sem nome)')+'</b><small>'+eqEsc(p.email)+'</small></div></div>'+
-      '<div class="eq-perms">'+Object.keys(NOMES_PERM).map(function(k){ return '<label class="eq-perm"><input type="checkbox" '+(pm[k]?'checked':'')+' onchange="eqMudarPerm('+i+',\''+k+'\',this.checked)"> '+NOMES_PERM[k]+'</label>'; }).join('')+'</div>'+
-      '<div class="eq-acoes"><button onclick="eqConvite('+i+')"><i class="fa-brands fa-whatsapp"></i> Enviar convite</button><button onclick="eqConvite('+i+',true)"><i class="fa-solid fa-copy"></i> Copiar convite</button><button class="rem" onclick="eqRemover('+i+')"><i class="fa-solid fa-user-minus"></i> Remover</button></div></div>';
+    var tags=EQ_AREAS.filter(function(a){ return pm[a.k]; }).map(function(a){ return '<span class="us-tag" style="--c:'+a.c+'">'+NOMES_PERM[a.k]+'</span>'; }).join('');
+    return '<div class="us-item"><button type="button" class="us-ab" onclick="eqAbrir('+i+')"><span class="us-av" style="--c:'+US_CORES[(i+3)%US_CORES.length]+'">'+eqEsc(usIni(p.nome||p.email))+'</span><span class="us-itx"><b>'+eqEsc(p.nome||p.email)+'</b><span class="us-tags">'+(tags||'<small>Nenhuma área</small>')+'</span></span></button>'+
+      '<button type="button" class="us-ib wa" onclick="eqConvite('+i+')" aria-label="Enviar convite para '+eqEsc(p.nome||p.email)+' pelo WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>'+
+      '<button type="button" class="us-ib" onclick="eqAbrir('+i+')" aria-label="Editar '+eqEsc(p.nome||p.email)+'"><i class="fa-solid fa-chevron-right"></i></button></div>';
   }).join('');
+  if(typeof rmTecRender==='function') rmTecRender();
 }
-function eqAdicionar(){
-  var nome=document.getElementById('eqNome').value.trim(), email=document.getElementById('eqEmail').value.trim().toLowerCase();
-  var pm={}; document.querySelectorAll('#eqPermsNovo input').forEach(function(i){ pm[i.value]=i.checked; });
-  if(!nome||!email){ eqMsg('Preencha o nome e o e-mail.','erro'); return; }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ eqMsg('E-mail inválido.','erro'); return; }
-  if(auth.currentUser && (auth.currentUser.email||'').toLowerCase()===email){ eqMsg('Esse é o seu e-mail: você já tem acesso a tudo.','erro'); return; }
-  if(!pm.musicas&&!pm.escalas&&!pm.multitrack&&!pm.mesa){ eqMsg('Marque pelo menos uma área.','erro'); return; }
-  eqMsg('Salvando...');
+function eqAbrir(i){
+  var p=i==null?null:_eqLista[i];
+  usEdAbrir({tipo:'eq', i:i, email0:p?p.email:null, nome:p?(p.nome||''):'', email:p?p.email:'', p:Object.assign({}, p?p.permissoes||{}:{})}, p?(p.nome||p.email):'Convidar pessoa');
+}
+function eqEdDesenhar(){
+  var e=_usEd, c=document.getElementById('usEdCorpo'), pe=document.getElementById('usEdPe');
+  if(e.feito){
+    c.innerHTML='<div class="us-ok"><i class="fa-solid fa-circle-check"></i><b>'+(e.novo?'Pronto, '+eqEsc(e.nome)+' está na equipe':'Mudanças de '+eqEsc(e.nome)+' salvas')+'</b><p>'+(e.novo?'Mande o convite: a pessoa abre o gerenciador, toca em <b>Primeiro acesso</b> e cria a senha com o e-mail <b>'+eqEsc(e.email)+'</b>.':'Valem no próximo acesso da pessoa.')+'</p>'+
+      (e.novo?'<button type="button" class="us-bt wa" data-ac="conv"><i class="fa-brands fa-whatsapp"></i> Enviar convite pelo WhatsApp</button><button type="button" class="us-bt sec" data-ac="copiar"><i class="fa-regular fa-copy"></i> Copiar o convite</button>':'')+'</div>';
+    pe.innerHTML='<button type="button" class="us-bt sec" data-ac="ok">Concluir</button>'; return;
+  }
+  c.innerHTML='<div class="us-bloco"><b>Quem é</b><small>O e-mail é o que a pessoa vai usar para entrar.</small>'+
+    usCampo('usNome','Nome',e.nome,'Ex.: Rafael (técnico de som)','text',false,e.erro.nome)+
+    usCampo('usEmail','E-mail',e.email,'nome@gmail.com','email',e.i!=null,e.erro.email,e.i!=null?'Para trocar o e-mail, tire o acesso e convide de novo.':'')+'</div>'+
+    '<div class="us-bloco" id="usBArea"><b>O que pode mexer</b><small class="'+(e.erro.p?'err':'')+'">'+(e.erro.p||'Marque uma ou mais áreas. O resto fica escondido para a pessoa.')+'</small><div class="us-areas">'+
+    EQ_AREAS.map(function(a){ return '<button type="button" class="us-area" role="checkbox" aria-checked="'+(!!e.p[a.k])+'" data-ac="area" data-k="'+a.k+'"><span class="us-lic" style="--c:'+a.c+'"><i class="fa-solid '+a.ico+'"></i></span><span class="us-ltx"><b>'+NOMES_PERM[a.k]+'</b><small>'+a.d+'</small></span><span class="us-ck"><i class="fa-solid fa-check"></i></span></button>'; }).join('')+'</div></div>'+
+    (e.i!=null?usTirarHtml('Tirar o acesso de <b>'+eqEsc(e.nome||e.email)+'</b>? Ela não entra mais no gerenciador.','Tirar o acesso'):'');
+  pe.innerHTML='<button type="button" class="us-bt" data-ac="salvar"><i class="fa-solid fa-check"></i> '+(e.i==null?'Convidar':'Salvar mudanças')+'</button>';
+}
+function eqEdAcao(ac,b){
+  var e=_usEd;
+  if(ac==='area'){ var k=b.getAttribute('data-k'); e.p[k]=!e.p[k]; b.setAttribute('aria-checked', !!e.p[k]); if(e.erro.p){ delete e.erro.p; var s=document.querySelector('#usBArea > small'); s.className=''; s.textContent='Marque uma ou mais áreas. O resto fica escondido para a pessoa.'; } return; }
+  if(ac==='conv'||ac==='copiar'){ eqConviteEmail(e.email, ac==='copiar'); return; }
+  if(ac==='salvar') return eqEdSalvar();
+  if(ac==='simTirar'){
+    var lote=db.batch(); lote.delete(refAcessos(ministerioId).doc(e.email0)); lote.delete(colConvites.doc(e.email0));
+    b.disabled=true;
+    lote.commit().then(function(){ eqMsg((e.nome||e.email0)+' não tem mais acesso.','ok'); usEdFechar(); eqCarregar(); }).catch(function(err){ b.disabled=false; usEdErroGeral('Não consegui tirar: '+err.message); });
+  }
+}
+function eqEdSalvar(){
+  var e=_usEd, nome=e.nome.trim(), email=(e.i!=null?e.email0:e.email.trim().toLowerCase()); e.erro={};
+  if(!nome) e.erro.nome='Escreva o nome.';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.erro.email=email?'Esse e-mail parece incompleto.':'Escreva o e-mail.';
+  else if(e.i==null && auth.currentUser && (auth.currentUser.email||'').toLowerCase()===email) e.erro.email='Esse é o seu e-mail: você já tem acesso a tudo.';
+  else if(e.i==null && _eqLista.some(function(x){ return x.email===email; })) e.erro.email='Essa pessoa já está na lista.';
+  if(!EQ_AREAS.some(function(a){ return e.p[a.k]; })) e.erro.p='Marque pelo menos uma área.';
+  if(Object.keys(e.erro).length){ eqEdDesenhar(); var f=document.querySelector('#usEd .us-campo.erro input'); if(f) f.focus(); else document.getElementById('usBArea').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  var pm={}; EQ_AREAS.forEach(function(a){ pm[a.k]=!!e.p[a.k]; });
+  var bt=document.querySelector('#usEdPe [data-ac="salvar"]'); if(bt){ bt.disabled=true; bt.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Salvando…'; }
   var lote=db.batch();
-  lote.set(refAcessos(ministerioId).doc(email), {nome:nome, email:email, permissoes:pm, atualizadoEm:Date.now()});
+  if(e.i==null) lote.set(refAcessos(ministerioId).doc(email), {nome:nome, email:email, permissoes:pm, atualizadoEm:Date.now()});
+  else lote.update(refAcessos(ministerioId).doc(email), {nome:nome, permissoes:pm, atualizadoEm:Date.now()});
   lote.set(colConvites.doc(email), {ministerioId:ministerioId, nome:nome});
   lote.commit().then(function(){
-    document.getElementById('eqNome').value=''; document.getElementById('eqEmail').value='';
-    eqMsg(nome+' foi adicionado(a). Agora envie o convite para a pessoa.','ok');
+    e.novo=e.i==null; e.feito=true; e.nome=nome; e.email=email;
+    document.getElementById('usEdTit').textContent=nome; eqEdDesenhar();
+    eqMsg(nome+(e.novo?' foi adicionado(a). Agora envie o convite.':': permissões atualizadas. Valem no próximo acesso.'),'ok');
     eqCarregar();
   }).catch(function(err){
-    eqMsg(err.code==='permission-denied' ? 'Não foi possível adicionar: este e-mail já faz parte da equipe de outro ministério (ou as novas regras do Firestore ainda não foram publicadas).' : 'Erro: '+err.message, 'erro');
+    if(bt){ bt.disabled=false; bt.innerHTML='<i class="fa-solid fa-check"></i> '+(e.i==null?'Convidar':'Salvar mudanças'); }
+    usEdErroGeral(err.code==='permission-denied' ? 'Não foi possível salvar: este e-mail já faz parte da equipe de outro ministério (ou as novas regras do Firestore ainda não foram publicadas).' : 'Erro: '+err.message);
   });
 }
-function eqMudarPerm(i,k,v){
-  var p=_eqLista[i]; if(!p) return; var pm=Object.assign({}, p.permissoes||{}); pm[k]=v;
-  refAcessos(ministerioId).doc(p.email).update({permissoes:pm, atualizadoEm:Date.now()}).then(function(){ p.permissoes=pm; eqMsg('Permissões de '+(p.nome||p.email)+' atualizadas. Valem no próximo acesso dela.','ok'); })
-    .catch(function(err){ eqMsg('Erro: '+err.message,'erro'); eqRender(); });
-}
-function eqRemover(i){
-  var p=_eqLista[i]; if(!p) return;
-  if(!confirm('Remover o acesso de '+(p.nome||p.email)+'?')) return;
-  var lote=db.batch(); lote.delete(refAcessos(ministerioId).doc(p.email)); lote.delete(colConvites.doc(p.email));
-  lote.commit().then(function(){ eqMsg((p.nome||p.email)+' não tem mais acesso.','ok'); eqCarregar(); }).catch(function(err){ eqMsg('Erro: '+err.message,'erro'); });
-}
-function eqConvite(i, copiar){
-  var p=_eqLista[i]; if(!p) return; var pm=p.permissoes||{};
+function eqConvite(i, copiar){ var p=_eqLista[i]; if(p) eqConviteEmail(p.email, copiar); }
+function eqConviteEmail(email, copiar){
+  var p=_eqLista.filter(function(x){ return x.email===email; })[0]||(_usEd&&_usEd.tipo==='eq'?{nome:_usEd.nome,email:email,permissoes:_usEd.p}:null); if(!p) return;
+  var pm=p.permissoes||{};
   var areas=Object.keys(NOMES_PERM).filter(function(k){ return pm[k]; }).map(function(k){ return NOMES_PERM[k]; }).join(', ');
   var url=window.location.origin+window.location.pathname;
   var t='Olá, '+(p.nome||'')+'! Você recebeu acesso ao gerenciador do louvor ('+areas+').\n\n'+
         '1) Abra: '+url+'\n2) Toque em "Fui adicionado à equipe · Primeiro acesso"\n3) Use este e-mail: '+p.email+' e crie sua senha\n4) Confirme pelo link que vai chegar no seu e-mail e entre.';
-  if(copiar){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ eqMsg('Convite copiado.','ok'); }, function(){ prompt('Copie o convite:', t); }); }
+  if(copiar){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ eqMsg('Convite copiado.','ok'); if(typeof uscToast==='function') uscToast('Convite copiado'); }, function(){ prompt('Copie o convite:', t); }); }
   else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
 
@@ -5148,13 +5331,13 @@ function montarAbasConfig(){
 /* abre (ou fecha) o painel de um ajuste em tela cheia */
 function cfgAlternar(card){
   if(card.classList.contains('aberto')){ cfgFechar(); return; }
-  if(_cfgAberto) cfgFechar(true);
+  var troca=!!_cfgAberto; if(_cfgAberto) cfgFechar(true);
   card.classList.add('aberto'); _cfgAberto=card.id; _cfgAba=cfgAbaDo(card.id);
   document.body.classList.add('cfg-folha-on');
   card.scrollTop=0;
   var cab=card.querySelector('.cfg-acc-head'), lk=card.querySelector(':scope > .lock-msg');
   if(lk && cab) lk.style.top=cab.offsetHeight+'px';
-  try{ history.pushState({cfgFolha:card.id}, ''); }catch(e){}
+  try{ if(troca && history.state && history.state.cfgFolha) history.replaceState({cfgFolha:card.id}, ''); else history.pushState({cfgFolha:card.id}, ''); }catch(e){}
   setTimeout(function(){ var v=card.querySelector('.cfg-voltar'); if(v) v.focus({preventScroll:true}); }, 60);
 }
 function cfgFechar(semHistoria){
@@ -5758,26 +5941,20 @@ function rmCarregar(){
   ]).then(function(r){
     _rmCanais=r[0]; _rmReverbFx=r[2]; rmMontarReverb();
     _rmLista=r[1].sort(function(a,b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email),'pt-BR'); });
-    var st=document.querySelector('#rmCanaisStatus span');
-    if(st) st.innerHTML=_rmCanais
-      ? 'Canais da mesa '+eqEsc(String(_rmCanais.modelo||'').toUpperCase())+' enviados em '+new Date(_rmCanais.em).toLocaleDateString('pt-BR')+'. Se renomear canais na mesa, envie de novo pelo app (⚙️ Técnico).'
-      : 'Os nomes dos canais ainda não foram enviados pela mesa: por enquanto aparecem CH 1 a CH 24. No app, o técnico toca em <b>⚙️ Técnico → Enviar canais e retornos</b>.';
-    rmMontarForm(); rmRender();
+    var st=document.getElementById('rmCanaisStatus');
+    if(st){ st.className=_rmCanais?'us-st-ok':'us-st-av'; st.textContent=_rmCanais?('Enviados da '+String(_rmCanais.modelo||'mesa').toUpperCase()+' em '+new Date(_rmCanais.em).toLocaleDateString('pt-BR')):'Ainda não enviados pelo técnico'; }
+    var av=document.getElementById('rmAviso');
+    if(av) av.innerHTML=_rmCanais?'':'<div class="us-passo"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Falta o técnico ligar a mesa ao sistema</b><p>Enquanto isso, os canais aparecem como CH 1, CH 2… No app Meu Retorno, conectado na mesa, ele toca em <b>⚙️ Técnico → Enviar canais e retornos</b>.</p><button type="button" class="us-bt peq wa" onclick="rmAvisarTecnico()"><i class="fa-brands fa-whatsapp"></i> Mandar o passo a passo pro técnico</button></div></div>';
+    rmRender();
   }).catch(function(err){ rmMsg('Não consegui carregar: '+(err.code==='permission-denied'?'publique as novas regras do Firestore.':err.message),'erro'); });
 }
-function rmMontarForm(sel){
-  var marc={}; ((sel&&sel.canais)||[]).forEach(function(c){ marc[c]=1; });
-  var auxSel=document.getElementById('rmAux');
-  auxSel.innerHTML=rmAuxes().map(function(a){ return '<option value="'+a.n+'">'+eqEsc(rmNomeAux(a.n))+'</option>'; }).join('');
-  if(sel&&sel.aux) auxSel.value=sel.aux;
-  document.getElementById('rmCanais').innerHTML=rmListaCanais().map(function(c){
-    return '<label class="eq-perm"><input type="checkbox" value="'+eqEsc(c.id)+'" '+(marc[c.id]?'checked':'')+'> '+eqEsc(c.nome)+'</label>';
-  }).join('');
+function rmAvisarTecnico(){
+  window.open('https://wa.me/?text='+encodeURIComponent('Oi! Para o retorno pelo celular funcionar: abra o app Meu Retorno conectado no Wi-Fi da mesa e toque em ⚙️ Técnico → Enviar canais e retornos. Obrigado!'),'_blank');
 }
 function rmNomeFx(n){ var c=rmListaCanais().filter(function(x){ return x.id==='f.'+n; })[0]; return 'FX '+n+(c&&c.nome&&c.nome!=='FX '+n?' — '+c.nome:''); }
 function rmMontarReverb(){
   var s=document.getElementById('rmReverbFx'); if(!s) return;
-  var h='<option value="0">Sem reverb nos retornos</option>';
+  var h='<option value="0">Desligado</option>';
   for(var n=1;n<=4;n++) h+='<option value="'+n+'">'+eqEsc(rmNomeFx(n))+'</option>';
   s.innerHTML=h; s.value=String(_rmReverbFx||0);
 }
@@ -5786,62 +5963,109 @@ function rmSalvarReverb(){
   rmMsg('Salvando o reverb...');
   col.doc(ministerioId).update({'retorno.reverbFx':n, 'retorno.em':Date.now()}).then(function(){
     _rmReverbFx=n; rmRender();
-    rmMsg(n?('Reverb dos retornos: '+rmNomeFx(n)+'. Os apps pegam a mudança quando tiverem internet; o técnico prepara a mesa em ⚙️ Técnico → Preparar reverb do retorno.'):'Reverb dos retornos desligado.','ok');
+    rmMsg(n?('Reverb dos fones: '+rmNomeFx(n)+'. O técnico prepara a mesa em ⚙️ Técnico → Preparar reverb do retorno.'):'Reverb dos fones desligado.','ok');
   }).catch(function(err){ rmMontarReverb(); rmMsg('Não consegui salvar: '+err.message,'erro'); });
 }
-function rmMarcar(v){ document.querySelectorAll('#rmCanais input').forEach(function(i){ i.checked=v; }); }
-function rmLimpar(){
-  _rmEditando=null; document.getElementById('rmNome').value=''; var e=document.getElementById('rmEmail'); e.value=''; e.disabled=false;
-  document.getElementById('rmMaster').checked=true; document.getElementById('rmReverb').checked=true; rmMontarForm(); document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar músico'; rmMsg('');
-}
+/* nome do fone: o nome do AUX na mesa, ou "AUX n" */
+function rmFoneNome(a){ return a.nome&&a.nome!=='AUX '+a.n ? a.nome : 'AUX '+a.n; }
+function rmFoneSub(a){ return 'AUX '+a.n+(a.par?'+'+a.par:''); }
+function rmFoneTxt(n){ var a=rmAuxes().filter(function(x){ return Number(x.n)===Number(n); })[0]; if(!a) return 'AUX '+n; return a.nome&&a.nome!=='AUX '+a.n ? a.nome+' · '+rmFoneSub(a) : rmFoneSub(a); }
+function rmSemNome(c){ return /^(CH|LINE|PLAYER|USB|FX|ST|AUX)\s*\d+$/i.test(String(c.nome||'').trim()); }
 function rmRender(){
   var box=document.getElementById('rmLista'); if(!box) return;
-  if(!_rmLista.length){ box.innerHTML='<div class="eq-vazio">Nenhum músico cadastrado no retorno ainda.</div>'; return; }
-  box.innerHTML=_rmLista.map(function(m,i){
-    var canais=(m.canais||[]).map(rmNomeCanal);
-    return '<div class="eq-item"><div class="eq-topo"><div class="av"><i class="fa-solid fa-headphones"></i></div><div class="nm"><b>'+eqEsc(m.nome||'(sem nome)')+'</b><small>'+eqEsc(m.email)+'</small></div></div>'+
-      '<div class="rm-resumo"><b>'+eqEsc(m.aux?rmNomeAux(m.aux):'sem AUX')+'</b> · '+(canais.length?eqEsc(canais.join(', ')):'nenhum canal')+(m.master===false?' · sem volume geral':'')+(_rmReverbFx&&m.reverb!==false?' · reverb':'')+'</div>'+
-      '<div class="eq-acoes"><button onclick="rmEditar('+i+')"><i class="fa-solid fa-pen"></i> Editar</button><button onclick="rmConvite('+i+')"><i class="fa-brands fa-whatsapp"></i> Enviar convite</button><button onclick="rmConvite('+i+',true)"><i class="fa-solid fa-copy"></i> Copiar convite</button><button class="rem" onclick="rmRemover('+i+')"><i class="fa-solid fa-user-minus"></i> Remover</button></div></div>';
+  var n=document.getElementById('rmN'); if(n) n.textContent=_rmLista.length?'('+_rmLista.length+')':'';
+  var add=document.getElementById('rmAddBt'); if(add) add.hidden=!_rmLista.length;
+  if(!_rmLista.length){
+    box.innerHTML='<div class="us-vazio"><i class="fa-solid fa-headphones"></i><b>Nenhum músico ainda</b><p>Adicione quem toca ou canta. Cada um vai mexer no volume dos canais no próprio fone, sem depender do técnico.</p><button type="button" class="us-bt" id="rmAddVazio" onclick="rmAbrir(null)"><i class="fa-solid fa-plus"></i> Adicionar o primeiro músico</button></div>';
+  } else box.innerHTML=_rmLista.map(function(m,i){
+    var q=(m.canais||[]).length;
+    return '<div class="us-item"><button type="button" class="us-ab" onclick="rmAbrir('+i+')"><span class="us-av" style="--c:'+US_CORES[i%US_CORES.length]+'">'+eqEsc(usIni(m.nome||m.email))+'</span><span class="us-itx"><b>'+eqEsc(m.nome||m.email)+'</b><small>Fone: '+eqEsc(m.aux?rmFoneTxt(m.aux):'não escolhido')+' · '+(q?q+(q>1?' canais':' canal'):'só o volume geral')+'</small></span></button>'+
+      '<button type="button" class="us-ib wa" onclick="rmConvite('+i+')" aria-label="Enviar convite para '+eqEsc(m.nome||m.email)+' pelo WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>'+
+      '<button type="button" class="us-ib" onclick="rmAbrir('+i+')" aria-label="Editar '+eqEsc(m.nome||m.email)+'"><i class="fa-solid fa-chevron-right"></i></button></div>';
   }).join('');
+  rmTecRender();
 }
-function rmEditar(i){
-  var m=_rmLista[i]; if(!m) return; _rmEditando=m.email;
-  document.getElementById('rmNome').value=m.nome||''; var e=document.getElementById('rmEmail'); e.value=m.email; e.disabled=true;
-  document.getElementById('rmMaster').checked=m.master!==false; document.getElementById('rmReverb').checked=m.reverb!==false; rmMontarForm(m);
-  document.getElementById('rmSalvar').innerHTML='<i class="fa-solid fa-floppy-disk"></i> Salvar alterações';
-  rmMsg('Editando '+(m.nome||m.email)+'. Mude o que precisar e salve.');
-  document.getElementById('retornoCfgCard').scrollIntoView({behavior:'smooth',block:'start'});
+/* quem pode mexer na mesa (só o líder vê esta linha) */
+function rmTecRender(){
+  var l=document.getElementById('rmTecLinha'); if(!l) return;
+  l.hidden=!!permissoes;
+  var t=(_eqLista||[]).filter(function(p){ return p.permissoes&&p.permissoes.mesa; }).map(function(p){ return String(p.nome||p.email).split(' ')[0]; });
+  var s=document.getElementById('rmTec'); if(s) s.textContent=t.length?'Você e '+(t.length>1?t.slice(0,-1).join(', ')+' e '+t[t.length-1]:t[0]):'Só você. Dê a área Mesa de som ao técnico.';
 }
-function rmSalvar(){
-  var nome=document.getElementById('rmNome').value.trim(), email=document.getElementById('rmEmail').value.trim().toLowerCase();
-  var aux=Number(document.getElementById('rmAux').value)||null, master=document.getElementById('rmMaster').checked, reverb=document.getElementById('rmReverb').checked;
-  var canais=[].map.call(document.querySelectorAll('#rmCanais input:checked'),function(i){ return i.value; });
-  if(!nome||!email){ rmMsg('Preencha o nome e o e-mail do músico.','erro'); return; }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ rmMsg('E-mail inválido.','erro'); return; }
-  if(!aux){ rmMsg('Escolha o retorno (AUX) dele.','erro'); return; }
-  if(!canais.length && !confirm('Nenhum canal marcado: ele só vai ver o volume geral. Salvar assim mesmo?')) return;
-  rmMsg('Salvando...');
+function rmIrEquipe(){ var c=document.getElementById('equipeCard'); if(c && typeof cfgAlternar==='function') cfgAlternar(c); }
+function rmAbrir(i){
+  var m=i==null?null:_rmLista[i];
+  usEdAbrir({tipo:'rm', i:i, email0:m?m.email:null, nome:m?(m.nome||''):'', email:m?m.email:'', aux:m?m.aux:null, canais:(m?m.canais||[]:[]).slice(), master:m?m.master!==false:true, reverb:m?m.reverb!==false:true, verSem:false}, m?(m.nome||m.email):'Novo músico');
+}
+function rmEdDesenhar(){
+  var e=_usEd, c=document.getElementById('usEdCorpo'), pe=document.getElementById('usEdPe');
+  if(e.feito){
+    c.innerHTML='<div class="us-ok"><i class="fa-solid fa-circle-check"></i><b>'+(e.novo?'Pronto, '+eqEsc(e.nome)+' está no retorno':'Mudanças de '+eqEsc(e.nome)+' salvas')+'</b><p>'+(e.novo?'Falta só mandar o convite. Ele instala o app e entra com o e-mail <b>'+eqEsc(e.email)+'</b>.':'O app dele pega a mudança na próxima vez que tiver internet.')+'</p>'+
+      (e.novo?'<button type="button" class="us-bt wa" data-ac="conv"><i class="fa-brands fa-whatsapp"></i> Enviar convite pelo WhatsApp</button><button type="button" class="us-bt sec" data-ac="copiar"><i class="fa-regular fa-copy"></i> Copiar o convite</button>':'')+'</div>';
+    pe.innerHTML='<button type="button" class="us-bt sec" data-ac="ok">Concluir</button>'; return;
+  }
+  var lst=rmListaCanais(), marc={}; e.canais.forEach(function(id){ marc[id]=1; });
+  var esconde=!!_rmCanais && !e.verSem;
+  var mostra=lst.filter(function(c){ return !esconde || !rmSemNome(c) || marc[c.id]; });
+  var ocultos=lst.length-mostra.length;
+  var usado=function(n){ return _rmLista.filter(function(m){ return Number(m.aux)===Number(n) && m.email!==e.email0; }).map(function(m){ return String(m.nome||m.email).split(' ')[0]; }); };
+  c.innerHTML='<div class="us-bloco"><b>Quem é</b><small>O e-mail é o que ele vai usar para entrar no app.</small>'+
+    usCampo('usNome','Nome',e.nome,'Ex.: João (bateria)','text',false,e.erro.nome)+
+    usCampo('usEmail','E-mail',e.email,'nome@gmail.com','email',e.i!=null,e.erro.email,e.i!=null?'Para trocar o e-mail, tire o músico e adicione de novo.':'')+'</div>'+
+    '<div class="us-bloco" id="usBFone"><b>Qual é o fone dele?</b><small class="'+(e.erro.aux?'err':'')+'">'+(e.erro.aux||'O retorno (AUX) que sai no fone ou no monitor dele.')+'</small><div class="us-fones" role="radiogroup" aria-label="Fone do músico">'+
+    rmAuxes().map(function(a){ var u=usado(a.n); return '<button type="button" class="us-fone" role="radio" aria-checked="'+(Number(e.aux)===Number(a.n))+'" data-ac="aux" data-n="'+a.n+'"><b>'+eqEsc(rmFoneNome(a))+'</b><small>'+(a.nome&&a.nome!=='AUX '+a.n?rmFoneSub(a):'sem nome na mesa')+'</small>'+(u.length?'<span class="us-usa">Também: '+eqEsc(u.join(', '))+'</span>':'')+'</button>'; }).join('')+'</div></div>'+
+    '<div class="us-bloco"><b>O que ele pode mexer</b><small>Os canais que aparecem no app dele, cada um com o próprio volume.</small>'+
+    '<div class="us-can-t"><span><b id="usNCan">'+e.canais.length+'</b> de '+lst.length+' marcados</span><span><button type="button" class="us-mini" data-ac="todos">Todos</button><button type="button" class="us-mini" data-ac="nenhum">Nenhum</button></span></div>'+
+    '<div class="us-canais">'+mostra.map(function(c){ return '<button type="button" class="us-can" aria-pressed="'+(!!marc[c.id])+'" data-ac="can" data-id="'+eqEsc(c.id)+'"><i class="fa-solid fa-check"></i>'+eqEsc(c.nome)+'</button>'; }).join('')+'</div>'+
+    (ocultos?'<button type="button" class="us-mais" data-ac="verSem">Mostrar '+ocultos+' canais sem nome na mesa</button>':'')+'</div>'+
+    '<div class="us-bloco"><b>Também pode</b>'+
+    '<label class="us-sw"><span class="us-ltx"><b>Volume geral do fone</b><small>O controle principal, que sobe ou desce tudo de uma vez.</small></span><input type="checkbox" id="usMaster"'+(e.master?' checked':'')+'></label>'+
+    '<label class="us-sw"><span class="us-ltx"><b>Reverb no fone</b><small>'+(_rmReverbFx?'Usa o '+eqEsc(rmNomeFx(_rmReverbFx))+' só nos retornos.':'Primeiro escolha o reverb dos fones em <b>Mesa</b>, nesta tela.')+'</small></span><input type="checkbox" id="usRev"'+(e.reverb&&_rmReverbFx?' checked':'')+(_rmReverbFx?'':' disabled')+'></label></div>'+
+    (e.i!=null?usTirarHtml('Tirar <b>'+eqEsc(e.nome||e.email)+'</b> do retorno? O app dele para de funcionar.','Tirar do retorno'):'');
+  pe.innerHTML='<button type="button" class="us-bt" data-ac="salvar"><i class="fa-solid fa-check"></i> '+(e.i==null?'Adicionar músico':'Salvar mudanças')+'</button>';
+}
+function rmEdAcao(ac,b){
+  var e=_usEd;
+  if(ac==='aux'){ e.aux=Number(b.getAttribute('data-n')); document.querySelectorAll('#usEd .us-fone').forEach(function(f){ f.setAttribute('aria-checked', f===b); }); if(e.erro.aux){ delete e.erro.aux; var s=document.querySelector('#usBFone > small'); s.className=''; s.textContent='O retorno (AUX) que sai no fone ou no monitor dele.'; } return; }
+  if(ac==='can'){ var id=b.getAttribute('data-id'), k=e.canais.indexOf(id); if(k>=0) e.canais.splice(k,1); else e.canais.push(id); b.setAttribute('aria-pressed', k<0); document.getElementById('usNCan').textContent=e.canais.length; return; }
+  if(ac==='todos'){ e.canais=rmListaCanais().map(function(c){ return c.id; }); e.verSem=true; rmEdDesenhar(); return; }
+  if(ac==='nenhum'){ e.canais=[]; rmEdDesenhar(); return; }
+  if(ac==='verSem'){ e.verSem=true; rmEdDesenhar(); return; }
+  if(ac==='conv'||ac==='copiar'){ rmConviteEmail(e.email, ac==='copiar'); return; }
+  if(ac==='salvar') return rmEdSalvar();
+  if(ac==='simTirar'){
+    var lote=db.batch(); lote.delete(rmRefMusicos().doc(e.email0)); lote.delete(db.collection('retorno_convites').doc(e.email0));
+    b.disabled=true;
+    lote.commit().then(function(){ rmMsg((e.nome||e.email0)+' saiu do retorno.','ok'); usEdFechar(); rmCarregar(); }).catch(function(err){ b.disabled=false; usEdErroGeral('Não consegui tirar: '+err.message); });
+  }
+}
+function rmEdSalvar(){
+  var e=_usEd, nome=e.nome.trim(), email=(e.i!=null?e.email0:e.email.trim().toLowerCase()); e.erro={};
+  if(!nome) e.erro.nome='Escreva o nome.';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.erro.email=email?'Esse e-mail parece incompleto.':'Escreva o e-mail.';
+  else if(e.i==null && _rmLista.some(function(m){ return m.email===email; })) e.erro.email='Esse e-mail já está na lista.';
+  if(!e.aux) e.erro.aux='Escolha o fone dele.';
+  if(Object.keys(e.erro).length){ rmEdDesenhar(); var f=document.querySelector('#usEd .us-campo.erro input'); if(f) f.focus(); else document.getElementById('usBFone').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  var bt=document.querySelector('#usEdPe [data-ac="salvar"]'); if(bt){ bt.disabled=true; bt.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Salvando…'; }
+  var reverb=_rmReverbFx?e.reverb:(e.i!=null?(_rmLista[e.i]||{}).reverb!==false:true);
   var lote=db.batch();
-  lote.set(rmRefMusicos().doc(email), {nome:nome, email:email, aux:aux, canais:canais, master:master, reverb:reverb, atualizadoEm:Date.now()});
+  lote.set(rmRefMusicos().doc(email), {nome:nome, email:email, aux:e.aux, canais:e.canais.slice(), master:!!e.master, reverb:!!reverb, atualizadoEm:Date.now()});
   lote.set(db.collection('retorno_convites').doc(email), {ministerioId:ministerioId, nome:nome});
   lote.commit().then(function(){
     col.doc(ministerioId).update({'retorno.ativo':true, 'retorno.em':Date.now()}).catch(function(){});
-    var novo=!_rmEditando; rmLimpar();
-    rmMsg(nome+(novo?' foi cadastrado(a). Agora envie o convite.':' foi atualizado(a). O app pega a mudança quando tiver internet.'),'ok');
+    e.novo=e.i==null; e.feito=true; e.nome=nome; e.email=email;
+    document.getElementById('usEdTit').textContent=nome; rmEdDesenhar();
+    rmMsg(nome+(e.novo?' foi cadastrado(a). Agora envie o convite.':' foi atualizado(a). O app pega a mudança quando tiver internet.'),'ok');
     rmCarregar();
   }).catch(function(err){
-    rmMsg(err.code==='permission-denied'?'Não foi possível salvar: este e-mail já está no retorno de outro ministério (ou as novas regras do Firestore ainda não foram publicadas).':'Erro: '+err.message,'erro');
+    if(bt){ bt.disabled=false; bt.innerHTML='<i class="fa-solid fa-check"></i> '+(e.i==null?'Adicionar músico':'Salvar mudanças'); }
+    usEdErroGeral(err.code==='permission-denied'?'Não foi possível salvar: este e-mail já está no retorno de outro ministério (ou as novas regras do Firestore ainda não foram publicadas).':'Erro: '+err.message);
   });
 }
-function rmRemover(i){
-  var m=_rmLista[i]; if(!m) return;
-  if(!confirm('Tirar '+(m.nome||m.email)+' do retorno? O app dele para de funcionar.')) return;
-  var lote=db.batch(); lote.delete(rmRefMusicos().doc(m.email)); lote.delete(db.collection('retorno_convites').doc(m.email));
-  lote.commit().then(function(){ rmMsg((m.nome||m.email)+' saiu do retorno.','ok'); rmCarregar(); }).catch(function(err){ rmMsg('Erro: '+err.message,'erro'); });
-}
-function rmConvite(i, copiar){
-  var m=_rmLista[i]; if(!m) return;
-  var t='Olá, '+(m.nome||'')+'! Agora você controla o seu retorno pelo celular, no app Meu Retorno ('+rmNomeAux(m.aux)+').\n\n'+
+function rmConvite(i, copiar){ var m=_rmLista[i]; if(m) rmConviteEmail(m.email, copiar); }
+function rmConviteEmail(email, copiar){
+  var m=_rmLista.filter(function(x){ return x.email===email; })[0]||(_usEd&&_usEd.tipo==='rm'?{nome:_usEd.nome,email:email,aux:_usEd.aux}:null); if(!m) return;
+  var t='Olá, '+(m.nome||'')+'! Agora você controla o seu retorno pelo celular, no app Meu Retorno (fone: '+rmFoneTxt(m.aux)+').\n\n'+
         '1) Baixe e instale o app (Android): '+APP_RETORNO_APK+'\n   (ou pelo botão "Meu Retorno" no portal dos membros)\n'+
         '2) Abra o app e toque em "Primeiro acesso: criar senha"\n3) Use este e-mail: '+m.email+'\n'+
         '4) Confirme pelo link que vai chegar no e-mail e entre.\n5) No culto, conecte o celular no Wi-Fi da mesa e toque em "Procurar mesa na rede".\n\nNa primeira vez o app precisa de internet.';
@@ -6641,10 +6865,10 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     {id:'acesso', grupo:'Escalas e equipe', ico:'fa-solid fa-user-shield', titulo:'Dar acesso ao gerenciador para alguém', resumo:'Quem monta o repertório, quem faz a escala, o técnico', quando:function(){ return lider() && rec('equipe')(); },
      passos:[
       {t:'Abra <b>Ajustes</b> e toque em <b>Quem pode editar</b>.', alvo:'#equipeCard', antes:abrirCfg('equipe','equipeCard')},
-      {t:'Escreva o <b>nome</b> e o <b>e-mail</b> da pessoa e marque o que ela pode mexer: <b>Músicas &amp; Avisos</b>, <b>Escalas</b>, <b>Multitrack</b> ou <b>Mesa de som</b>.', alvo:'#equipeCard .eq-form'},
-      {t:'Toque em <b>Adicionar à equipe</b> e depois em <b>Enviar convite</b> (WhatsApp).', alvo:'#equipeCard .eq-form .btn-add'},
+      {t:'Toque em <b>Convidar</b>: escreva o <b>nome</b> e o <b>e-mail</b> e marque o que a pessoa pode mexer (<b>Músicas e avisos</b>, <b>Escala</b>, <b>Faixas separadas</b> ou <b>Mesa de som</b>).', alvo:A('#eqAddBt','#eqAddVazio')},
+      'Toque em <b>Convidar</b> no fim e depois em <b>Enviar convite pelo WhatsApp</b>.',
       'A pessoa abre o gerenciador, toca em <b>Fui adicionado à equipe · Primeiro acesso</b>, cria a senha e confirma pelo link que chega no e-mail. Também pode usar <b>Entrar com Google</b> com o mesmo e-mail.'
-     ], dica:'Os Ajustes completos e o plano continuam só com você. Para mudar as áreas de alguém, marque ou desmarque na lista: vale no próximo acesso da pessoa.'},
+     ], dica:'Os Ajustes completos e o plano continuam só com você. Para mudar as áreas de alguém, toque na pessoa, marque ou desmarque e salve: vale no próximo acesso dela.'},
 
     /* ── Personalizar e recursos ── */
     {id:'banner', grupo:'Personalizar e recursos', ico:'fa-solid fa-image', titulo:'Colocar a foto da igreja no banner', resumo:'Aparece no portal e no início do gerenciador', quando:function(){ return lider() && rec('banner')(); },
@@ -6673,7 +6897,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
      passos:[
       {t:'Abra <b>Ajustes</b> e toque em <b>Mesa de som</b>.', alvo:'#retornoCfgCard', antes:abrirCfg('integ','retornoCfgCard')},
       'O <b>técnico</b> precisa, uma vez, entrar no app, conectar na mesa e tocar em <b>⚙️ Técnico → Enviar canais e retornos</b>. Assim os nomes reais dos canais aparecem aqui.',
-      {t:'Para cada músico: nome, <b>e-mail</b>, o <b>AUX</b> dele e os <b>canais</b> que ele pode mexer. Toque em <b>Salvar músico</b> e mande o convite.', alvo:'#retornoCfgCard .rm-form:not([style])'},
+      {t:'Toque em <b>Adicionar</b>: nome, <b>e-mail</b>, o <b>fone</b> dele e os <b>canais</b> que ele pode mexer. Depois mande o convite pelo WhatsApp.', alvo:A('#rmAddBt','#rmAddVazio')},
       'O músico instala o app pelo botão <b>Meu Retorno</b> do portal, toca em <b>Primeiro acesso</b> e cria a senha com o e-mail cadastrado.'
      ]},
 
