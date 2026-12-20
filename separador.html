@@ -93,6 +93,16 @@
 </style>
 </head>
 <body>
+<script src="abertura.js?v=1"></script>
+<script>
+/* Abertura animada (19/12/2026), uma vez por aba */
+(function(){
+  try{ if(sessionStorage.getItem('usc_abertura_sep')) return; sessionStorage.setItem('usc_abertura_sep','1'); }catch(e){}
+  if(!window.UscAbertura) return;
+  var ab = UscAbertura.tocar({tag:'MULTITRACK'});
+  ab.pronto.then(function(){ ab.sumir(); });
+})();
+</script>
 <header class="topo"><div class="topo-in">
   <h1><i class="fa-solid fa-wand-magic-sparkles"></i> Separar faixas</h1>
   <a href='/gerenciador'><i class="fa-solid fa-arrow-left"></i> Gerenciador</a>

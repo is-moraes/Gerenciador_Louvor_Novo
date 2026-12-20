@@ -10,6 +10,15 @@
   <link rel="stylesheet" href="salvos.css">
 </head>
 <body>
+  <!-- Abertura animada do Um Só Corpo (19/12/2026), cada vez que o app abre -->
+  <script src="abertura.js"></script>
+  <script>
+    (function(){
+      if(!window.UscAbertura) return;
+      var ab = UscAbertura.tocar({tag:'MEU RETORNO'});
+      ab.pronto.then(function(){ ab.sumir(); });
+    })();
+  </script>
 
   <!-- ============ TELA 0: ENTRAR (e-mail e senha) ============ -->
   <section id="tela-login" class="tela">
