@@ -501,19 +501,28 @@
   .mte-tit small{display:block;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mte-tempo{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;color:var(--sub);font-size:12.5px;line-height:1.2}
   .mte-tempo b{display:block;color:var(--fg);font-size:17px}
-  .mte-ferr{display:flex;gap:2px;overflow-x:auto;padding:4px 6px 2px;scrollbar-width:none;flex:0 0 auto}
-  .mte-ferr::-webkit-scrollbar,.mte-chips::-webkit-scrollbar{display:none}
-  .mte-fb{position:relative;flex:0 0 auto;min-width:64px;padding:7px 6px 6px;border-radius:13px;background:transparent;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--sub);font-size:11.5px;font-weight:600}
-  .mte-fb i{font-size:18px;color:var(--fg)}
-  .mte-fb.on{background:#10304a;border-color:#1c6187;color:var(--acc)}
-  .mte-fb.on i{color:var(--acc)}
-  .mte-fb .sel{position:absolute;top:3px;right:5px;font-size:9.5px;font-weight:800;color:#04202a;background:var(--amb);border-radius:6px;padding:0 4px;line-height:15px}
-  .mte-dica{flex:0 0 auto;padding:2px 12px 6px;color:var(--sub);font-size:12.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:24px}
-  .mte-dica span{flex:1 1 220px}
-  .mte-mini{padding:5px 10px;border-radius:9px;background:#15223a;border:1px solid var(--linha);font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
+  .mte-modos{flex:0 0 auto;display:flex;gap:4px;margin:0 10px 8px;padding:3px;border-radius:12px;background:#0f1a2c;border:1px solid var(--linha)}
+  .mte-md{flex:1 1 0;min-width:0;height:36px;border:0;border-radius:9px;background:transparent;color:var(--sub);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  .mte-md span{overflow:hidden;text-overflow:ellipsis}
+  .mte-md i{font-size:13px}
+  .mte-md.on{background:#173a55;color:#dff8ff;box-shadow:inset 0 0 0 1px #2a6f93}
+  .mte-md.on i{color:var(--acc)}
+  .mte-dica{flex:0 0 auto;display:none;padding:0 12px 8px;color:var(--sub);font-size:12.5px;flex-wrap:wrap;align-items:center;gap:6px}
+  .mte-dica.on{display:flex}
+  .mte-dica span{flex:1 1 200px}
+  .mte-mini{padding:7px 11px;border-radius:9px;background:#15223a;border:1px solid var(--linha);font-size:12.5px;font-weight:700;color:var(--fg);white-space:nowrap}
   .mte-mini.pri{background:var(--acc);border-color:var(--acc);color:#04202a}
-  .mte-chips{flex:0 0 auto;display:flex;gap:7px;overflow-x:auto;padding:2px 8px 9px;scrollbar-width:none;min-height:44px}
-  .mte-chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:#15223a;border:1px solid var(--linha);font-weight:800;font-size:13.5px;white-space:nowrap}
+  .mte-rodape{flex:0 0 auto;background:var(--bg2);border-top:1px solid var(--linha)}
+  .mte-ferr{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:2px;padding:4px 6px 0}
+  .mte-ferr::-webkit-scrollbar,.mte-chips::-webkit-scrollbar{display:none}
+  .mte-fb{position:relative;min-width:0;padding:7px 2px 6px;border-radius:12px;background:transparent;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--fg)}
+  .mte-fb i{font-size:17px;color:var(--sub);margin-bottom:2px}
+  .mte-fb .r{font-size:11.5px;font-weight:700;line-height:1.15}
+  .mte-fb .v{font-size:11px;color:var(--sub);line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .mte-fb.mudado i,.mte-fb.mudado .v{color:var(--amb)}
+  .mte-fb:active{background:#15223a}
+  .mte-chips{flex:0 0 auto;display:flex;gap:7px;overflow-x:auto;padding:4px 10px 10px;scrollbar-width:none;min-height:50px}
+  .mte-chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;background:#15223a;border:1px solid var(--linha);font-weight:800;font-size:13.5px;white-space:nowrap}
   .mte-chip .pt{width:8px;height:8px;border-radius:50%}
   .mte-chip small{color:var(--sub);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
   .mte-chip.atual{border-color:var(--acc);background:#10304a}
@@ -523,10 +532,10 @@
   .mte-area{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--linha)}
   .mte-cab{display:flex;flex:0 0 auto;background:var(--bg2);border-bottom:1px solid var(--linha)}
   .mte-canto{flex:0 0 var(--colw);width:var(--colw);border-right:1px solid var(--linha);display:flex;flex-direction:column}
-  .mte-canto .z{height:30px;display:flex;align-items:center;gap:2px;padding:0 2px 0 7px;font-size:10.5px;letter-spacing:.08em;color:var(--sub);font-weight:700}
+  .mte-canto .z{height:30px;display:flex;align-items:center;gap:2px;padding:0 2px 0 8px;font-size:11.5px;color:var(--sub);font-weight:600}
   .mte-canto .z span{flex:1}
-  .mte-canto .z button{width:26px;height:26px;border:0;background:transparent;font-size:13px;color:var(--fg);border-radius:7px}
-  .mte-canto .p{height:28px;display:flex;align-items:center;padding:0 7px;font-size:10.5px;letter-spacing:.08em;color:var(--sub);font-weight:700}
+  .mte-canto .z button{width:30px;height:28px;border:0;background:transparent;font-size:13px;color:var(--fg);border-radius:7px}
+  .mte-canto .p{height:28px;display:flex;align-items:center;padding:0 8px;font-size:11.5px;color:var(--sub);font-weight:600}
   .mte-regua{flex:1;min-width:0;position:relative;height:58px}
   .mte-regua canvas,.mte-cv canvas{position:absolute;left:0;top:0;display:block;touch-action:pan-y}
   .mte-rol{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
@@ -536,7 +545,8 @@
   .mte-fx .nm{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13.5px;background:none;border:0;padding:0;text-align:left;min-width:0}
   .mte-fx .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize}
   .mte-fx .nm i{color:var(--c);font-size:13px;width:15px;text-align:center;flex:0 0 auto}
-  .mte-fx .bt{display:flex;gap:6px}
+  .mte-fx .bt{display:flex;gap:6px;align-items:center}
+  .mte-fx .bt .vol{display:none;flex:1;min-width:0;height:26px;accent-color:var(--c)}
   .mte-ms{width:38px;height:27px;border-radius:8px;background:#18263f;border:1px solid var(--linha);font-weight:800;font-size:12.5px}
   .mte-ms.m.on{background:var(--red);border-color:var(--red);color:#fff}
   .mte-ms.s.on{background:var(--amb);border-color:var(--amb);color:#1d1600}
@@ -546,16 +556,17 @@
   .mte-espera.erro .gira{display:none}
   .mte-cont{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:6;font-size:110px;font-weight:900;color:var(--acc);text-shadow:0 6px 40px rgba(34,211,238,.45)}
   .mte-cont.on{display:flex}
-  .mte-status{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--linha);color:var(--sub);font-size:12.5px;min-height:31px;white-space:nowrap;overflow:hidden}
+  .mte-status{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 12px 3px;color:var(--sub);font-size:12.5px;min-height:28px;white-space:nowrap;overflow:hidden}
   .mte-status.gravando{color:#ff8a8a}
-  .mte-status .t{overflow:hidden;text-overflow:ellipsis;flex:1}
+  .mte-status .t{overflow:hidden;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.3}
   .mte-status button{flex:0 0 auto}
-  .mte-trans{flex:0 0 auto;display:flex;align-items:center;justify-content:space-around;padding:6px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--bg2);border-top:1px solid var(--linha)}
+  .mte-trans{flex:0 0 auto;display:flex;align-items:center;justify-content:space-around;padding:4px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
   .mte-tb{width:50px;height:50px;border-radius:15px;border:0;background:transparent;font-size:21px;display:flex;align-items:center;justify-content:center;color:var(--fg)}
   .mte-tb.on{color:var(--acc);background:#10304a}
   .mte-tb.rec{color:var(--red)}
   .mte-tb.rec.on{background:rgba(239,68,68,.16);animation:mtePulso 1s infinite}
-  .mte-play{width:66px;height:66px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-size:25px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px rgba(34,211,238,.32)}
+  .mte-play{width:64px;height:64px;border-radius:50%;border:0;background:var(--acc);color:#04202a;font-size:24px;display:flex;align-items:center;justify-content:center}
+  .mte-play:active{transform:scale(.95)}
   .mte-fundo{position:absolute;inset:0;background:rgba(2,6,14,.55);z-index:20;opacity:0;pointer-events:none;transition:opacity .18s}
   .mte-fundo.on{opacity:1;pointer-events:auto}
   .mte-folha{position:absolute;left:0;right:0;bottom:0;max-height:84%;overflow-y:auto;overscroll-behavior:contain;background:#0e1829;border-top:1px solid var(--linha);border-radius:20px 20px 0 0;padding:8px 14px max(18px,env(safe-area-inset-bottom));z-index:21;transform:translateY(104%);transition:transform .2s ease;-webkit-user-select:text;user-select:text}
@@ -581,7 +592,9 @@
   .mte-canal{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linha)}
   .mte-canal .nm{font-weight:800;display:flex;align-items:center;gap:7px;text-transform:capitalize}
   .mte-canal .nm i{color:var(--c)}
-  .mte-canal .fd{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr 52px;gap:8px;align-items:center;font-size:12px;color:var(--sub)}
+  .mte-canal .fds{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0 14px}
+  .mte-canal .fds .fd:only-child{grid-column:1/-1}
+  .mte-canal .fd{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:12px;color:var(--sub)}
   .mte-canal .fd b{color:var(--fg);font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
   .mte-cifra{white-space:pre;overflow-x:auto;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--fg);-webkit-user-select:text;user-select:text}
   .mte-cifra .cx-c{color:var(--amb);font-weight:700}
@@ -590,7 +603,16 @@
   .mte-aviso.am{background:#2a2410;border-color:#5a4a16;color:#f4dd9a}
   @keyframes mtePulso{50%{opacity:.45}}
   @keyframes mteGira{to{transform:rotate(360deg)}}
-  @media (min-width:760px){.mte{--colw:150px;--rowh:74px}.mte-fb{min-width:74px}}
+  .mte button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  @media (max-width:360px){.mte-md span{font-size:12px}.mte-md i{display:none}.mte-fb .r{font-size:10.5px}}
+  @media (min-width:760px){.mte{--colw:230px;--rowh:74px}.mte-modos{align-self:flex-start;min-width:430px}.mte-fx .bt .vol{display:block}}
+  @media (min-width:980px){
+    .mte-rodape{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:4px 12px}
+    .mte-rodape .mte-status{grid-column:1;grid-row:1;padding:0;white-space:normal}
+    .mte-rodape .mte-trans{grid-column:2;grid-row:1;gap:14px;padding:6px 0}
+    .mte-rodape .mte-ferr{grid-column:3;grid-row:1;padding:0}
+  }
+  @media (prefers-reduced-motion:reduce){.mte *{animation:none!important;transition:none!important}}
   `;
   function injetarEstilo() {
     if (document.getElementById('mte-estilo')) return;
@@ -602,9 +624,9 @@
 
   const CFG_PADRAO = { contagem: true, autoPan: false, subdiv: 1, pular: 'agora', ajusteClickMs: 0, ajusteGravMs: 0, seguir: true };
   const DICAS = {
-    cursor: 'Toque para pôr o cursor: o Tocar começa dali. Arraste para andar na música; pince para aproximar.',
-    repetir: 'Arraste na régua ou nas faixas para marcar o trecho que vai repetir. Toque numa parte (faixa colorida) para repetir só ela.',
-    partes: 'Toque numa parte para renomear ou apagar. Arraste a borda de uma parte para ajustar onde ela começa.'
+    cursor: '',
+    repetir: 'Arraste na música para marcar o trecho, ou toque numa parte.',
+    partes: 'Toque numa parte para renomear. Arraste a borda para mudar onde começa.'
   };
 
   // ------------------------------------------------------------------ Estúdio
@@ -1116,7 +1138,7 @@
       this._sujo = true;
     }
     _trilha(tipo) { return this.trilhas.find((f) => f.tipo === tipo); }
-    _mudou() { if (typeof this.op.aoMudar === 'function') { try { this.op.aoMudar(this.mixagem()); } catch (e) {} } }
+    _mudou() { this._marcarFerramentas(); if (typeof this.op.aoMudar === 'function') { try { this.op.aoMudar(this.mixagem()); } catch (e) {} } }
     _salvarCfg() { gravarLocal('uscEstudio', this.cfg); }
 
     // ---------- partes e repetição
@@ -1442,16 +1464,20 @@
       ui.tempo = el('div', { class: 'mte-tempo' }, el('b', {}, '0:00'), el('span', {}, '/ 0:00'));
       const topo = el('div', { class: 'mte-topo' }, ui.voltar, el('div', { class: 'mte-tit' }, ui.titulo, ui.sub), ui.tempo);
 
-      const fb = (id, icone, rot, fn) => { const b = el('button', { class: 'mte-fb', 'data-f': id, onclick: fn }, ic(icone), el('span', {}, rot)); return b; };
+      // O que acontece ao tocar na linha do tempo (3 modos, sempre à vista, junto da linha do tempo)
+      const md = (id, icone, rot, fn) => el('button', { class: 'mte-md', 'data-f': id, 'aria-pressed': 'false', onclick: fn }, ic(icone), el('span', {}, rot));
+      ui.modos = el('div', { class: 'mte-modos', role: 'group', 'aria-label': 'Ao tocar na linha do tempo' },
+        md('cursor', 'fa-arrow-pointer', 'Ir para', () => this._mudarModo('cursor')),
+        md('repetir', 'fa-repeat', 'Repetir', () => this._mudarModo('repetir')),
+        md('partes', 'fa-flag', 'Editar partes', () => this._mudarModo('partes')));
+      // Ajustes da música: cada botão mostra o valor atual (não precisa abrir para saber como está)
+      const fb = (id, icone, rot, fn) => el('button', { class: 'mte-fb', 'data-f': id, onclick: fn }, ic(icone), el('span', { class: 'r' }, rot), el('span', { class: 'v' }, ''));
       ui.ferr = el('div', { class: 'mte-ferr' },
-        fb('cursor', 'fa-arrow-pointer', 'Cursor', () => this._mudarModo('cursor')),
-        fb('repetir', 'fa-repeat', 'Repetir', () => this._mudarModo('repetir')),
-        fb('partes', 'fa-flag', 'Partes', () => this._mudarModo('partes')),
         fb('mixer', 'fa-sliders', 'Mixer', () => this._abrirMixer()),
         fb('vel', 'fa-gauge-high', 'Velocidade', () => this._abrirVelocidade()),
         fb('tom', 'fa-arrows-up-down', 'Tom', () => this._abrirTom()),
         fb('click', 'fa-stopwatch', 'Click', () => this._abrirClick()),
-        fb('grav', 'fa-microphone-lines', 'Gravações', () => this._abrirGravacoes()),
+        fb('grav', 'fa-microphone-lines', 'Gravar', () => this._abrirGravacoes()),
         fb('cifra', 'fa-file-lines', 'Cifra', () => this._abrirCifra())
       );
       ui.dica = el('div', { class: 'mte-dica' });
@@ -1461,7 +1487,7 @@
       ui.zMais = el('button', { title: 'Aproximar', 'aria-label': 'Aproximar', onclick: () => this.definirZoom(this.zoom * 1.5) }, ic('fa-magnifying-glass-plus'));
       ui.reg = el('canvas', {});
       const cab = el('div', { class: 'mte-cab' },
-        el('div', { class: 'mte-canto' }, el('div', { class: 'z' }, el('span', {}, 'TEMPO'), ui.zMenos, ui.zMais), el('div', { class: 'p' }, 'PARTES')),
+        el('div', { class: 'mte-canto' }, el('div', { class: 'z' }, el('span', {}, 'Zoom'), ui.zMenos, ui.zMais), el('div', { class: 'p' }, 'Partes')),
         el('div', { class: 'mte-regua' }, ui.reg));
       ui.cols = el('div', { class: 'mte-cols' });
       ui.cv = el('canvas', {});
@@ -1484,7 +1510,8 @@
       ui.fundo = el('div', { class: 'mte-fundo', onclick: () => this._fecharFolha() });
       ui.folha = el('div', { class: 'mte-folha', role: 'dialog' });
 
-      ui.raiz = el('div', { class: 'mte', tabindex: '0' }, topo, ui.ferr, ui.dica, ui.chips, ui.area, ui.status, trans, ui.fundo, ui.folha);
+      const rodape = el('div', { class: 'mte-rodape' }, ui.status, ui.ferr, trans);
+      ui.raiz = el('div', { class: 'mte', tabindex: '0' }, topo, ui.chips, ui.modos, ui.dica, ui.area, rodape, ui.fundo, ui.folha);
       this.raiz.innerHTML = '';
       this.raiz.append(ui.raiz);
       this._ligarGestos(ui.reg, 'regua');
@@ -1600,21 +1627,34 @@
 
     _mudarModo(m) {
       this.modo = m;
-      this._marcarFerramentas(); this._atualizarDica(); this._sujo = true;
+      this._marcarFerramentas(); this._atualizarDica(); this._estadoPadrao(); this._sujo = true;
     }
     _marcarFerramentas() {
       if (!this.ui) return;
+      this.ui.modos.querySelectorAll('.mte-md').forEach((b) => {
+        const on = b.getAttribute('data-f') === this.modo;
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const tem = this.trilhas.length > 0;
+      const click = this.trilhas.find((x) => x.tipo === 'click');
+      const solos = this.trilhas.filter((x) => x.solo), mudos = this.trilhas.filter((x) => x.mudo && x.tipo === 'stem');
+      const gravs = this.trilhas.filter((x) => x.tipo === 'grav').length;
+      const tomTxt = this.musica.tom ? transporTom(this.musica.tom, this.semitons) : (this.semitons ? (this.semitons > 0 ? '+' : '') + this.semitons : 'Original');
+      const valores = {
+        mixer: !tem ? '' : solos.length ? 'Solo: ' + solos.map((x) => x.nome.charAt(0).toUpperCase() + x.nome.slice(1)).join(', ') : mudos.length ? mudos.length + (mudos.length > 1 ? ' mudas' : ' muda') : 'Normal',
+        vel: Math.round(this.rate * 100) + '%',
+        tom: tomTxt,
+        click: !tem ? '' : (click && !click.mudo ? 'Ligado' : 'Desligado'),
+        grav: gravs ? gravs + (gravs > 1 ? ' gravações' : ' gravação') : 'Sua parte',
+        cifra: this.semitons ? 'no tom ' + tomTxt : 'Abrir'
+      };
       this.ui.ferr.querySelectorAll('.mte-fb').forEach((b) => {
         const f = b.getAttribute('data-f');
-        b.classList.toggle('on', f === this.modo);
-        const sel = b.querySelector('.sel'); if (sel) sel.remove();
-        let txt = '';
-        if (f === 'vel' && this.rate !== 1) txt = Math.round(this.rate * 100) + '%';
-        if (f === 'tom' && this.semitons) txt = (this.semitons > 0 ? '+' : '') + this.semitons;
-        if (f === 'grav') { const n = this.trilhas.filter((x) => x.tipo === 'grav').length; if (n) txt = String(n); }
-        if (txt) b.append(el('span', { class: 'sel' }, txt));
+        const v = b.querySelector('.v'); if (v) v.textContent = valores[f] || '';
+        b.classList.toggle('mudado', (f === 'vel' && this.rate !== 1) || (f === 'tom' && !!this.semitons) || (f === 'mixer' && solos.length > 0));
         if (f === 'cifra') b.style.display = (this.op.aoCifra && this.musica.cifra) ? '' : 'none';
       });
+      this.ui.ferr.style.setProperty('--n', [...this.ui.ferr.children].filter((b) => b.style.display !== 'none').length);
     }
     _marcarTransporte() {
       if (!this.ui) return;
@@ -1624,13 +1664,15 @@
     _iconePlay() { this.ui.play.innerHTML = ''; this.ui.play.append(ic(this.tocando ? 'fa-pause' : 'fa-play')); this.ui.play.setAttribute('aria-label', this.tocando ? 'Pausar' : 'Tocar'); }
     _atualizarDica() {
       const d = this.ui.dica; d.innerHTML = '';
+      d.classList.toggle('on', this.modo !== 'cursor');
+      if (this.modo === 'cursor') return;
       d.append(el('span', {}, DICAS[this.modo]));
       if (this.modo === 'repetir' && this.loop.b > this.loop.a) {
-        d.append(el('button', { class: 'mte-mini', onclick: () => { this.loop = { a: 0, b: 0, on: false }; this._marcarTransporte(); this._renderChips(); this._sujo = true; this._atualizarDica(); } }, 'Tirar a repetição'));
+        d.append(el('button', { class: 'mte-mini', onclick: () => { this.loop = { a: 0, b: 0, on: false }; this._marcarTransporte(); this._renderChips(); this._sujo = true; this._atualizarDica(); this._estadoPadrao(); } }, 'Parar de repetir'));
       }
       if (this.modo === 'partes' && this.trilhas.length) {
-        d.append(el('button', { class: 'mte-mini', onclick: () => this._novaParteNoCursor() }, '+ Parte no cursor'));
-        d.append(el('button', { class: 'mte-mini', onclick: () => this._abrirSobrePartes() }, 'Mais…'));
+        d.append(el('button', { class: 'mte-mini', onclick: () => this._novaParteNoCursor() }, '+ Nova parte aqui'));
+        d.append(el('button', { class: 'mte-mini', onclick: () => this._abrirSobrePartes() }, 'Mais opções'));
         if (this.op.podeSalvarPartes) d.append(el('button', { class: 'mte-mini pri', onclick: () => this._salvarParaEquipe() }, 'Salvar para a equipe'));
       }
     }
@@ -1659,7 +1701,12 @@
         m.onclick = () => { f.mudo = !f.mudo; m.classList.toggle('on', f.mudo); this._aplicarGanhos(); this._mudou(); };
         s.onclick = () => { f.solo = !f.solo; s.classList.toggle('on', f.solo); this._aplicarGanhos(); this._mudou(); };
         const nm = el('button', { class: 'nm', title: 'Volume e ajustes', onclick: () => this._abrirFaixa(f) }, ic(f.icone), el('span', {}, f.nome));
-        cols.append(el('div', { class: 'mte-fx', style: { '--c': f.cor } }, nm, el('div', { class: 'bt' }, m, s)));
+        // volume direto na faixa (aparece em telas largas; no celular, toque no nome)
+        const v = el('input', { type: 'range', class: 'vol', min: 0, max: 1.5, step: 0.01, value: f.vol, 'aria-label': 'Volume ' + f.nome, title: 'Volume (dois toques: normal)' });
+        v.oninput = () => { f.vol = Number(v.value); this._aplicarGanhos(); };
+        v.onchange = () => this._mudou();
+        v.ondblclick = () => { f.vol = 1; v.value = 1; this._aplicarGanhos(); this._mudou(); };
+        cols.append(el('div', { class: 'mte-fx', style: { '--c': f.cor } }, nm, el('div', { class: 'bt' }, m, s, v)));
       });
       this._marcarFerramentas();
       this._sujo = true;
@@ -1688,11 +1735,11 @@
     _estadoPadrao() {
       if (!this.ui || this.tocando) return;
       if (!this.trilhas.length) return this._estado('');
-      const partes = [];
-      partes.push((this.cfg.contagem && this.grade ? 'Tocar do cursor (' : 'Tocar do cursor (') + fmt(this.pos) + ')');
-      if (this.cfg.contagem && this.grade) partes.push('contagem 1-2-3-4'.slice(0, 9 + this.grade.comp * 2 - 1));
-      if (this.loop.on) partes.push('repetindo ' + fmt(this.loop.a) + '–' + fmt(this.loop.b));
-      this._estado(partes.join(' · '));
+      let t = '▶ começa em ' + fmt(this.pos);
+      if (this.cfg.contagem && this.grade) t += ', com contagem';
+      if (this.loop.on) t += ' · repete ' + fmt(this.loop.a) + '–' + fmt(this.loop.b);
+      if (this.modo === 'cursor') t += ' · toque na música para escolher outro ponto';
+      this._estado(t);
     }
     _subtitulo() {
       if (!this.ui) return;
@@ -1713,6 +1760,7 @@
       if (!this.ui) return;
       [this.ui.play, this.ui.bAnt, this.ui.bProx, this.ui.bLoop, this.ui.bRec, this.ui.zMais, this.ui.zMenos].forEach((b) => { b.disabled = !on; });
       this.ui.ferr.querySelectorAll('.mte-fb').forEach((b) => { b.disabled = !on; });
+      this.ui.modos.querySelectorAll('.mte-md').forEach((b) => { b.disabled = !on; });
     }
     _mostrarContagem(t) { this.ui.cont.textContent = t; this.ui.cont.classList.toggle('on', !!t); }
 
@@ -1724,7 +1772,7 @@
       f.classList.add('on'); this.ui.fundo.classList.add('on');
       f.scrollTop = 0;
     }
-    _fecharFolha() { this.ui.folha.classList.remove('on'); this.ui.fundo.classList.remove('on'); this._folhaAtual = null; }
+    _fecharFolha() { const era = this._folhaAtual; this.ui.folha.classList.remove('on'); this.ui.fundo.classList.remove('on'); this._folhaAtual = null; if (era === 'mixer' || era === 'faixa') this._renderCabecas(); }
     _interruptor(rot, sub, valor, fn) {
       const i = el('input', { type: 'checkbox' }); i.checked = !!valor;
       i.addEventListener('change', () => fn(i.checked));
@@ -1745,14 +1793,15 @@
       const pn = el('input', { type: 'range', min: -1, max: 1, step: 0.02, value: f.panV, 'aria-label': 'Lado ' + f.nome });
       pn.oninput = () => { f.panV = Math.abs(Number(pn.value)) < 0.05 ? 0 : Number(pn.value); pb.textContent = lado(f.panV); this._aplicarGanhos(); };
       pn.onchange = () => this._mudou();
+      pn.ondblclick = () => { f.panV = 0; pn.value = 0; pb.textContent = lado(0); this._aplicarGanhos(); this._mudou(); };
       const linhas = [el('div', { class: 'fd' }, 'Volume', v, vb)];
-      if (f.tipo !== 'guia' && (f.panNo || f.tipo === 'click')) linhas.push(el('div', { class: 'fd' }, 'Lado', pn, pb));
-      return el('div', { class: 'mte-canal', style: { '--c': f.cor } }, el('div', { class: 'nm' }, ic(f.icone), f.nome), m, s, ...linhas, completo || null);
+      if (f.tipo !== 'guia' && (f.panNo || f.tipo === 'click')) linhas.push(el('div', { class: 'fd lado' }, 'Lado', pn, pb));
+      return el('div', { class: 'mte-canal', style: { '--c': f.cor } }, el('div', { class: 'nm' }, ic(f.icone), f.nome), m, s, el('div', { class: 'fds' }, ...linhas), completo || null);
     }
     _abrirMixer() {
       const lista = el('div', {}, ...this.trilhas.map((f) => this._canal(f)));
       this._folha('mixer', 'Mixer', 'fa-sliders',
-        el('p', { class: 'sub' }, 'Volume e lado (esquerdo/direito) de cada faixa. A mixagem fica salva neste aparelho para esta música. Dois toques no volume voltam ao normal.'),
+        el('p', { class: 'sub' }, 'Fica salvo neste aparelho, para esta música. Dois toques num controle voltam ao normal. M = mudo, S = ouvir só essa faixa.'),
         this.cfg.autoPan ? el('div', { class: 'mte-aviso' }, 'Modo fone ligado: click e guia no lado esquerdo, música no direito.') : null,
         lista,
         el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => { this.trilhas.forEach((f) => { f.vol = f.tipo === 'click' ? 0.8 : 1; f.panV = 0; f.mudo = f.tipo === 'guia'; f.solo = false; }); this._aplicarGanhos(); this._renderCabecas(); this._mudou(); this._abrirMixer(); } }, ic('fa-rotate-left'), 'Zerar mixagem')));
