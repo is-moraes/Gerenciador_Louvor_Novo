@@ -2789,7 +2789,7 @@ body:not(.tem-acordes) .ac-row{display:none!important}
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-<script src="multitrack.js?v=3" defer></script>
+<script src="multitrack.js?v=4" defer></script>
 <script>
 var firebaseConfig = {
   apiKey:"AIzaSyASRX7kZJUmp7jfx_C7buYnLfpz0reby4E",
@@ -5722,7 +5722,7 @@ function mtListarDriveApi(pastaId, extras){
         var meus=arqs.filter(function(a){ return (a.parents||[]).indexOf(p.id)>-1; });
         var item={ musica:p.name, pastaId:p.id, raiz:p._raiz,
           processando: meus.some(function(a){ return a.name===MT_MARCADOR; }),
-          faixas: meus.filter(function(a){ return /\.mp3$/i.test(a.name); }).length };
+          faixas: meus.filter(function(a){ return /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm)$/i.test(a.name); }).length };
         /* mesma música em duas pastas: fica a que tem mais faixas (empate: a da pasta principal) */
         var k=mtNorm(p.name), ja=porNome[k];
         if(!ja || item.faixas>ja.faixas || (item.faixas===ja.faixas && item.raiz<ja.raiz)) porNome[k]=item;
@@ -6493,7 +6493,7 @@ function loginEntrada(){
     var a=ab;
     function tentar(){
       a.digitalTexto('Confirme com a digital…');
-      digitalVerificar(d).then(entrar).catch(function(e){
+      digitalVerificar(d).then(function(){ liberarDigital(); entrar(); }).catch(function(e){
         a.digitalTexto(e && e.name==='NotAllowedError' ? 'Não confirmou. Toque na digital para tentar de novo.' : e && e.name==='NotSupportedError' ? 'Este navegador não aceita a digital. Entre com e-mail e senha.' : 'Não deu para usar a digital agora. Toque para tentar de novo.', true);
       });
     }
@@ -6503,7 +6503,7 @@ function loginEntrada(){
   function seguir(){
     if(!ab) return;
     if(estado==='login') return irLogin();
-    if(estado==='dentro'){ var d=digitalDados(); return (d && !usouSenha) ? pedirDigital(d) : entrar(); }
+    if(estado==='dentro'){ var d=digitalDados(); return (d && !usouSenha && !digitalRecente()) ? pedirDigital(d) : (liberarDigital(), entrar()); }
   }
   function decidir(e){
     if(!ab) return;
@@ -6519,6 +6519,49 @@ function loginEntrada(){
   setTimeout(function(){ if(!estado) decidir('login'); }, 15000);
 })();
 
+
+/* ══ Digital: só pede de novo depois de 15 min sem usar (21/12/2026) ══
+   Atualizar a página antes disso entra direto, sem a digital. Se o gerenciador ficar 15 min parado
+   (aberto ou em segundo plano), na volta aparece "Confirme que é você" com a digital.
+   O tempo conta a partir do último toque/tecla neste aparelho (localStorage usc_g_ativo). */
+var DIG_FOLGA=15*60*1000, DIG_ATIVO='usc_g_ativo', _digUltimo=0, _digOk=false;
+function marcarAtivo(forcar){
+  if(!_digOk || document.getElementById('digTrava')) return;
+  var t=Date.now(); if(!forcar && t-_digUltimo<15000) return;
+  _digUltimo=t; try{ localStorage.setItem(DIG_ATIVO,String(t)); }catch(e){}
+}
+function liberarDigital(){ _digOk=true; marcarAtivo(true); }
+function digitalRecente(){ try{ return Date.now()-Number(localStorage.getItem(DIG_ATIVO)||0) < DIG_FOLGA; }catch(e){ return false; } }
+function digitalTravar(){
+  var d=digitalDados(); if(!d || !ministerioId || !_digOk || document.getElementById('digTrava')) return;
+  _digOk=false;
+  var ov=document.createElement('div'); ov.id='digTrava'; ov.className='aceite-ov';
+  ov.innerHTML='<div class="aceite-box" role="dialog" aria-modal="true" aria-labelledby="digTravaTit">'+
+    '<h3 id="digTravaTit"><i class="fa-solid fa-fingerprint" style="color:#d9a85c"></i> Confirme que é você</h3>'+
+    '<p>O gerenciador ficou 15 minutos sem uso neste aparelho. Use a digital para continuar de onde parou.</p>'+
+    '<p id="digTravaMsg" style="min-height:1.2em;font-size:.82rem;color:#f87171"></p>'+
+    '<div class="aceite-acoes"><button type="button" class="aceite-sair" id="digTravaSenha">Entrar com a senha</button><button type="button" class="aceite-ok" id="digTravaOk"><i class="fa-solid fa-fingerprint"></i> Usar a digital</button></div></div>';
+  document.body.appendChild(ov);
+  function tentar(){
+    var m=document.getElementById('digTravaMsg'); m.textContent='';
+    digitalVerificar(d).then(function(){ ov.remove(); liberarDigital(); }).catch(function(e){
+      m.textContent = e&&e.name==='NotAllowedError' ? 'Não confirmou. Toque em “Usar a digital” para tentar de novo.' : 'Não deu para usar a digital agora. Tente de novo ou entre com a senha.';
+    });
+  }
+  document.getElementById('digTravaOk').onclick=tentar;
+  document.getElementById('digTravaSenha').onclick=function(){ ov.remove(); logout(); };
+  tentar();
+}
+(function(){
+  /* sem a abertura animada não há pedido de digital na entrada: libera ao abrir */
+  if(!window._uscAb){ var _ag=abrirGerenciador; abrirGerenciador=function(){ var r=_ag.apply(this,arguments); liberarDigital(); return r; }; }
+  var _lo=logout; logout=function(){ _digOk=false; return _lo.apply(this,arguments); };
+  ['pointerdown','keydown','wheel','touchstart'].forEach(function(t){ document.addEventListener(t, function(){ marcarAtivo(false); }, {passive:true, capture:true}); });
+  function conferir(){ if(document.visibilityState==='visible' && ministerioId && digitalDados() && !digitalRecente()) digitalTravar(); }
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') marcarAtivo(true); else conferir(); });
+  window.addEventListener('pagehide', function(){ marcarAtivo(true); });
+  setInterval(conferir, 30000);
+})();
 
 /* ══ REDESIGN A (12/2026) · etapa 1 — Agenda, 5 módulos e barra Publicar. Só apresentação: dados, regras e gravação continuam iguais ══ */
 _TITULOS_SECAO.agenda=['fa-regular fa-calendar','Agenda'];
