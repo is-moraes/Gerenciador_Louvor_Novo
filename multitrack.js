@@ -74,6 +74,11 @@
     const BASE = 'https://www.googleapis.com/drive/v3/files';
     const SISTEMA = ['Entrada', 'Processados', 'Erros'];
     const MARCADOR = '_processando.txt';
+    const PASTA = 'application/vnd.google-apps.folder';
+    // faixa = qualquer áudio que o navegador toca (antes só .mp3: WAV, M4A etc. davam "Nenhuma faixa encontrada")
+    const ehAudio = (a) => a.mimeType !== PASTA && (/\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm)$/i.test(a.name) || /^audio\/(mpeg|mp3|wav|x-wav|wave|mp4|x-m4a|aac|ogg|opus|flac|x-flac|webm)$/i.test(a.mimeType || ''));
+    const PREF = ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'webm', 'flac', 'wav'];   // mesma faixa em 2 formatos: fica a mais leve
+    const ext = (n) => { const m = /\.([a-z0-9]+)$/i.exec(n || ''); const i = m ? PREF.indexOf(m[1].toLowerCase()) : -1; return i < 0 ? 99 : i; };
     async function consulta(q) {
       let todos = [], tok = '';
       do {
@@ -108,25 +113,43 @@
         const fila = pastas.slice();
         const trabalhador = async () => {
           for (let p = fila.shift(); p; p = fila.shift()) {
-            try { arqs = arqs.concat(await consulta("'" + p.id + "' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'")); }
+            /* atenção: "arqs = arqs.concat(await …)" lê arqs ANTES de esperar e as consultas em paralelo
+               apagavam umas às outras (só sobrava a última pasta: "Nenhuma faixa encontrada") */
+            try { const l = await consulta("'" + p.id + "' in parents and trashed=false"); arqs = arqs.concat(l); }
             catch (e) { /* pula a pasta com problema */ }
           }
         };
         await Promise.all([1, 2, 3, 4, 5, 6].map(trabalhador));
+        /* faixas dentro de uma subpasta (ex.: "Stems MP3" de um .zip descompactado): desce até 2 níveis */
+        const dentro = async (pastaId, nivel) => {
+          let l = [];
+          try { l = await consulta("'" + pastaId + "' in parents and trashed=false"); } catch (e) { return []; }
+          let r = l.filter(ehAudio);
+          if (!r.length && nivel < 2) for (const sp of l.filter((a) => a.mimeType === PASTA)) r = r.concat(await dentro(sp.id, nivel + 1));
+          return r;
+        };
         const porNome = {};
-        pastas.forEach((p) => {
+        for (const p of pastas) {
           const meus = arqs.filter((a) => (a.parents || []).indexOf(p.id) > -1);
+          let audios = meus.filter(ehAudio);
+          const subpastas = meus.filter((a) => a.mimeType === PASTA);
+          if (!audios.length && subpastas.length) for (const sp of subpastas) audios = audios.concat(await dentro(sp.id, 1));
+          /* a mesma faixa em MP3 e WAV: fica uma só */
+          const porFaixa = {};
+          audios.forEach((a) => { const k = normal(nomeFaixa(a.name)); const ja = porFaixa[k]; if (!ja || ext(a.name) < ext(ja.name)) porFaixa[k] = a; });
           const item = {
             musica: p.name, pastaId: p.id, _raiz: p._raiz,
             processando: meus.some((a) => a.name === MARCADOR),
-            faixas: meus.filter((a) => /\.mp3$/i.test(a.name))
+            faixas: Object.values(porFaixa)
               .map((a) => ({ faixa: nomeFaixa(a.name), id: a.id, tamanho: Number(a.size || 0), atualizado: a.modifiedTime }))
-              .sort((x, y) => ordem(x.faixa) - ordem(y.faixa))
+              .sort((x, y) => ordem(x.faixa) - ordem(y.faixa)),
+            outros: meus.filter((a) => !ehAudio(a) && a.mimeType !== PASTA && a.name !== MARCADOR).map((a) => a.name).slice(0, 6),
+            subpastas: subpastas.map((a) => a.name).slice(0, 6)
           };
           /* a mesma música em duas pastas: fica a que tem mais faixas (empate: a da pasta principal) */
           const k = normal(p.name), ja = porNome[k];
           if (!ja || item.faixas.length > ja.faixas.length || (item.faixas.length === ja.faixas.length && item._raiz < ja._raiz)) porNome[k] = item;
-        });
+        }
         return Object.values(porNome).sort((a, b) => a.musica.localeCompare(b.musica, 'pt-BR'));
       },
       baixar: async function (faixa) {
@@ -175,7 +198,11 @@
   const nomeFaixa = (arquivo) => {
     const base = arquivo.replace(/\.[^.]+$/, '');
     const i = base.lastIndexOf(' - ');
-    return i >= 0 ? base.slice(i + 3) : base;
+    if (i >= 0) return base.slice(i + 3);
+    // "TWM_HeIsTheLord_DRUMS-80bpm" -> "DRUMS"
+    const b = base.replace(/[-_ ]?\d{2,3}\s?bpm$/i, '');
+    const j = b.lastIndexOf('_');
+    return (j >= 0 && j < b.length - 1) ? b.slice(j + 1) : b;
   };
   const nomeMusica = (arquivo) => {
     const base = arquivo.replace(/\.[^.]+$/, '');
@@ -701,7 +728,14 @@
       this.descarregar();
       if (!this.musica.titulo || this.musica.titulo === 'Multitrack') this._titulo(musica.musica);
       if (musica.processando) return this._vazio('Essa música ainda está sendo separada. Tente de novo em alguns minutos.');
-      if (!musica.faixas || !musica.faixas.length) return this._vazio('Nenhuma faixa encontrada para essa música.');
+      if (!musica.faixas || !musica.faixas.length) {
+        const outros = musica.outros || [], zip = outros.filter((n) => /\.(zip|rar|7z)$/i.test(n));
+        let t = 'A pasta “' + musica.musica + '” não tem faixas de áudio.';
+        if (zip.length) t += ' Achei ' + zip.join(', ') + ': descompacte no computador e coloque os arquivos de áudio soltos na pasta.';
+        else if (outros.length) t += ' Achei só: ' + outros.join(', ') + '. Coloque um arquivo de áudio por instrumento (MP3, WAV ou M4A).';
+        else t += ' Ela está vazia, ou os arquivos não estão liberados para “Qualquer pessoa com o link”.';
+        return this._vazio(t);
+      }
       this._espera('Baixando as faixas… 0/' + musica.faixas.length);
       let prontas = 0;
       const itens = await Promise.all(musica.faixas.map(async (f) => {
