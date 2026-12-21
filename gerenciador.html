@@ -757,6 +757,29 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .eq-acoes button:hover{ color:var(--accent); border-color:var(--accent); }
   .eq-acoes button.rem:hover{ color:#ef4444; border-color:#ef4444; }
   .eq-msg{ font-size:.82rem; margin-top:.5rem; min-height:1rem; color:var(--fg2); }
+  /* ══ FAIXAS SEPARADAS no padrão novo (21/12/2026) ══ */
+  #multitrackCard .mt-drive-box{ background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:0; overflow:hidden; margin:0 0 1rem; }
+  #multitrackCard .mt-drive-info{ display:flex; align-items:center; gap:12px; padding:14px; }
+  #multitrackCard .mt-drive-ico{ width:44px; height:44px; flex:none; border-radius:13px; display:grid; place-items:center; font-size:1.25rem; color:#fff; background:#1fa463; margin:0; }
+  #multitrackCard .mt-drive-tit{ font-size:.98rem; }
+  #multitrackCard .mt-drive-sub{ word-break:break-word; }
+  #multitrackCard .mt-acoes2{ display:flex; flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:0; margin:0; padding:0; }
+  #multitrackCard .mt-prim{ order:-1; margin:0 14px 14px; min-height:50px; border:0; border-radius:14px; background:var(--cc,var(--accent)); color:#fff; font:inherit; font-weight:700; font-size:.98rem; display:flex; align-items:center; justify-content:center; gap:10px; cursor:pointer; text-decoration:none; }
+  #multitrackCard .mt-prim:active{ transform:scale(.98); }
+  #multitrackCard .mt-row{ display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border:0; border-top:1px solid var(--border); background:none; color:var(--fg); font:inherit; text-align:left; cursor:pointer; text-decoration:none; }
+  #multitrackCard .mt-row > i{ color:var(--fg2); font-size:.8rem; }
+  #multitrackCard .mt-row:active{ background:var(--surface2); }
+  #multitrackCard .mt-row[style*="none"], #multitrackCard .mt-prim[style*="none"]{ display:none !important; }
+  #multitrackCard .mt-status{ display:block; padding:0 14px; font-size:.84rem; }
+  #multitrackCard .mt-status:not(:empty){ padding:10px 14px 12px; border-top:1px solid var(--border); }
+  #multitrackCard .us-det, #multitrackCard .mt-legado{ background:var(--surface); border:1px solid var(--border); border-radius:18px; margin:0 0 .8rem; padding:0; overflow:hidden; }
+  #multitrackCard .mt-legado > *:not(summary){ margin-left:14px; margin-right:14px; }
+  #multitrackCard .mt-legado[open]{ padding-bottom:14px; }
+  #multitrackCard .mt-legado summary{ list-style:none; display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; font-weight:600; font-size:.9rem; color:var(--fg); }
+  #multitrackCard .mt-legado summary::-webkit-details-marker{ display:none; }
+  #multitrackCard .mt-legado summary::after{ content:"\f078"; font:900 .75rem "Font Awesome 6 Free"; margin-left:auto; color:var(--fg2); transition:transform .2s; }
+  #multitrackCard .mt-legado[open] summary::after{ transform:rotate(180deg); }
+  #multitrackCard .mt-como ol{ padding-top:2px; }
   /* ══ QUEM PODE EDITAR e MESA DE SOM no padrão novo (20/12/2026): lista primeiro + janela de cadastro que sobe de baixo ══ */
   .us-intro{ margin:0 0 1rem; font-size:.9rem; color:var(--fg2); line-height:1.45; }
   .us-sec-t{ display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin:0 0 .6rem; }
@@ -1235,18 +1258,19 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .cfg-busca input{ width:100%; height:46px; border-radius:14px; border:1px solid var(--border); background:var(--surface); color:var(--fg); padding:0 14px 0 40px; font:inherit; font-size:16px; }
   .cfg-busca input::placeholder{ color:var(--fg2); }
   .cfg-busca input:focus{ outline:none; border-color:var(--accent); }
-  .cfg-car{ display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:18px calc(50% - min(39vw,160px)) 8px; scrollbar-width:none; overscroll-behavior-x:contain; }
+  .cfg-car-wrap{ position:relative; --cw:min(84vw,360px); }
+  .cfg-car{ display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding:20px calc(50% - var(--cw)/2) 12px; scrollbar-width:none; overscroll-behavior-x:contain; }
   .cfg-car::-webkit-scrollbar{ display:none; }
-  .cfg-cart{ flex:0 0 min(78vw,320px); height:262px; scroll-snap-align:center; border:0; border-radius:26px; padding:20px; text-align:left; color:#fff; font:inherit; cursor:pointer; position:relative; overflow:hidden; display:flex; flex-direction:column; background:var(--cc); box-shadow:0 14px 28px -16px var(--cc); transform:scale(var(--s,1)); opacity:var(--o,1); transition:transform .18s ease-out, opacity .18s; -webkit-tap-highlight-color:transparent; }
+  .cfg-cart{ flex:0 0 var(--cw); height:310px; scroll-snap-align:center; border:0; border-radius:28px; padding:24px; text-align:left; color:#fff; font:inherit; cursor:pointer; position:relative; overflow:hidden; display:flex; flex-direction:column; background:var(--cc); box-shadow:0 14px 28px -16px var(--cc); transform:scale(var(--s,1)); opacity:var(--o,1); transition:transform .18s ease-out, opacity .18s; -webkit-tap-highlight-color:transparent; }
   .cfg-cart::before{ content:""; position:absolute; inset:0; background:radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,.22), transparent 55%); pointer-events:none; }
   .cfg-cart:focus-visible{ outline:3px solid var(--fg); outline-offset:3px; }
-  .cfg-marca{ position:absolute; right:-18px; bottom:-26px; font-size:150px; line-height:1; opacity:.13; pointer-events:none; }
-  .cfg-cart-ic{ position:relative; width:50px; height:50px; border-radius:15px; background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:22px; }
-  .cfg-cart-st{ position:absolute; top:20px; right:18px; max-width:58%; font-size:12px; font-weight:700; padding:5px 10px; border-radius:99px; background:rgba(0,0,0,.24); display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cfg-marca{ position:absolute; right:-20px; bottom:-30px; font-size:170px; line-height:1; opacity:.13; pointer-events:none; }
+  .cfg-cart-ic{ position:relative; width:58px; height:58px; border-radius:17px; background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:26px; }
+  .cfg-cart-st{ position:absolute; top:26px; right:22px; max-width:58%; font-size:12px; font-weight:700; padding:5px 10px; border-radius:99px; background:rgba(0,0,0,.24); display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cfg-cart-st.ok{ background:rgba(255,255,255,.95); color:var(--cc); }
-  .cfg-cart-t{ position:relative; margin:auto 0 6px; font-size:1.38rem; line-height:1.15; font-weight:800; }
-  .cfg-cart-d{ position:relative; font-size:.88rem; line-height:1.4; color:rgba(255,255,255,.9); }
-  .cfg-cart-ir{ position:relative; margin-top:14px; font-size:.85rem; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .cfg-cart-t{ position:relative; margin:auto 0 8px; font-size:1.6rem; line-height:1.15; font-weight:800; }
+  .cfg-cart-d{ position:relative; font-size:.95rem; line-height:1.45; color:rgba(255,255,255,.9); }
+  .cfg-cart-ir{ position:relative; margin-top:18px; font-size:.92rem; font-weight:700; align-self:flex-start; padding:9px 14px; border-radius:99px; background:rgba(255,255,255,.18); display:flex; align-items:center; gap:8px; }
   .cfg-cart-ir i{ transition:transform .2s; }
   .cfg-cart:active .cfg-cart-ir i{ transform:translateX(4px); }
   .cfg-pontos{ display:flex; justify-content:center; gap:4px; margin-top:4px; }
@@ -1254,7 +1278,10 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .cfg-pontos span{ width:7px; height:7px; border-radius:99px; background:var(--border); transition:width .2s, background .2s; }
   .cfg-pontos .ok span{ background:color-mix(in srgb, var(--c-ok) 55%, var(--border)); }
   .cfg-pontos .at span{ width:20px; background:var(--fg); }
-  .cfg-setas{ display:none; }
+  .cfg-seta{ display:none; position:absolute; top:calc(50% + 4px); transform:translateY(-50%); z-index:2; width:46px; height:46px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--fg); box-shadow:0 6px 18px rgba(0,0,0,.25); cursor:pointer; font-size:1rem; }
+  .cfg-seta.ant{ left:8px; } .cfg-seta.prox{ right:8px; }
+  .cfg-seta:disabled{ opacity:0; pointer-events:none; }
+  .cfg-seta:active{ transform:translateY(-50%) scale(.94); }
   .cfg-nada{ margin:1.4rem 0 0; padding:1rem; border-radius:16px; border:1px dashed var(--border); color:var(--fg2); text-align:center; font-size:.9rem; }
   .cfg-hub.cfg-um .cfg-car{ padding-left:0; padding-right:0; justify-content:center; }
   .cfg-lista-box{ margin-top:1.5rem; }
@@ -1272,10 +1299,14 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .cfg-lin-tx small.pend{ color:var(--c-warn); }
   .cfg-lin > i{ color:var(--fg2); font-size:.8rem; }
   @media (max-width:760px){ .cfg-car{ margin:0 -1rem; } }
-  @media (min-width:761px){ .cfg-setas{ display:flex; justify-content:center; gap:8px; margin-top:6px; } .cfg-setas button{ width:40px; height:40px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--fg); cursor:pointer; } }
+  @media (min-width:761px){ .cfg-car-wrap{ --cw:380px; } .cfg-cart{ height:330px; } .cfg-seta{ display:grid; place-items:center; } .cfg-car{ padding-top:24px; padding-bottom:16px; } }
+  @media (hover:hover) and (pointer:fine){ .cfg-cart:hover{ filter:brightness(1.06); } }
   /* painel do ajuste em tela cheia */
   .cfg-acc-head .cfg-voltar, .cfg-acc-head .cfg-acc-sub, .cfg-acc-head .cfg-marca{ display:none; }
   body.cfg-folha-on{ overflow:hidden; }
+  body.cfg-folha-on .pub-barra{ z-index:925; }
+  @media(max-width:900px){ body.cfg-folha-on .pub-barra{ bottom:calc(14px + env(safe-area-inset-bottom)); } }
+  body.cfg-folha-on.pub-visivel #secao-config .cfg-acc.aberto{ padding-bottom:calc(6rem + env(safe-area-inset-bottom)) !important; }
   #secao-config .cfg-acc.aberto{ position:fixed !important; inset:0; z-index:900; margin:0 !important; max-width:none; border:0 !important; border-radius:0 !important; background:var(--bg) !important; box-shadow:none; overflow-y:auto; overscroll-behavior:contain; padding:0 0 calc(2.5rem + env(safe-area-inset-bottom)) !important; animation:cfgSobe .26s cubic-bezier(.22,1,.36,1) both !important; }
   @keyframes cfgSobe{ from{ transform:translateY(100%); } to{ transform:none; } }
   #secao-config .cfg-acc.aberto > .cfg-acc-head{ position:sticky; top:0; z-index:6; display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .6rem; padding:calc(.6rem + env(safe-area-inset-top)) 1rem 1.15rem; background:var(--cc); color:#fff; overflow:hidden; cursor:default; }
@@ -2456,37 +2487,38 @@ body:not(.tem-acordes) .ac-row{display:none!important}
     <div class="wa-card-header">
       <h2><i class="fa-solid fa-address-book"></i> Contatos da Equipe</h2>
     </div>
-    <p class="wa-desc">Cadastre nome e WhatsApp de cada integrante. Ficam salvos na nuvem e disponíveis para seleção nas escalas de todas as semanas e cultos avulsos.</p>
-    <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;">
-      <button class="btn-wa outline" onclick="abrirModalContatos()"><i class="fa-solid fa-users-gear"></i> Gerenciar Contatos</button>
-      <span id="contatosResumo" style="font-size:.78rem;color:var(--fg2);"></span>
-    </div>
+    <p class="us-intro">Nome e WhatsApp de quem toca e canta. Eles aparecem na escala e no botão de avisar os escalados.</p>
+    <div class="us-sec-t"><h3>Contatos <small id="ctN"></small></h3><button type="button" class="us-bt peq" id="ctAddBt" onclick="ctAbrir(null)"><i class="fa-solid fa-plus"></i> Adicionar</button></div>
+    <div class="us-lista" id="ctLista"></div>
+    <p class="eq-msg" id="ctMsg"></p>
+    <span id="contatosResumo" hidden></span>
   </div>
 
 
 <!-- Multitrack (Separador) -->
   <div class="wa-card mt-card" id="multitrackCard" data-recurso="separador">
     <div class="card-header" style="border:none;margin-bottom:.4rem;"><h2><i class="fa-solid fa-sliders"></i> Multitrack (faixas separadas)</h2></div>
-    <p class="wa-desc">Os membros ouvem cada música com voz, bateria, baixo e demais instrumentos separados, com volume e mudo por faixa. As faixas ficam na pasta <b>Um Só Corpo / Multitracks</b> do Google Drive da igreja, geradas pelo Separador.</p>
+    <p class="us-intro">Os membros ouvem cada música com voz, bateria, baixo e os outros instrumentos separados, com volume e mudo em cada faixa.</p>
     <div class="mt-drive-box" id="mtDriveBox">
       <div class="mt-drive-info">
         <div class="mt-drive-ico"><i class="fa-brands fa-google-drive"></i></div>
-        <div>
-          <div class="mt-drive-tit" id="mtDriveTit">Google Drive não conectado</div>
-          <div class="mt-drive-sub" id="mtDriveSub">Entre com a conta Google da igreja. O sistema cria a pasta e deixa tudo pronto.</div>
+        <div class="us-ltx">
+          <b class="mt-drive-tit" id="mtDriveTit">Google Drive não conectado</b>
+          <small class="mt-drive-sub" id="mtDriveSub">Entre com a conta Google da igreja. O sistema cria a pasta e deixa tudo pronto.</small>
         </div>
       </div>
-      <div class="mt-acoes" style="margin-top:.7rem;">
-        <button class="btn-add" id="btnMtDrive" onclick="mtConectarDrive()"><i class="fa-brands fa-google"></i> Conectar Google Drive</button>
-        <a class="btn-wa outline mt-abrir" id="mtAbrirPasta" href="#" target="_blank" rel="noopener" style="display:none;border-color:rgba(139,92,246,.45);color:#8b5cf6;"><i class="fa-solid fa-folder-open"></i> Abrir pasta</a>
-        <button class="btn-add" id="btnMtSeparar" onclick="abrirSeparador()" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Separar faixas</button>
-        <button class="btn-wa outline" id="btnMtAtualizar" onclick="testarMt()" style="display:none;border-color:rgba(139,92,246,.45);color:#8b5cf6;"><i class="fa-solid fa-rotate"></i> Verificar músicas</button>
-        <span class="mt-status" id="mtStatus"></span>
+      <div class="mt-acoes mt-acoes2">
+        <button type="button" class="mt-prim" id="btnMtSeparar" onclick="abrirSeparador()" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Separar as faixas de uma música</button>
+        <a class="mt-row" id="mtAbrirPasta" href="#" target="_blank" rel="noopener" style="display:none;"><span class="us-lic"><i class="fa-solid fa-folder-open"></i></span><span class="us-ltx"><b>Abrir a pasta no Drive</b><small>Um Só Corpo › Multitracks</small></span><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        <button type="button" class="mt-row" id="btnMtAtualizar" onclick="testarMt()" style="display:none;"><span class="us-lic"><i class="fa-solid fa-rotate"></i></span><span class="us-ltx"><b>Verificar músicas</b><small>Confere quais músicas já têm faixas</small></span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="mt-row mt-conectar" id="btnMtDrive" onclick="mtConectarDrive()"><i class="fa-brands fa-google"></i> Conectar Google Drive</button>
       </div>
-      <p class="mt-drive-dica" id="mtDriveDica" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Clique em <b>Separar faixas</b>, escolha o MP3 da música e pronto: a separação roda no próprio navegador (use um computador) e as faixas vão sozinhas para o Drive. <br><i class="fa-solid fa-desktop"></i> Quem preferir pode continuar usando o programa <b>Separador</b> no PC, vigiando a pasta <b>Meu Drive › Um Só Corpo › Multitracks</b>.</p>
+      <span class="mt-status" id="mtStatus"></span>
     </div>
-    <details class="cfg-det mt-legado" id="mtLegado">
-      <summary>Configuração antiga (Apps Script) — só para quem já usava</summary>
+    <details class="us-det mt-como" id="mtDriveDica" style="display:none;"><summary><span class="us-lic"><i class="fa-solid fa-circle-question"></i></span>Como funciona</summary>
+      <ol><li>Toque em <b>Separar as faixas de uma música</b> e escolha o MP3. A separação roda no próprio navegador (use um computador) e as faixas vão sozinhas para o Drive.</li><li>No repertório, abra os links (<i class="fa-solid fa-link"></i>) da música e escolha a pasta das faixas. A varinha <i class="fa-solid fa-wand-magic-sparkles"></i> acha a pasta com o mesmo nome da música.</li><li>Quem preferir pode continuar usando o programa <b>Separador</b> no PC, vigiando a pasta <b>Meu Drive › Um Só Corpo › Multitracks</b>.</li></ol></details>
+    <details class="cfg-det us-det mt-legado" id="mtLegado">
+      <summary><span class="us-lic"><i class="fa-solid fa-code"></i></span>Configuração antiga (Apps Script) · só para quem já usava</summary>
       <ol class="cfg-passos">
         <li>No Drive da igreja, crie a pasta <b>Um Só Corpo / Multitracks</b> e deixe o Separador vigiando essa pasta no PC (veja o guia do Separador).</li>
         <li>Acesse <b>script.google.com</b> → <b>Novo projeto</b> e cole o script abaixo.</li>
@@ -2506,7 +2538,6 @@ body:not(.tem-acordes) .ac-row{display:none!important}
       <span class="mt-status" id="mtStatusLegado"></span>
     </div>
     </details>
-    <p class="wa-contatos-hint"><i class="fa-solid fa-circle-info"></i> <span>Depois, em cada música do repertório, abra os links (<i class="fa-solid fa-link"></i>) e escolha a pasta do multitrack. A varinha <i class="fa-solid fa-wand-magic-sparkles"></i> acha a pasta com o mesmo nome da música.</span></p>
   </div>
 
 <!-- Spotify Playlist -->
@@ -3019,7 +3050,7 @@ window.addEventListener('popstate', function(e){
   if(_usEd){ usEdFechar(true); e.stopImmediatePropagation(); }
 });
 document.addEventListener('keydown', function(e){ if(_usEd && e.key==='Escape'){ e.stopImmediatePropagation(); usEdFechar(); } }, true);
-function usEdDesenhar(){ if(!_usEd) return; if(_usEd.tipo==='eq') eqEdDesenhar(); else rmEdDesenhar(); }
+function usEdDesenhar(){ if(!_usEd) return; if(_usEd.tipo==='eq') eqEdDesenhar(); else if(_usEd.tipo==='ct') ctEdDesenhar(); else rmEdDesenhar(); }
 function usEdLer(){
   if(!_usEd || _usEd.feito) return;
   var n=document.getElementById('usNome'), e=document.getElementById('usEmail'), m=document.getElementById('usMaster'), r=document.getElementById('usRev');
@@ -3042,7 +3073,7 @@ function usEdClique(ev){
   if(ac==='ok'){ usEdFechar(); return; }
   if(ac==='tirar'){ _usEd.confTirar=true; usEdDesenhar(); var s=document.querySelector('#usEd [data-ac="simTirar"]'); if(s) s.scrollIntoView({block:'center'}); return; }
   if(ac==='naoTirar'){ _usEd.confTirar=false; usEdDesenhar(); return; }
-  if(_usEd.tipo==='eq') eqEdAcao(ac,b); else rmEdAcao(ac,b);
+  if(_usEd.tipo==='eq') eqEdAcao(ac,b); else if(_usEd.tipo==='ct') ctEdAcao(ac,b); else rmEdAcao(ac,b);
 }
 
 /* ── Quem pode editar (Equipe com acesso, só o líder) ── */
@@ -4532,10 +4563,13 @@ function atualizarResumoContatos(){
   var n = coletarContatos().length;
   var el = document.getElementById('contatosResumo');
   if(el) el.textContent = n ? (n + ' contato' + (n>1?'s':'') + ' cadastrado' + (n>1?'s':'')) : 'Nenhum contato ainda';
+  if(typeof ctRender==='function' && !(typeof _usEd!=='undefined' && _usEd && _usEd.tipo==='ct')) ctRender();
 }
 function abrirModalContatos(){
+  /* agora os contatos ficam em Ajustes → Contatos da equipe */
+  var c=document.getElementById('contatosCard');
+  if(c && typeof cfgAlternar==='function' && typeof trocarSecao==='function'){ trocarSecao('config'); if(!c.classList.contains('aberto')) cfgAlternar(c); return; }
   document.getElementById('modalContatos').classList.remove('oculto');
-  if(!document.querySelectorAll('#listaContatos .wa-contato-linha').length){ addContato(null); }
 }
 function fecharModalContatos(){
   document.getElementById('modalContatos').classList.add('oculto');
@@ -4543,6 +4577,61 @@ function fecharModalContatos(){
   atualizarSelectsEscala();
 }
 
+/* ── Contatos da equipe no padrão novo (21/12/2026): lista + janela; os dados continuam nas linhas de #listaContatos ── */
+function ctLinhas(){ return Array.prototype.slice.call(document.querySelectorAll('#listaContatos .wa-contato-linha')); }
+function ctDigitos(t){ return String(t||'').replace(/[^0-9]/g,''); }
+/* aceita (16) 99812-4410, 16998124410 ou 5516998124410 e guarda sempre 55 + DDD + número */
+function ctNormTel(t){ var d=ctDigitos(t); if(!d) return ''; if((d.length===10||d.length===11) && d.charAt(0)!=='0') d='55'+d; return d; }
+function ctTelOk(d){ return !d || (/^55\d{10,11}$/.test(d)); }
+function ctFmtTel(d){ d=ctNormTel(d); var m=/^55(\d{2})(\d{4,5})(\d{4})$/.exec(d); return m?'('+m[1]+') '+m[2]+'-'+m[3]:(d?'+'+d:''); }
+function ctRender(){
+  var box=document.getElementById('ctLista'); if(!box) return;
+  var ls=ctLinhas().map(function(l,i){ return {i:i, nome:l.querySelector('.contatoNome').value.trim(), tel:ctDigitos(l.querySelector('.contatoTel').value)}; }).filter(function(c){ return c.nome; });
+  ls.sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); });
+  var n=document.getElementById('ctN'); if(n) n.textContent=ls.length?'('+ls.length+')':'';
+  var add=document.getElementById('ctAddBt'); if(add) add.hidden=!ls.length;
+  if(!ls.length){
+    box.innerHTML='<div class="us-vazio"><i class="fa-solid fa-address-book"></i><b>Nenhum contato ainda</b><p>Cadastre quem toca e canta. Assim dá para montar a escala e avisar todo mundo pelo WhatsApp com um toque.</p><button type="button" class="us-bt" id="ctAddVazio" onclick="ctAbrir(null)"><i class="fa-solid fa-plus"></i> Adicionar o primeiro contato</button></div>';
+    return;
+  }
+  box.innerHTML=ls.map(function(c,k){
+    return '<div class="us-item"><button type="button" class="us-ab" onclick="ctAbrir('+c.i+')"><span class="us-av" style="--c:'+US_CORES[(k+1)%US_CORES.length]+'">'+eqEsc(usIni(c.nome))+'</span><span class="us-itx"><b>'+eqEsc(c.nome)+'</b><small>'+(c.tel?eqEsc(ctFmtTel(c.tel)):'Sem WhatsApp')+'</small></span></button>'+
+      (c.tel?'<a class="us-ib wa" href="https://wa.me/'+c.tel+'" target="_blank" rel="noopener" aria-label="Abrir conversa com '+eqEsc(c.nome)+' no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>':'')+
+      '<button type="button" class="us-ib" onclick="ctAbrir('+c.i+')" aria-label="Editar '+eqEsc(c.nome)+'"><i class="fa-solid fa-chevron-right"></i></button></div>';
+  }).join('');
+}
+function ctAbrir(i){
+  var l=i==null?null:ctLinhas()[i];
+  var nome=l?l.querySelector('.contatoNome').value.trim():'', tel=l?ctDigitos(l.querySelector('.contatoTel').value):'';
+  usEdAbrir({tipo:'ct', i:i, nome:nome, nome0:nome, tel:tel?ctFmtTel(tel):''}, l?nome:'Novo contato');
+}
+function ctEdDesenhar(){
+  var e=_usEd, c=document.getElementById('usEdCorpo'), pe=document.getElementById('usEdPe');
+  c.innerHTML='<div class="us-bloco"><b>Quem é</b><small>Use o mesmo nome que vai aparecer na escala.</small>'+
+    usCampo('usNome','Nome',e.nome,'Ex.: Ana Paula','text',false,e.erro.nome)+
+    '<label class="us-campo'+(e.erro.tel?' erro':'')+'"><span>WhatsApp</span><input id="usTel" type="tel" inputmode="tel" value="'+eqEsc(e.tel)+'" placeholder="(16) 99812-4410" autocomplete="off"><em>'+(e.erro.tel||'Com DDD. O 55 do Brasil entra sozinho. Pode deixar em branco.')+'</em></label></div>'+
+    (e.i!=null?usTirarHtml('Tirar <b>'+eqEsc(e.nome0)+'</b> dos contatos? Quem já está numa escala continua lá, mas sem o WhatsApp.','Tirar dos contatos'):'');
+  pe.innerHTML='<button type="button" class="us-bt" data-ac="salvar"><i class="fa-solid fa-check"></i> '+(e.i==null?'Adicionar contato':'Salvar mudanças')+'</button>';
+}
+function ctPronto(msg){
+  usEdFechar(); atualizarResumoContatos(); atualizarSelectsEscala(); ctRender();
+  if(typeof cfgAtualizar==='function') cfgAtualizar(true);
+  var m=document.getElementById('ctMsg'); if(m){ m.className='eq-msg ok'; m.textContent=msg+' Toque em Publicar para a equipe ver.'; }
+  setTimeout(function(){ try{ if(window.temAlteracoes) window.temAlteracoes(); }catch(x){} }, 60);
+}
+function ctEdAcao(ac,b){
+  var e=_usEd;
+  if(ac==='simTirar'){ var l=ctLinhas()[e.i]; if(l) l.remove(); ctPronto(e.nome0+' saiu dos contatos.'); return; }
+  if(ac!=='salvar') return;
+  var tEl=document.getElementById('usTel'); if(tEl) e.tel=tEl.value;
+  var nome=e.nome.trim().replace(/\s+/g,' '), tel=ctNormTel(e.tel); e.erro={};
+  if(!nome) e.erro.nome='Escreva o nome.';
+  else if(ctLinhas().some(function(l,j){ return j!==e.i && normNome(l.querySelector('.contatoNome').value)===normNome(nome); })) e.erro.nome='Já tem um contato com esse nome.';
+  if(!ctTelOk(tel)) e.erro.tel='Confira o número: coloque o DDD e o número, ex.: (16) 99812-4410.';
+  if(Object.keys(e.erro).length){ ctEdDesenhar(); var f=document.querySelector('#usEd .us-campo.erro input'); if(f) f.focus(); return; }
+  if(e.i==null){ addContato({nome:nome, tel:tel}); ctPronto(nome+' entrou nos contatos.'); }
+  else { var l=ctLinhas()[e.i]; if(l){ l.querySelector('.contatoNome').value=nome; l.querySelector('.contatoTel').value=tel; } ctPronto('Contato de '+nome+' atualizado.'); }
+}
 function coletarContatos(){
   var lista = [];
   document.querySelectorAll('#listaContatos .wa-contato-linha').forEach(function(l){
@@ -5303,10 +5392,10 @@ function montarAbasConfig(){
   var hub=document.createElement('div'); hub.className='cfg-hub'; hub.id='cfgHub';
   hub.innerHTML='<h2 class="cfg-h">Ajustes do ministério</h2><p class="cfg-resumo" id="cfgResumo"></p>'+
     '<div class="cfg-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="cfgQ" placeholder="Buscar um ajuste…" autocomplete="off" aria-label="Buscar um ajuste"></div>'+
-    '<div class="cfg-car" id="cfgCar" role="list" aria-label="Ajustes"></div><div class="cfg-pontos" id="cfgPontos"></div>'+
-    '<div class="cfg-setas"><button type="button" id="cfgAnt" aria-label="Ajuste anterior"><i class="fa-solid fa-chevron-left"></i></button><button type="button" id="cfgProx" aria-label="Próximo ajuste"><i class="fa-solid fa-chevron-right"></i></button></div>'+
-    '<div class="cfg-nada" id="cfgNada" hidden></div>'+
-    '<div class="cfg-lista-box" id="cfgListaBox"><h4>Todos os ajustes</h4><div class="cfg-lista" id="cfgLista"></div></div>';
+    '<div class="cfg-car-wrap"><div class="cfg-car" id="cfgCar" role="list" aria-label="Ajustes"></div>'+
+    '<button type="button" class="cfg-seta ant" id="cfgAnt" aria-label="Ajuste anterior"><i class="fa-solid fa-chevron-left"></i></button><button type="button" class="cfg-seta prox" id="cfgProx" aria-label="Próximo ajuste"><i class="fa-solid fa-chevron-right"></i></button></div>'+
+    '<div class="cfg-pontos" id="cfgPontos"></div>'+
+    '<div class="cfg-nada" id="cfgNada" hidden></div>';
   tit.parentNode.insertBefore(hub, tit.nextSibling);
   sec.classList.add('cfg-hub-on');
   var car=document.getElementById('cfgCar');
@@ -5402,13 +5491,8 @@ function cfgAtualizar(forcar){
   }).join('');
   car.scrollLeft=sl;
   document.getElementById('cfgPontos').innerHTML=vis.length>1?vis.map(function(id,n){ return '<button type="button" data-i="'+n+'" class="'+(st[id][1]==='ok'?'ok':'')+'" aria-label="'+cfgEsc(CFG_INFO[id].t)+'"><span></span></button>'; }).join(''):'';
-  document.getElementById('cfgLista').innerHTML=todos.map(function(id){
-    var i=CFG_INFO[id], s=st[id];
-    return '<button type="button" class="cfg-lin" data-card="'+id+'" style="--cc:'+i.c+'"><span class="cfg-lin-ic">'+ico(i)+'</span><span class="cfg-lin-tx"><b>'+cfgEsc(i.t)+'</b>'+(s[0]?'<small class="'+s[1]+'">'+cfgEsc(s[0])+'</small>':'')+'</span><i class="fa-solid fa-chevron-right"></i></button>';
-  }).join('');
   var nada=document.getElementById('cfgNada');
   nada.hidden=!!vis.length; nada.textContent=vis.length?'':'Nenhum ajuste com “'+q+'”. Tente “WhatsApp”, “Drive” ou “mesa”.';
-  document.getElementById('cfgListaBox').hidden=!!q || todos.length<2;
   var conta=todos.filter(function(id){ return st[id][1]!=='bloq'; }), falta=conta.filter(function(id){ return st[id][1]==='pend'; });
   var r=document.getElementById('cfgResumo'), nomes=falta.map(function(id){ return cfgEsc(CFG_INFO[id].f); });
   document.querySelector('#cfgHub .cfg-busca').hidden=todos.length<4 && !q;
@@ -5422,12 +5506,15 @@ function cfgEscala(){
   var r=car.getBoundingClientRect(), cx=r.left+r.width/2, at=0, md=1e9;
   Array.prototype.forEach.call(car.children,function(c,i){ var b=c.getBoundingClientRect(), d=Math.abs(b.left+b.width/2-cx), k=Math.min(d/(b.width||1),1); c.style.setProperty('--s',(1-.07*k).toFixed(3)); c.style.setProperty('--o',(1-.35*k).toFixed(3)); if(d<md){ md=d; at=i; } });
   Array.prototype.forEach.call(document.getElementById('cfgPontos').children,function(p,i){ p.classList.toggle('at', i===at); });
+  var an=document.getElementById('cfgAnt'), px=document.getElementById('cfgProx');
+  if(an) an.disabled=at<=0; if(px) px.disabled=at>=car.children.length-1;
   if(!_cfgAberto && _cfgVis[at]) _cfgAba=cfgAbaDo(_cfgVis[at]);
   return at;
 }
 function cfgIrPara(i, suave){
   var car=document.getElementById('cfgCar'), c=car&&car.children[i]; if(!c) return;
-  var alvo=c.offsetLeft+c.offsetWidth/2-car.clientWidth/2;
+  var rc=car.getBoundingClientRect(), rb=c.getBoundingClientRect();
+  var alvo=car.scrollLeft+(rb.left+rb.width/2)-(rc.left+rc.width/2);
   car.scrollTo({left:Math.max(0,alvo), behavior:suave===false?'auto':'smooth'});
   requestAnimationFrame(cfgEscala);
 }
@@ -5796,7 +5883,8 @@ function mtPreencherForm(){
   document.getElementById('mtDriveTit').textContent = drive?'Google Drive conectado':(legado?'Usando a configuração antiga (Apps Script)':'Google Drive não conectado');
   if(drive){ var idDono=c.pastaId; mtDonoDaPasta(idDono).then(function(em){ var el=document.getElementById('mtDriveSub'); if(el && em && mtCfg && mtCfg.pastaId===idDono) el.textContent='Pasta: Meu Drive › Um Só Corpo › Multitracks — conta '+em+((mtCfg.pastasExtras||[]).length?' (+ '+mtCfg.pastasExtras.length+' pasta(s) duplicada(s) lidas junto)':''); }); }
   document.getElementById('mtDriveSub').textContent = drive?'Pasta: Meu Drive › Um Só Corpo › Multitracks':(legado?'Funciona normalmente. Se quiser simplificar, conecte o Google Drive.':'Entre com a conta Google da igreja. O sistema cria a pasta e deixa tudo pronto.');
-  document.getElementById('btnMtDrive').innerHTML = drive?'<i class="fa-brands fa-google"></i> Reconectar':'<i class="fa-brands fa-google"></i> Conectar Google Drive';
+  var bmd=document.getElementById('btnMtDrive'); bmd.classList.toggle('mt-row', !!drive); bmd.classList.toggle('mt-prim', !drive);
+  bmd.innerHTML = drive?'<span class="us-lic"><i class="fa-brands fa-google"></i></span><span class="us-ltx"><b>Reconectar o Google</b><small>Use se a conta mudou ou o Drive parou de responder</small></span><i class="fa-solid fa-chevron-right"></i>':'<i class="fa-brands fa-google"></i> Conectar Google Drive';
   var ab=document.getElementById('mtAbrirPasta'); ab.style.display=drive?'':'none'; if(drive) ab.href='https://drive.google.com/drive/folders/'+c.pastaId;
   document.getElementById('btnMtAtualizar').style.display=(drive||legado)?'':'none';
   document.getElementById('mtDriveDica').style.display=drive?'':'none';
@@ -6853,8 +6941,8 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     {id:'contatos', grupo:'Escalas e equipe', ico:'fa-solid fa-address-book', titulo:'Cadastrar os contatos da equipe', resumo:'Nome e WhatsApp de cada integrante', quando:podeEsc,
      passos:[
       {t:'Abra <b>Ajustes</b> e toque em <b>Contatos da equipe</b>.', alvo:'#contatosCard', antes:abrirCfg('equipe','contatosCard')},
-      {t:'Toque em <b>Gerenciar Contatos</b> → <b>Adicionar contato</b>. Escreva o nome e o WhatsApp no formato <b>55 + DDD + número</b> (ex.: 5516999998888).', alvo:'#contatosCard .btn-wa'},
-      'Toque em <b>Concluir</b> e depois <b>publique</b>: os contatos ficam salvos e aparecem na escala de todos os cultos.'
+      {t:'Toque em <b>Adicionar</b>, escreva o nome e o WhatsApp com DDD, ex.: (16) 99812-4410. O 55 entra sozinho.', alvo:A('#ctAddBt','#ctAddVazio')},
+      'Depois toque em <b>Publicar</b>: os contatos ficam salvos e aparecem na escala de todos os cultos.'
      ]},
     {id:'whats', grupo:'Escalas e equipe', ico:'fa-brands fa-whatsapp', titulo:'Avisar os escalados pelo WhatsApp', resumo:'Mensagem pronta para cada pessoa', quando:podeEsc,
      passos:[
