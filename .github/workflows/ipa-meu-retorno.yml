@@ -1,0 +1,102 @@
+# =====================================================================
+# Gera o IPA (iPhone) do app "Meu Retorno" (pasta app-android/).
+# O IPA sai SEM assinatura: instale com Sideloadly/AltStore (Apple ID grátis,
+# vale 7 dias). Para TestFlight/App Store falta assinar com conta Apple Developer.
+# O IPA aparece em Actions -> esta execução -> Artifacts.
+# O outro job abre o app no simulador e testa a conexão com a mesa simulada.
+# =====================================================================
+name: IPA Meu Retorno
+
+on:
+  push:
+    branches: [ ios-build ]
+    paths:
+      - 'app-android/**'
+      - '.github/workflows/ipa-meu-retorno.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app-android
+
+jobs:
+  ios:
+    name: ${{ matrix.alvo }}
+    runs-on: macos-15-intel   # os Macs arm64 (macos-15 e macos-26) ficaram sem máquina livre (12/2026)
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer   # Capacitor 8 pede Xcode 26; o padrão aqui é 16.4
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        alvo: [ ipa, simulador ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Colocar o teste dentro do app (só no simulador)
+        if: matrix.alvo == 'simulador'
+        run: node ferramentas/teste-ios.js preparar "$(ipconfig getifaddr en0)"
+
+      # Sem "MeuRetornoApp/1.0.N" no user agent: o aviso de versão nova baixa APK e não serve no iPhone
+      - name: Criar o projeto iOS
+        run: npx cap add ios && npx cap sync ios
+
+      - name: Permissões e endereço meuretorno://
+        run: |
+          P=ios/App/App/Info.plist
+          plutil -replace NSMicrophoneUsageDescription -string "Para gravar o seu retorno pelo cabo ou pelo microfone." $P
+          plutil -replace NSLocalNetworkUsageDescription -string "Para encontrar e controlar a mesa de som no Wi-Fi." $P
+          # A mesa só fala ws:// (sem criptografia), por IP
+          plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true,"NSAllowsArbitraryLoadsInWebContent":true}' $P
+          plutil -replace CFBundleURLTypes -json '[{"CFBundleURLName":"br.app.umsocorpo.retorno","CFBundleURLSchemes":["meuretorno"]}]' $P
+          plutil -lint $P
+
+      - name: Compilar
+        run: |
+          if [ "${{ matrix.alvo }}" = ipa ]; then CFG=Release; SDK=iphoneos; DEST='generic/platform=iOS'
+          else CFG=Debug; SDK=iphonesimulator; DEST='generic/platform=iOS Simulator'; fi
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration $CFG -sdk $SDK \
+            -destination "$DEST" -derivedDataPath build -quiet \
+            CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+
+      - name: Montar o IPA
+        if: matrix.alvo == 'ipa'
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry meu-retorno.ipa Payload
+
+      - name: Abrir no simulador e testar
+        if: matrix.alvo == 'simulador'
+        run: |
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          node ferramentas/mesa-simulada.js & MESA=$!
+          node ferramentas/teste-ios.js esperar & TESTE=$!
+          sleep 2
+          xcrun simctl launch "$ID" br.app.umsocorpo.retorno
+          R=0; wait $TESTE || R=$?
+          kill $MESA
+          xcrun simctl io "$ID" screenshot tela.png
+          exit $R
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meu-retorno-${{ matrix.alvo }}
+          path: |
+            app-android/meu-retorno.ipa
+            app-android/tela.png
+          if-no-files-found: error
