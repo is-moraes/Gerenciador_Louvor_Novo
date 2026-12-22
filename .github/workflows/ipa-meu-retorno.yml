@@ -8,7 +8,8 @@
 # TestFlight ou App Store precisam de assinatura com conta Apple Developer.
 #
 # O job "simulador" abre o app num iPhone simulado e testa por dentro:
-# tela de login, plugins, gravação e WebSocket ws:// com a mesa simulada.
+# tela de login, plugins, gravação e WebSocket ws:// com a mesa simulada
+# (o teste fica em .github/scripts/teste-ios.cjs, fora de app-android/).
 #
 # Não mexe no build do Android: o projeto iOS é criado aqui, na hora,
 # e sem "MeuRetornoApp/1.0.N" no user agent (esse texto liga o aviso de
@@ -63,7 +64,7 @@ jobs:
           IP=$(ipconfig getifaddr en0 || true)
           [ -n "$IP" ] || IP=127.0.0.1
           echo "IP do Mac para a mesa simulada: $IP"
-          node ferramentas/teste-ios.js preparar "$IP"
+          node ../.github/scripts/teste-ios.cjs preparar "$IP"
 
       - name: Criar o projeto iOS
         run: npx cap add ios && npx cap sync ios
@@ -105,7 +106,7 @@ jobs:
           xcrun simctl bootstatus "$ID" -b
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           node ferramentas/mesa-simulada.js & MESA=$!
-          node ferramentas/teste-ios.js esperar & TESTE=$!
+          node ../.github/scripts/teste-ios.cjs esperar & TESTE=$!
           sleep 2
           xcrun simctl launch "$ID" br.app.umsocorpo.retorno
           R=0; wait $TESTE || R=$?
