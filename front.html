@@ -700,7 +700,7 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .pad-lista-cab b{font:800 1rem var(--fd);color:#fff}
 .pad-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:0 1rem 1.1rem;overflow:auto}
 .pad-credito{margin:auto 1.2rem 1rem;font-size:.66rem;line-height:1.4;color:rgba(233,237,246,.38)}
-/* ══ Sequência de acordes no pop-up do Pad (12/2026) ══ */
+/* ══ Sequenciador de Acordes no pop-up do Pad (12/2026) ══ */
 .chip-seq{cursor:pointer;font-family:inherit;min-height:26px;gap:.35rem;background:color-mix(in srgb,#ec4899 13%,transparent);color:#ec4899;border-color:transparent}
 .chip-seq i{font-size:.66rem}
 .chip-seq:hover{filter:brightness(1.12)}
@@ -1602,7 +1602,7 @@ function renderConteudo(d,tituloVazio,msgVazio){
 
 /* ══ REPERTÓRIO ══ */
 function temYt(m){return !!(m.yt&&extrairYtId(m.yt));}
-var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Acordes',mt:'Multitrack'};
+var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Sequenciador',mt:'Multitrack'};
 function ibtn(cls,icone,acao,ativo,titulo,sm){
   var l=ROTULOS[cls]?'<span class="lbl">'+ROTULOS[cls]+'</span>':'';
   return '<button class="ibtn '+cls+(sm?' sm':'')+(ativo?'':' off')+'" title="'+esc(titulo)+'" aria-label="'+esc(titulo)+'" onclick="'+acao+'"><i class="'+icone+'"></i>'+l+'</button>';
@@ -1632,7 +1632,7 @@ function songHtml(m,i){
     ibtn('ci','fa-solid fa-music','acaoMusica('+i+',\'cifra\')',!!(m.cifra||cifraTxt(m)),'Cifra')+
     ibtn('tr','fa-solid fa-dumbbell','acaoMusica('+i+',\'treino\')',!!(m.yt&&(m.cifra||cifraTxt(m))),'Treinar (cifra com o vídeo)')+
     /* recursos do plano: só aparecem quando a igreja tem o recurso */
-    ((typeof _recursos!=='undefined'&&_recursos.acordes)?ibtn('ac','fa-solid fa-table-cells','abrirSeq('+i+')',!!(typeof seqDisponivel==='function'&&seqDisponivel(m)),'Sequência de acordes'):'')+
+    ((typeof _recursos!=='undefined'&&_recursos.acordes)?ibtn('ac','fa-solid fa-table-cells','abrirSeq('+i+')',!!(typeof seqDisponivel==='function'&&seqDisponivel(m)),'Sequenciador de Acordes'):'')+
     (mtAtivo()?ibtn('mt','fa-solid fa-sliders','acaoMusica('+i+',\'mt\')',!!m.mt,'Multitrack'):'')+
   '</div><div class="play-grp">'+ibtn('play','fa-solid fa-play','acaoMusica('+i+',\'play\')',podeTocar,'Tocar a partir daqui')+
     '<button class="s-chev" aria-label="Mais opções" onclick="toggleLinks(this)"><i class="fa-solid fa-chevron-down"></i></button></div>';
@@ -2448,7 +2448,7 @@ function fecharPad(e){
   document.body.style.overflow = '';
 }
 
-/* ══ SEQUÊNCIA DE ACORDES (12/2026) — para igrejas sem tecladista.
+/* ══ SEQUENCIADOR DE ACORDES (12/2026) — para igrejas sem tecladista.
    O líder monta no gerenciador até 4 linhas por música (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],…]}).
    Aqui o pad toca os acordes no tempo (BPM da música). Tocar em outra linha deixa ela na fila:
    ela entra quando a linha atual completar a volta. Tudo é agendado no relógio do áudio.
@@ -2697,7 +2697,7 @@ function seqVisualQuadro(){
   for(var k = 0; k < SEQ.ev.length; k++){ var e = SEQ.ev[k]; if(e.t <= agora) ev = e; else { prox = e; break; } }
   var bpc = seqBatidasPorCompasso(), bat = -1, fila = SEQ.fila;
   if(ev){
-    var kb = ev.k0 + Math.floor((agora - ev.t) / ev.b + 1e-6);
+    var kb = Math.floor(ev.k0 + (agora - ev.t) / ev.b + 1e-6);   /* o acorde pode começar no meio de um tempo (1½ compasso em 3/4) */
     bat = ((kb % bpc) + bpc) % bpc;
     if(fila < 0 && ev.dst >= 0 && ev.dst !== ev.l) fila = ev.dst;
     if(fila < 0 && prox && prox.l !== ev.l) fila = prox.l;
@@ -2759,7 +2759,7 @@ function seqRender(){
     : 'Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.';
   seqInfo(); SEQ.vis = '';
 }
-/* troca entre "Pad no tom" e "Acordes" */
+/* troca entre "Pad no tom" e "Sequenciador" */
 function padModo(m){
   if(m === PAD.modo) return;
   if(m === 'seq' && !SEQ.ac) return;
@@ -3768,7 +3768,7 @@ function alternarOrdem(){
     </div>
     <div class="pad-modos" id="padModos" hidden>
       <button type="button" data-m="pad" class="on" onclick="padModo('pad')"><i class="fa-solid fa-wave-square"></i> Pad no tom</button>
-      <button type="button" data-m="seq" onclick="padModo('seq')"><i class="fa-solid fa-table-cells"></i> Acordes</button>
+      <button type="button" data-m="seq" onclick="padModo('seq')"><i class="fa-solid fa-table-cells"></i> Sequenciador</button>
     </div>
     <div class="pad-palco">
       <div class="pad-halo"></div>
@@ -4066,9 +4066,9 @@ function alternarOrdem(){
       'Em <b>Trocar som</b> você escolhe outro timbre (Aurora, Santuário, Céu aberto…). Na primeira vez, cada som leva alguns segundos para carregar. A troca é suave, sem cortar o som. Use fone ou caixa de som: no alto-falante do celular o grave quase some.',
       'O tom não muda por aqui: quem altera é o líder, no gerenciador.'
      ]},
-    {id:'seq', grupo:'Ouvir e estudar', ico:'fa-solid fa-table-cells', titulo:'Tocar a sequência de acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return !!(_recursos&&_recursos.acordes); },
+    {id:'seq', grupo:'Ouvir e estudar', ico:'fa-solid fa-table-cells', titulo:'Tocar o Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return !!(_recursos&&_recursos.acordes); },
      passos:[
-      {t:'Toque na música e depois em <b>Acordes</b>. Ele fica aceso nas músicas que o líder preparou.', alvo:botao('ac'), antes:abrirMusica('ac')},
+      {t:'Toque na música e depois em <b>Sequenciador</b>. Ele fica aceso nas músicas que o líder preparou.', alvo:botao('ac'), antes:abrirMusica('ac')},
       'Toque numa <b>linha</b> para começar. Os acordes seguem o BPM da música, e as bolinhas mostram o tempo.',
       'Toque em outra linha: ela fica <b>na fila</b> (amarela) e entra quando a linha atual terminar. Toque de novo nela para desistir.',
       'Em <b>Trocar som</b> você escolhe o timbre. Os botões <b>− e +</b> ajustam o BPM só no seu celular.'
