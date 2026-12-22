@@ -25,7 +25,7 @@ defaults:
 jobs:
   ios:
     name: ${{ matrix.alvo }}
-    runs-on: macos-15   # macos-26 ficou sem máquina livre (12/2026)
+    runs-on: macos-15-intel   # os Macs arm64 (macos-15 e macos-26) ficaram sem máquina livre (12/2026)
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer   # Capacitor 8 pede Xcode 26; o padrão aqui é 16.4
     timeout-minutes: 30
