@@ -301,6 +301,42 @@ body.modo-avulso .c-nav{display:none}
 .igr-bt{display:inline-flex;align-items:center;gap:.45rem;flex-shrink:0;height:40px;padding:0 .95rem;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:.86rem}
 .igr-card:active .igr-bt{transform:scale(.96)}
 .igr-nota{margin:.55rem .2rem 0;font-size:.8rem;color:var(--fg2)}
+/* Trocar de igreja dentro do portal (apps antigos) */
+.igw-lista{display:flex;flex-direction:column;gap:.6rem}
+.igw-item{display:flex;align-items:center;gap:.45rem;padding:.55rem .55rem .55rem .7rem;border-radius:18px;background:var(--surface2);border:1px solid var(--line)}
+.igw-item.atual{border-color:rgba(227,183,92,.55);background:linear-gradient(135deg,rgba(227,183,92,.14),rgba(227,183,92,.03)),var(--surface2)}
+.igw-ab{flex:1;min-width:0;display:flex;align-items:center;gap:.75rem;border:0;background:none;padding:0;color:var(--fg);text-align:left;cursor:pointer;font-family:inherit}
+.igw-av{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:.95rem;color:#fff;background:#5b4bd6}
+.igw-item.atual .igw-av{background:linear-gradient(135deg,#f3d39a,#c48a45);color:#2a1a05}
+.igw-av.mais{background:var(--surface2);color:#e3b75c;font-size:1.35rem;border:1px solid var(--line)}
+.igw-tx{flex:1;min-width:0}
+.igw-tx b{display:block;font-size:1rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.igw-tx small{display:block;font-size:.8rem;color:var(--fg2)}
+.igw-item.atual .igw-tx small{color:#e3b75c}
+.igw-seta{color:var(--fg2);font-size:.8rem}
+.igw-ib{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:var(--surface);color:var(--fg2);display:grid;place-items:center;cursor:pointer}
+.igw-ib.tirar{color:#f87171}
+.igw-ren{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid #e3b75c;background:var(--surface);color:var(--fg);padding:0 .7rem;font-size:16px;font-family:inherit}
+.igw-add{display:flex;align-items:center;gap:.75rem;width:100%;margin-top:.6rem;padding:.7rem;border-radius:18px;border:1.5px dashed var(--line);background:none;color:var(--fg);text-align:left;cursor:pointer;font-family:inherit}
+.igw-add[hidden],.igw-form[hidden]{display:none}
+.igw-add b{display:block;font-size:.95rem}
+.igw-add small{color:var(--fg2);font-size:.8rem}
+.igw-form{margin-top:.6rem;padding:.9rem;border-radius:18px;background:var(--surface2);border:1px solid var(--line)}
+.igw-campo{display:block;margin-bottom:.8rem}
+.igw-campo span{display:block;font-size:.78rem;font-weight:700;color:var(--fg2);margin-bottom:.35rem}
+.igw-campo input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 .75rem;font-size:16px;font-family:inherit;box-sizing:border-box}
+.igw-campo input:focus{outline:none;border-color:#e3b75c}
+.igw-campo em{display:block;font-style:normal;font-size:.78rem;color:#f87171;margin-top:.3rem;min-height:1em}
+.igw-ir{width:100%;height:48px;border:0;border-radius:14px;background:linear-gradient(135deg,#4f7cff,#7c5cff);box-shadow:0 6px 18px #4f7cff40;color:#fff;font-weight:800;font-size:.92rem;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:.5rem;cursor:pointer}
+.igw-nota{display:flex;gap:.6rem;margin-top:1rem;padding:.75rem .8rem;border-radius:14px;background:rgba(124,92,255,.1);font-size:.82rem;color:var(--fg2);line-height:1.45}
+.igw-nota>i{color:#8ea2ff;margin-top:.15rem}
+.igw-nota b{color:var(--fg)}
+.igw-link{border:0;background:none;padding:0;color:var(--accent);font-weight:700;font-size:inherit;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ua-passos{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.ua-passos li{display:flex;gap:.7rem;align-items:flex-start}
+.ua-passos li>span{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(61,220,132,.16);color:#3ddc84;font-weight:800;font-size:.8rem}
+.ua-passos p{margin:.15rem 0 0;font-size:.9rem;line-height:1.45}
+.ua-passos+.ua-nota{margin-top:1rem}
 .opt-row{display:flex;align-items:center;gap:.85rem;padding:.85rem .7rem;border-radius:15px;width:100%;border:none;background:none;color:var(--fg);text-align:left;cursor:pointer;transition:background .2s}
 .opt-row:nth-child(odd){background:var(--row-alt)}
 .opt-row:hover{background:var(--surface2)}
@@ -1433,6 +1469,8 @@ var _filtroAviso='todos';
 /* ── utilitários ── */
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function urlOk(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
+/* link vindo do banco para abrir/mostrar: só http(s); sem esquema ("youtu.be/…") vira https; javascript:, data: etc. ficam de fora */
+function linkOk(u){u=String(u||'').trim();if(!u)return '';if(/^https?:\/\//i.test(u))return u;if(/^[a-z][a-z0-9+.\-]*:/i.test(u)||/^\/\//.test(u))return '';return 'https://'+u;}
 function el(id){return document.getElementById(id);}
 function initials(n){var p=(n||'').trim().split(/\s+/);return((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase();}
 function emptyHtml(icon,titulo,msg){
@@ -1946,6 +1984,7 @@ function primeiroAcorde(linhas){
 }
 var _cx={linhas:[],n:0,key:'',base:null,fs:14};
 function cxPreparar(texto,titulo,tom,url,key){
+  url=linkOk(url);
   _cx.linhas=limparTextoCifra(texto).split('\n');
   _cx.key='mlTransp:'+(key||titulo);
   _cx.base=chaveDe(tom)||chaveDe(primeiroAcorde(_cx.linhas));
@@ -1954,6 +1993,7 @@ function cxPreparar(texto,titulo,tom,url,key){
   try{var f=parseInt(localStorage.getItem('mlCxFs'));if(f)_cx.fs=f;}catch(e){}
 }
 function abrirCifraTexto(texto,titulo,tom,url,key){
+  url=linkOk(url);
   cxPreparar(texto,titulo,tom,url,key);
   document.getElementById('cxTitulo').textContent=titulo||'Cifra';
   var a=document.getElementById('cxOrig');
@@ -2833,6 +2873,7 @@ var _treinoYtPlayer = null;
 var _treinoVideoVisivel = true;
 
 function abrirTreino(ytUrl, cifraUrl, titulo, m){
+  cifraUrl=linkOk(cifraUrl);
   document.getElementById('treinoTitulo').textContent = titulo || 'Treino';
   document.getElementById('treinoCifraExt').href = cifraUrl || '#';
   document.getElementById('treinoCifraExt').style.display = cifraUrl ? '' : 'none';
@@ -3054,6 +3095,7 @@ var _cifraLinkAtual = '';
    - modoPagina: /preview?rm=minimal (layout de folha)
    - modoPdf:    /export?format=pdf via visualizador (ajusta à tela, zoom) */
 function prepararUrlCifra(url){
+  url=linkOk(url);
   if(!url) return { embed:null, tipo:'desconhecido' };
 
   /* Google Docs */
@@ -3090,6 +3132,7 @@ var _cifraModo = 'ajustado';
 var _cifraInfoAtual = null;
 
 function abrirCifraModal(url, titulo){
+  url=linkOk(url);
   if(!url){ return; }
   _cifraLinkAtual = url;
   var info = prepararUrlCifra(url);
@@ -3329,7 +3372,7 @@ function playerTogglePlay(){
 }
 function playerAbrirSpotify(){
   var t = _playerLista[_playerIdx];
-  if(t && t.sp) window.open(t.sp, '_blank');
+  var u=t&&urlOk(t.sp); if(u) window.open(u, '_blank');
 }
 
 /* UI */
@@ -3371,7 +3414,7 @@ function renderPlayerLista(){
     html +=
       '<div class="player-track'+(ativa?' ativa':'')+medleyCls+'" '+(t.ytId?'onclick="carregarFaixa('+i+')"':'')+'>'+
         '<div class="player-track-num">'+numConteudo+'</div>'+
-        '<div class="player-track-info"><div class="player-track-nome">'+t.nome+'</div></div>'+
+        '<div class="player-track-info"><div class="player-track-nome">'+esc(t.nome)+'</div></div>'+
         badge+
       '</div>';
   });
@@ -3426,12 +3469,12 @@ function abrirYtModal(url, titulo){
   var id = extrairYtId(url);
   if(!id){
     // fallback: abrir no app direto
-    window.open(url, '_blank');
+    if(linkOk(url)) window.open(linkOk(url), '_blank');
     return;
   }
   _ytLinkAtual = url;
   document.getElementById('ytModalTitulo').textContent = titulo || 'Vídeo';
-  document.getElementById('ytOpenApp').href = url;
+  document.getElementById('ytOpenApp').href = linkOk(url)||'#';
 
   // montar iframe
   var iframe = document.getElementById('ytIframe');
@@ -3535,27 +3578,120 @@ function appAvisar(){
   location.href='umsocorpo://app?'+msg;
 }
 function pedirWidgetUsc(){ location.href='umsocorpo://pedir-widget'; }
-/* ── Trocar de igreja (só dentro do app, 12/2026): abre a tela "Suas igrejas" do próprio app ── */
-function igrejaNomeUsc(){
-  var n=''; try{ n=new URLSearchParams(location.search).get('igreja')||''; }catch(e){}
-  try{ if(n&&_idMin) localStorage.setItem('usc_igreja_nome:'+_idMin,n); else if(_idMin) n=localStorage.getItem('usc_igreja_nome:'+_idMin)||''; }catch(e){}
+/* ── Trocar de igreja (só dentro do app, 12/2026) ──
+   App 1.0.7 ou mais novo: abre a tela "Suas igrejas" do próprio app (com "sair da igreja").
+   Apps mais antigos: a mesma lista aqui no portal, sem depender de atualizar o app.
+   Ao abrir outra igreja, o portal novo avisa o app (umsocorpo://app?id=…) e o app guarda a igreja. */
+/* (só funções aqui: montarIgrejaUsc roda no carregamento, antes destas linhas) */
+function igrIdOkUsc(id){ return /^[A-Za-z0-9_-]{1,128}$/.test(String(id||'')); }
+function igrListaUsc(){ try{ var l=JSON.parse(localStorage.getItem('usc_igrejas_web')||'[]'); return Array.isArray(l)?l.filter(function(x){ return x&&igrIdOkUsc(x.id); }):[]; }catch(e){ return []; } }
+function igrGuardarUsc(l){ try{ localStorage.setItem('usc_igrejas_web',JSON.stringify(l.slice(0,30))); }catch(e){} }
+function igrLembrarUsc(id,nome){
+  if(!igrIdOkUsc(id)) return;
+  var l=igrListaUsc(), a=null;
+  l=l.filter(function(x){ if(x.id===id){ a=x; return false; } return true; });
+  a=a||{id:id,nome:''}; if(nome) a.nome=String(nome).trim().slice(0,40); a.em=Date.now();
+  l.unshift(a); igrGuardarUsc(l);
+}
+function igrNomeUsc(id){
+  var x=igrListaUsc().filter(function(i){ return i.id===id; })[0], n=(x&&x.nome)||'';
+  if(!n){ try{ n=localStorage.getItem('usc_igreja_nome:'+id)||''; }catch(e){} }
   return n;
+}
+function igrIniUsc(n){ return (String(n||'Igreja').replace(/^(igreja|ministério|ministerio)\s+/i,'').trim().split(/\s+/).slice(0,2).map(function(p){ return p.charAt(0); }).join('')||'IG').toUpperCase(); }
+function igrejaNomeUsc(){
+  var n=''; try{ n=(new URLSearchParams(location.search).get('igreja')||'').trim().slice(0,40); }catch(e){}
+  try{ if(n&&_idMin) localStorage.setItem('usc_igreja_nome:'+_idMin,n); }catch(e){}
+  return n||(_idMin?igrNomeUsc(_idMin):'');
 }
 function montarIgrejaUsc(){
   if(!emAppUsc()) return; var pn=el('igrPanel'); if(!pn) return;
   var n=igrejaNomeUsc(); pn.hidden=false;
+  if(_idMin) igrLembrarUsc(_idMin,n);
   el('igrNome').textContent=n||'esta igreja';
-  el('igrAv').textContent=(String(n||'Igreja').replace(/^(igreja|ministério|ministerio)\s+/i,'').trim().split(/\s+/).slice(0,2).map(function(p){ return p.charAt(0); }).join('')||'IG').toUpperCase();
+  el('igrAv').textContent=igrIniUsc(n);
 }
 function trocarIgrejaUsc(){
   var v=versaoAppUsc();
-  if(v!==null && v<7){
-    enfileirarFolha({ titulo:'Atualize o app', sub:'Para trocar de igreja', icone:simboloUsc(),
-      html:'<p>A troca de igreja e a lista das igrejas que você já acessou chegaram na versão nova do aplicativo <b>Um Só Corpo</b>.</p><p style="margin-top:.5rem"><b>Não precisa desinstalar</b>: toque em <b>Atualizar agora</b> e confirme no aviso do Android.</p>',
-      botoes:[{html:'<i class="fa-solid fa-download"></i> Atualizar agora', cls:'ua-baixar', fn:function(){ atualizarAppUsc(); }},{html:'Depois', cls:'ua-abrir'}] });
-    return;
-  }
-  location.href='https://localhost/?igrejas=1';
+  if(v!==null && v>=7){ location.href='https://localhost/?igrejas=1&atual='+encodeURIComponent(_idMin||'')+'&nome='+encodeURIComponent(igrejaNomeUsc()); return; }
+  abrirIgrejasUsc();
+}
+function igrQuandoUsc(t){
+  if(!t) return ''; var d=Math.floor((Date.now()-t)/864e5);
+  return d<1?'Aberta hoje':d<2?'Aberta ontem':d<30?'Aberta há '+d+' dias':'Aberta há mais de um mês';
+}
+function igrIdDoLinkUsc(t){
+  t=String(t||'').trim(); if(!t) return '';
+  var m=/[?&]id=([^&#\s]+)/.exec(t); if(m){ try{ t=decodeURIComponent(m[1]); }catch(e){ return ''; } }
+  else if(/[\/:?]/.test(t)) return '';
+  return igrIdOkUsc(t)?t:'';
+}
+function igrAbrirUsc(id,nome){
+  igrLembrarUsc(id,nome);
+  location.href=location.pathname+'?id='+encodeURIComponent(id)+(nome?'&igreja='+encodeURIComponent(nome):'');
+}
+function abrirIgrejasUsc(){
+  enfileirarFolha({ titulo:'Trocar de igreja', sub:'As igrejas que você já abriu neste celular', icone:'<i class="fa-solid fa-right-left"></i>',
+    html:'<div class="igw">'+
+      '<div class="igw-lista" id="igwLista"></div>'+
+      '<button type="button" class="igw-add" id="igwAdd"><span class="igw-av mais">+</span><span><b>Entrar em outra igreja</b><small>Cole o link do portal que o líder mandou</small></span></button>'+
+      '<form class="igw-form" id="igwForm" hidden novalidate>'+
+        '<label class="igw-campo"><span>Link do portal</span><input id="igwLink" type="url" inputmode="url" autocomplete="off" placeholder="https://louvo-gerent.netlify.app/front.html?id=…"><em id="igwErro" aria-live="polite"></em></label>'+
+        '<label class="igw-campo"><span>Nome da igreja (para achar fácil depois)</span><input id="igwNome" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Igreja Campo Feliz"></label>'+
+        '<button type="submit" class="igw-ir"><i class="fa-solid fa-arrow-right"></i> Abrir o portal</button>'+
+      '</form>'+
+      '<div class="igw-nota"><i class="fa-solid fa-circle-info"></i><span>Para <b>sair da igreja</b>, atualize o app (não precisa desinstalar). <button type="button" class="igw-link" id="igwAtual">Atualizar o app</button></span></div>'+
+    '</div>',
+    botoes:[{html:'Fechar', cls:'ua-abrir'}],
+    aoAbrir:function(ov,fechar){
+      var lista=ov.querySelector('#igwLista'), form=ov.querySelector('#igwForm'), add=ov.querySelector('#igwAdd');
+      function desenhar(){
+        var l=igrListaUsc();
+        lista.innerHTML=l.map(function(x){
+          var atual=x.id===_idMin, nome=x.nome||(atual?'Esta igreja':'Igreja sem nome');
+          return '<div class="igw-item'+(atual?' atual':'')+'" data-id="'+esc(x.id)+'">'+
+            '<button type="button" class="igw-ab" data-acao="abrir"><span class="igw-av">'+esc(igrIniUsc(x.nome))+'</span>'+
+              '<span class="igw-tx"><b>'+esc(nome)+'</b><small>'+(atual?'Você está aqui':esc(igrQuandoUsc(x.em)))+'</small></span>'+
+              (atual?'':'<i class="fa-solid fa-chevron-right igw-seta"></i>')+'</button>'+
+            '<button type="button" class="igw-ib" data-acao="nome" aria-label="Mudar o nome de '+esc(nome)+'"><i class="fa-solid fa-pen"></i></button>'+
+            (atual?'':'<button type="button" class="igw-ib tirar" data-acao="tirar" aria-label="Tirar '+esc(nome)+' da lista"><i class="fa-solid fa-xmark"></i></button>')+
+          '</div>';
+        }).join('');
+        if(!l.length){ form.hidden=false; add.hidden=true; }
+      }
+      function renomear(item){
+        var id=item.getAttribute('data-id'), tx=item.querySelector('.igw-tx');
+        var inp=document.createElement('input'); inp.type='text'; inp.maxLength=40; inp.className='igw-ren'; inp.value=igrNomeUsc(id); inp.placeholder='Nome da igreja';
+        tx.replaceWith(inp); inp.focus();
+        var feito=false;
+        function salvar(){
+          if(feito) return; feito=true;
+          var v=inp.value.trim().slice(0,40), l=igrListaUsc();
+          l.forEach(function(x){ if(x.id===id) x.nome=v; }); igrGuardarUsc(l);
+          if(id===_idMin){ try{ localStorage.setItem('usc_igreja_nome:'+id,v); }catch(e){} montarIgrejaUsc(); }
+          desenhar();
+        }
+        inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); salvar(); } else if(e.key==='Escape'){ feito=true; desenhar(); } });
+        inp.addEventListener('blur',salvar);
+      }
+      lista.addEventListener('click',function(e){
+        var b=e.target.closest('[data-acao]'); if(!b) return;
+        var item=b.closest('.igw-item'), id=item.getAttribute('data-id'), ac=b.getAttribute('data-acao');
+        if(ac==='abrir'){ if(id===_idMin){ fechar(); return; } igrAbrirUsc(id,igrNomeUsc(id)); }
+        else if(ac==='nome') renomear(item);
+        else if(ac==='tirar'){ igrGuardarUsc(igrListaUsc().filter(function(x){ return x.id!==id; })); desenhar(); }
+      });
+      add.addEventListener('click',function(){ add.hidden=true; form.hidden=false; ov.querySelector('#igwLink').focus(); });
+      form.addEventListener('submit',function(e){
+        e.preventDefault();
+        var id=igrIdDoLinkUsc(ov.querySelector('#igwLink').value), erro=ov.querySelector('#igwErro');
+        if(!id){ erro.textContent='Não achei a igreja nesse link. Ele precisa ter "?id=" no final.'; return; }
+        erro.textContent='';
+        igrAbrirUsc(id, ov.querySelector('#igwNome').value.trim() || igrNomeUsc(id));
+      });
+      ov.querySelector('#igwAtual').addEventListener('click',function(){ fechar(); atualizarAppUsc(); });
+      desenhar();
+    } });
 }
 
 /* ══ Folhas (pop-up de baixo) dos avisos: uma de cada vez, em fila ══ */
@@ -3577,6 +3713,7 @@ function proximaFolha(){
   ov.querySelector('.ua-x').onclick=fechar;
   ov.addEventListener('click',function(e){ if(e.target===ov) fechar(); });
   document.body.appendChild(ov); document.body.style.overflow='hidden';
+  if(o.aoAbrir) o.aoAbrir(ov,fechar);
 }
 function simboloUsc(){ var s=document.querySelector('.usc-sym'); return s?s.outerHTML:'<i class="fa-solid fa-mobile-screen"></i>'; }
 
@@ -3586,7 +3723,20 @@ var APP_USC_API='https://api.github.com/repos/is-moraes/Gerenciador_Louvor_Novo/
 function versaoAppUsc(){ var m=/UmSoCorpoApp(?:\/1\.0\.(\d+))?/.exec(navigator.userAgent); return m?(m[1]?+m[1]:0):null; }
 function atualizarAppUsc(){
   var v=versaoAppUsc();
-  location.href = v>0 ? 'umsocorpo://atualizar?u='+encodeURIComponent(APP_USC_APK) : APP_USC_APK;
+  if(!(v>0)){ location.href=APP_USC_APK; return; }   // app sem versão no user agent: baixa pelo navegador
+  location.href='umsocorpo://atualizar?u='+encodeURIComponent(APP_USC_APK);
+  /* o download acontece fora da tela (barra de notificações): explica o que vem e dá o plano B */
+  setTimeout(function(){
+    enfileirarFolha({ titulo:'Baixando a atualização', sub:'Acompanhe na barra de notificações', icone:'<i class="fa-solid fa-download"></i>',
+      html:'<ol class="ua-passos">'+
+        '<li><span>1</span><p>O download aparece na <b>barra de notificações</b> (puxe a tela de cima para baixo).</p></li>'+
+        '<li><span>2</span><p>Quando terminar, o Android pergunta se quer atualizar o app: toque em <b>Atualizar</b>.</p></li>'+
+        '<li><span>3</span><p>Se pedir para <b>permitir instalar apps</b>, ative para o Um Só Corpo e volte.</p></li>'+
+      '</ol>'+
+      '<p class="ua-nota"><i class="fa-solid fa-circle-info"></i> Não começou em 1 minuto? Baixe pelo navegador: abra o arquivo baixado e toque em <b>Instalar</b>.</p>',
+      botoes:[{html:'<i class="fa-solid fa-globe"></i> Baixar pelo navegador', cls:'ua-baixar', fn:function(){ location.href=APP_USC_APK; }},
+              {html:'Entendi', cls:'ua-abrir'}] });
+  },700);
 }
 function checarVersaoAppUsc(){
   var v=versaoAppUsc(); if(v===null) return;

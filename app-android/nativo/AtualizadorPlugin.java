@@ -10,10 +10,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class AtualizadorPlugin extends Plugin {
     @PluginMethod
     public void baixar(PluginCall call) {
-        final String url = call.getString("url", "");
+        // o endereço do APK é fixo no Atualizador (só baixa o oficial); o "url" que vem do app é ignorado
         getActivity().runOnUiThread(new Runnable() {
             @Override
-            public void run() { Atualizador.baixar(getActivity(), url, "meu-retorno.apk"); }
+            public void run() { Atualizador.baixar(getActivity()); }
         });
         call.resolve();
     }

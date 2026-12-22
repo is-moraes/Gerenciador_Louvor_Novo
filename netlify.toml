@@ -8,3 +8,13 @@
 # ═════════════════════════════════════════════════════════════════════
 [build]
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)app-umsocorpo' ':(exclude)app-android' ':(exclude).github' ':(exclude)*.md'"
+
+# Cabeçalhos de segurança (12/2026): o navegador não "adivinha" o tipo dos arquivos,
+# outros sites não conseguem pôr o Um Só Corpo dentro de um quadro (golpe de clique escondido)
+# e os links externos só recebem o endereço do site, sem a página nem o ?id= da igreja.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"

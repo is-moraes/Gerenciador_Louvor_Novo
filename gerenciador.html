@@ -3285,7 +3285,7 @@ function atualizarCtx(){
     if(!av){ el.innerHTML=''; return; }
     var dataFmt=av.data?new Date(av.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}):'';
     el.innerHTML=
-      '<span class="semana-ctx-chip avulso"><i class="fa-solid fa-star"></i> '+av.nome+'</span>'+
+      '<span class="semana-ctx-chip avulso"><i class="fa-solid fa-star"></i> '+eqEsc(av.nome)+'</span>'+
       (dataFmt?'<span style="font-size:.75rem;color:var(--fg2);">'+dataFmt+'</span>':'');
   } else if(!modoAvulso && semanaSelecionada){
     var ano=new Date().getFullYear();
@@ -3409,7 +3409,7 @@ function copiarLinkAvulso(id, btn){
 
 function renderizarAvulsos(){
   var lista=document.getElementById('avulsosLista'); if(!lista) return;
-  var ids=Object.keys(avulsosPorId);
+  var ids=Object.keys(avulsosPorId).filter(function(k){ return /^[A-Za-z0-9_-]{1,80}$/.test(k); });   // o id vai dentro de onclick
   /* badge */
   var badge=document.getElementById('badgeAvulsos');
   if(ids.length){ badge.style.display=''; badge.textContent=ids.length; }
@@ -3433,7 +3433,7 @@ function renderizarAvulsos(){
     item.innerHTML=
       '<div class="avulso-icon"><i class="fa-solid fa-star"></i></div>'+
       '<div class="avulso-info">'+
-        '<div class="avulso-nome">'+av.nome+'</div>'+
+        '<div class="avulso-nome">'+eqEsc(av.nome)+'</div>'+
         '<div class="avulso-meta-row">'+
           '<span style="font-size:.72rem;color:var(--fg2);display:flex;align-items:center;gap:.3rem;"><i class="fa-regular fa-calendar"></i> '+dataFmt+'</span>'+
           '<button class="avulso-link-btn" onclick="copiarLinkAvulso(\'' + id + '\',this);event.stopPropagation();">'+
@@ -3532,9 +3532,9 @@ function adicionarLinha(dados){
   card.innerHTML =
     '<div class="musica-head">'+
       '<span class="m-num">•</span>'+
-      '<div class="m-nomebox"><input type="text" class="nomeMusica m-nome" placeholder="Nome da música" value="'+(dados.nome||'')+'"><small class="m-sub"></small></div>'+
-      '<input type="text" class="tomMusica m-tom"  placeholder="Tom" title="Tom" value="'+(dados.tom||'')+'">'+
-      '<label class="m-bpm" title="Batidas por minuto (BPM)"><small>BPM</small><input type="number" inputmode="numeric" min="30" max="300" class="seqMusica m-seq" placeholder="—" value="'+(dados.seq||'')+'"></label>'+
+      '<div class="m-nomebox"><input type="text" class="nomeMusica m-nome" placeholder="Nome da música" value="'+eqEsc(dados.nome)+'"><small class="m-sub"></small></div>'+
+      '<input type="text" class="tomMusica m-tom"  placeholder="Tom" title="Tom" value="'+eqEsc(dados.tom)+'">'+
+      '<label class="m-bpm" title="Batidas por minuto (BPM)"><small>BPM</small><input type="number" inputmode="numeric" min="30" max="300" class="seqMusica m-seq" placeholder="—" value="'+eqEsc(dados.seq)+'"></label>'+
       '<div class="m-reorder">'+
         '<button onclick="moverMusica(this,-1)" title="Mover para cima"><i class="fa-solid fa-chevron-up"></i></button>'+
         '<button onclick="moverMusica(this,1)" title="Mover para baixo"><i class="fa-solid fa-chevron-down"></i></button>'+
@@ -3553,17 +3553,17 @@ function adicionarLinha(dados){
     '<div class="musica-links">'+
       '<div class="m-link-row">'+
         '<div class="link-row-icon yt"><i class="fa-brands fa-youtube"></i></div>'+
-        '<input type="url" class="linkYt" value="'+yt+'" placeholder="YouTube — cole o link">'+
+        '<input type="url" class="linkYt" value="'+eqEsc(yt)+'" placeholder="YouTube — cole o link">'+
         '<button class="btn-buscar yt" onclick="buscarLinkMusica(this,\'yt\')"><i class="fa-brands fa-youtube"></i></button>'+
       '</div>'+
       '<div class="m-link-row">'+
         '<div class="link-row-icon sp"><i class="fa-brands fa-spotify"></i></div>'+
-        '<input type="url" class="linkSp" value="'+sp+'" placeholder="Spotify — cole o link">'+
+        '<input type="url" class="linkSp" value="'+eqEsc(sp)+'" placeholder="Spotify — cole o link">'+
         '<button class="btn-buscar sp" onclick="buscarLinkMusica(this,\'sp\')"><i class="fa-brands fa-spotify"></i></button>'+
       '</div>'+
       '<div class="m-link-row">'+
         '<div class="link-row-icon cifra"><i class="fa-solid fa-music"></i></div>'+
-        '<input type="url" class="linkCifra" value="'+cifra+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
+        '<input type="url" class="linkCifra" value="'+eqEsc(cifra)+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
         '<button class="btn-buscar ci'+(dados.cifraKey?' tem':'')+'" onclick="abrirCifraTexto(this)" title="Texto da cifra (permite trocar o tom)"><i class="fa-solid fa-pen-to-square"></i></button>'+
       '</div>'+
       '<div class="m-link-row mt-row">'+
@@ -3619,22 +3619,22 @@ function criarMedleyParte(card, p){
   div.innerHTML =
     '<div class="medley-parte-head">'+
       '<span class="medley-parte-num">+</span>'+
-      '<input type="text" class="medley-parte-nome" placeholder="Nome da parte (ex: 2ª música do medley)" value="'+(p.nome||'').replace(/"/g,'&quot;')+'">'+
+      '<input type="text" class="medley-parte-nome" placeholder="Nome da parte (ex: 2ª música do medley)" value="'+eqEsc(p.nome)+'">'+
       '<button class="btn-del-parte" onclick="removerMedleyParte(this)"><i class="fa-solid fa-xmark"></i></button>'+
     '</div>'+
     '<div class="m-link-row">'+
       '<div class="link-row-icon yt"><i class="fa-brands fa-youtube"></i></div>'+
-      '<input type="url" class="linkYt" value="'+(p.yt||'')+'" placeholder="YouTube — cole o link">'+
+      '<input type="url" class="linkYt" value="'+eqEsc(p.yt)+'" placeholder="YouTube — cole o link">'+
       '<button class="btn-buscar yt" onclick="buscarLinkParte(this)"><i class="fa-brands fa-youtube"></i></button>'+
     '</div>'+
     '<div class="m-link-row">'+
       '<div class="link-row-icon sp"><i class="fa-brands fa-spotify"></i></div>'+
-      '<input type="url" class="linkSp" value="'+(p.sp||'')+'" placeholder="Spotify — cole o link">'+
+      '<input type="url" class="linkSp" value="'+eqEsc(p.sp)+'" placeholder="Spotify — cole o link">'+
       '<button class="btn-buscar sp" onclick="buscarLinkParte(this)"><i class="fa-brands fa-spotify"></i></button>'+
     '</div>'+
     '<div class="m-link-row">'+
       '<div class="link-row-icon cifra"><i class="fa-solid fa-music"></i></div>'+
-      '<input type="url" class="linkCifra" value="'+(p.cifra||'')+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
+      '<input type="url" class="linkCifra" value="'+eqEsc(p.cifra)+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
       '<button class="btn-buscar ci'+(p.cifraKey?' tem':'')+'" onclick="abrirCifraTexto(this)" title="Texto da cifra (permite trocar o tom)"><i class="fa-solid fa-pen-to-square"></i></button>'+
     '</div>';
   lista.appendChild(div);
@@ -3744,7 +3744,7 @@ function opcoesContatos(selecionado){
   var opts = '<option value="">— selecionar —</option>';
   contatos.forEach(function(ct){
     var sel = (ct.nome === selecionado) ? ' selected' : '';
-    opts += '<option value="'+ct.nome.replace(/"/g,'&quot;')+'"'+sel+'>'+ct.nome+'</option>';
+    opts += '<option value="'+eqEsc(ct.nome)+'"'+sel+'>'+eqEsc(ct.nome)+'</option>';
   });
   /* se o valor salvo não está entre os contatos, adiciona como opção avulsa */
   if(selecionado && contatos.every(function(ct){ return ct.nome !== selecionado; })){
@@ -3799,18 +3799,18 @@ function adicionarAviso(dados){
         '<option value="playlist"'+(tipo==='playlist'?' selected':'')+'>🎧 Playlist do Dia</option>'+
         '<option value="geral"'+(tipo==='geral'?' selected':'')+'>📢 Aviso Geral</option>'+
       '</select></label>'+
-      '<label class="av-campo"><span>Título do aviso</span><input type="text" class="avisoTitulo aviso-inp-titulo" placeholder="Ex.: Ensaio, mudança de horário..." value="'+(dados&&dados.titulo?dados.titulo:'')+'" ></label>'+
-      '<label class="av-campo"><span>Data de exibição</span><input type="date" class="avisoData aviso-inp-data" value="'+(dados&&dados.data?dados.data:'')+'" ></label>'+
+      '<label class="av-campo"><span>Título do aviso</span><input type="text" class="avisoTitulo aviso-inp-titulo" placeholder="Ex.: Ensaio, mudança de horário..." value="'+eqEsc(dados&&dados.titulo)+'" ></label>'+
+      '<label class="av-campo"><span>Data de exibição</span><input type="date" class="avisoData aviso-inp-data" value="'+eqEsc(dados&&dados.data)+'" ></label>'+
     '</div>'+
 
-    '<label class="av-campo"><span>Mensagem</span><textarea class="avisoDescricao" placeholder="Escreva o aviso para a equipe...">'+(dados&&dados.descricao?dados.descricao:'')+'</textarea></label>'+
+    '<label class="av-campo"><span>Mensagem</span><textarea class="avisoDescricao" placeholder="Escreva o aviso para a equipe...">'+eqEsc(dados&&dados.descricao)+'</textarea></label>'+
 
     /* extra: Música Futura — YouTube */
     '<div class="aviso-extra campo-futura" style="display:'+(tipo==='futura'?'flex':'none')+';">'+
       '<div class="aviso-extra-label"><i class="fa-brands fa-youtube" style="color:#ff0000;"></i> Link da música no YouTube</div>'+
       '<div class="aviso-link-row">'+
         '<div class="link-row-icon yt"><i class="fa-brands fa-youtube"></i></div>'+
-        '<input type="url" class="avisoYoutube" placeholder="https://youtu.be/..." value="'+(dados&&dados.youtube?dados.youtube:'')+'" >'+
+        '<input type="url" class="avisoYoutube" placeholder="https://youtu.be/..." value="'+eqEsc(dados&&dados.youtube)+'" >'+
         '<button class="btn-buscar yt" onclick="buscarYoutubeAviso(this)"><i class="fa-brands fa-youtube"></i> Buscar</button>'+
       '</div>'+
     '</div>'+
@@ -3820,12 +3820,12 @@ function adicionarAviso(dados){
       '<div class="aviso-extra-label"><i class="fa-solid fa-list-ul" style="color:var(--accent);"></i> Links da Playlist do Dia</div>'+
       '<div class="aviso-link-row">'+
         '<div class="link-row-icon yt"><i class="fa-brands fa-youtube"></i></div>'+
-        '<input type="url" class="avisoPlaylistYt" placeholder="Playlist no YouTube..." value="'+(dados&&dados.playlistYt?dados.playlistYt:'')+'" >'+
+        '<input type="url" class="avisoPlaylistYt" placeholder="Playlist no YouTube..." value="'+eqEsc(dados&&dados.playlistYt)+'" >'+
         '<button class="btn-buscar yt" onclick="window.open(\'https://www.youtube.com/\',\'_blank\')"><i class="fa-brands fa-youtube"></i> Abrir</button>'+
       '</div>'+
       '<div class="aviso-link-row">'+
         '<div class="link-row-icon sp"><i class="fa-brands fa-spotify"></i></div>'+
-        '<input type="url" class="avisoPlaylistSp" placeholder="Playlist no Spotify..." value="'+(dados&&dados.playlistSp?dados.playlistSp:'')+'" >'+
+        '<input type="url" class="avisoPlaylistSp" placeholder="Playlist no Spotify..." value="'+eqEsc(dados&&dados.playlistSp)+'" >'+
         '<button class="btn-buscar sp" onclick="window.open(\'https://open.spotify.com/\',\'_blank\')"><i class="fa-brands fa-spotify"></i> Abrir</button>'+
       '</div>'+
     '</div>';
@@ -4557,8 +4557,8 @@ function addContato(dados){
   var c = document.getElementById('listaContatos');
   var l = document.createElement('div'); l.className='wa-contato-linha';
   l.innerHTML =
-    '<input type="text" class="contatoNome" placeholder="Nome do membro" value="'+(dados&&dados.nome?dados.nome:'')+'">' +
-    '<input type="tel"  class="contatoTel"  placeholder="5531988887777"   value="'+(dados&&dados.tel?dados.tel:'')+'">' +
+    '<input type="text" class="contatoNome" placeholder="Nome do membro" value="'+eqEsc(dados&&dados.nome)+'">' +
+    '<input type="tel"  class="contatoTel"  placeholder="5531988887777"   value="'+eqEsc(dados&&dados.tel)+'">' +
     '<button class="btn-del-contato" onclick="removerContato(this)"><i class="fa-solid fa-xmark"></i></button>';
   c.appendChild(l);
   l.querySelector('.contatoNome').addEventListener('input', function(){ atualizarResumoContatos(); });
@@ -4605,7 +4605,7 @@ function ctRender(){
   }
   box.innerHTML=ls.map(function(c,k){
     return '<div class="us-item"><button type="button" class="us-ab" onclick="ctAbrir('+c.i+')"><span class="us-av" style="--c:'+US_CORES[(k+1)%US_CORES.length]+'">'+eqEsc(usIni(c.nome))+'</span><span class="us-itx"><b>'+eqEsc(c.nome)+'</b><small>'+(c.tel?eqEsc(ctFmtTel(c.tel)):'Sem WhatsApp')+'</small></span></button>'+
-      (c.tel?'<a class="us-ib wa" href="https://wa.me/'+c.tel+'" target="_blank" rel="noopener" aria-label="Abrir conversa com '+eqEsc(c.nome)+' no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>':'')+
+      (c.tel?'<a class="us-ib wa" href="https://wa.me/'+String(c.tel).replace(/\D/g,'')+'" target="_blank" rel="noopener" aria-label="Abrir conversa com '+eqEsc(c.nome)+' no WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>':'')+
       '<button type="button" class="us-ib" onclick="ctAbrir('+c.i+')" aria-label="Editar '+eqEsc(c.nome)+'"><i class="fa-solid fa-chevron-right"></i></button></div>';
   }).join('');
 }
@@ -4744,19 +4744,19 @@ function prepararAvisos(){
   escalados.forEach(function(e){
     var tel = acharTelefone(e.nome);
     var msgIndividual = 'Olá, ' + e.nome + '! 🎵\n\nVocê está escalado(a) como *' + e.funcao + (e.papel?' – '+e.papel:'') + '* para *' + info.titulo + '*' + (info.data ? ' (' + info.data + ')' : '') + '.\n\nContamos com você! 🙏';
-    var waUrl = tel ? 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msgIndividual) : '#';
+    var waUrl = tel ? 'https://wa.me/' + String(tel).replace(/\D/g,'') + '?text=' + encodeURIComponent(msgIndividual) : '#';
 
     var item = document.createElement('div');
     item.className = 'wa-escalado-item';
     item.innerHTML =
       '<div class="wa-escalado-info">'+
-        '<div class="wa-escalado-nome">'+e.nome+'</div>'+
-        '<div class="wa-escalado-func">'+e.funcao+(e.papel?' · '+e.papel:'')+
-          (tel ? ' · <span class="wa-escalado-tel">'+tel+'</span>' : ' · <span class="wa-escalado-semtel">sem número cadastrado</span>')+
+        '<div class="wa-escalado-nome">'+eqEsc(e.nome)+'</div>'+
+        '<div class="wa-escalado-func">'+eqEsc(e.funcao)+(e.papel?' · '+eqEsc(e.papel):'')+
+          (tel ? ' · <span class="wa-escalado-tel">'+eqEsc(tel)+'</span>' : ' · <span class="wa-escalado-semtel">sem número cadastrado</span>')+
         '</div>'+
       '</div>'+
       (tel
-        ? '<a class="btn-wa-mini" href="'+waUrl+'" target="_blank" rel="noopener" title="Avisar '+e.nome+'"><i class="fa-brands fa-whatsapp"></i></a>'
+        ? '<a class="btn-wa-mini" href="'+eqEsc(waUrl)+'" target="_blank" rel="noopener" title="Avisar '+eqEsc(e.nome)+'"><i class="fa-brands fa-whatsapp"></i></a>'
         : '<span class="btn-wa-mini disabled"><i class="fa-brands fa-whatsapp"></i></span>'
       );
     lista.appendChild(item);
@@ -4772,9 +4772,9 @@ function copiarMsgWa(){
 }
 
 function abrirGrupoWa(){
-  if(!grupoWaLink) return;
+  if(!/^https:\/\//i.test(String(grupoWaLink||'').trim())) return;   // só link https (nada de javascript:)
   copiarMsgWa();
-  window.open(grupoWaLink, '_blank');
+  window.open(String(grupoWaLink).trim(), '_blank');
 }
 
 
@@ -4928,7 +4928,7 @@ function addMembro(grupo, valorInicial, funcaoInicial){
     var outro=f && lista.indexOf(f)<0;
     html+='<select class="funcaoSelect'+(outro?' oculto':'')+'" onchange="mudarFuncao(this)" title="Função">'+
       '<option value="">Função</option>'+
-      lista.map(function(o){return '<option value="'+o+'"'+(o===f?' selected':'')+'>'+o+'</option>';}).join('')+
+      lista.map(function(o){return '<option value="'+eqEsc(o)+'"'+(o===f?' selected':'')+'>'+eqEsc(o)+'</option>';}).join('')+
       '<option value="__outro__">Outro…</option></select>'+
       '<input type="text" class="funcaoOutro'+(outro?'':' oculto')+'" maxlength="24" placeholder="Qual função?" value="'+(outro?f.replace(/"/g,'&quot;'):'')+'" onblur="fecharOutro(this)">';
     l.className+=' tem-funcao';

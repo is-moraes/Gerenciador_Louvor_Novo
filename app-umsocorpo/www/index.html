@@ -180,9 +180,12 @@ function abrirPortal(id){
   location.replace(PORTAL+encodeURIComponent(id)+'&igreja='+encodeURIComponent(e.nome||''));
 }
 function iniciar(){
-  var pedeLista=/[?&]igrejas=1/.test(location.search);
+  var q=new URLSearchParams(location.search), pedeLista=q.get('igrejas')==='1';
   P.estado().then(function(e){
     _atual=(e&&e.id)||'';
+    /* o portal manda o nome da igreja aberta: dá nome à igreja atual se ela ainda está com o nome automático */
+    var nq=(q.get('nome')||'').trim().slice(0,40);
+    if(_atual && nq && q.get('atual')===_atual){ var n0=nomeDe(_atual); if(!n0||/^(Minha igreja|Igreja \d+)$/.test(n0)) lembrar(_atual,nq); }
     if(_atual && !hist().length) lembrar(_atual);
     if(_atual && !pedeLista) abrirPortal(_atual); else mostrarLista();
   }).catch(function(){ mostrarLista(); });
@@ -244,8 +247,8 @@ function abrirForm(primeira){
 function fecharForm(){ $('igForm').hidden=true; $('igAdd').hidden=false; $('erroLink').textContent=''; }
 function idDoLink(t){
   t=String(t||'').trim(); if(!t) return '';
-  var m=/[?&]id=([^&#\s]+)/.exec(t); if(m) return decodeURIComponent(m[1]);
-  return /^[A-Za-z0-9_-]{6,}$/.test(t)?t:'';
+  var m=/[?&]id=([^&#\s]+)/.exec(t); if(m){ try{ t=decodeURIComponent(m[1]); }catch(e){ return ''; } return /^[A-Za-z0-9_-]{1,128}$/.test(t)?t:''; }
+  return /^[A-Za-z0-9_-]{6,128}$/.test(t)?t:'';
 }
 function conectar(){
   var id=idDoLink($('link').value);

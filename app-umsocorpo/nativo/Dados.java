@@ -17,6 +17,7 @@ public final class Dados {
 
     public static void salvarId(Context c, String id) {
         String novo = id == null ? "" : id.trim();
+        if (!novo.isEmpty() && !novo.matches("[A-Za-z0-9_-]{1,128}")) return; // id de igreja inválido: ignora
         if (!novo.equals(id(c))) p(c).edit().putString("ministerioId", novo).remove("json").remove("em").apply();
     }
 

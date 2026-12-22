@@ -23,7 +23,13 @@ import com.getcapacitor.BridgeActivity;
 //   umsocorpo://pedir-widget       o portal pede para pôr o widget na tela inicial
 //   umsocorpo://abrir?u=intent://… abre outro app (ex.: Meu Retorno), com plano B
 //   umsocorpo://atualizar?u=<APK>   baixa a versão nova do app e abre o instalador (sem desinstalar)
+//
+// Segurança (12/2026): qualquer site ou app pode abrir um link umsocorpo://, então tudo que chega
+// por ele é conferido: o id da igreja só pode ter letras, números, _ e -; "atualizar" baixa só o APK
+// oficial (o endereço que vem no link é ignorado); "abrir" não deixa repassar permissões de arquivos
+// deste app para outro app nem abrir arquivos (content://, file://).
 public class MainActivity extends BridgeActivity {
+    private static final java.util.regex.Pattern ID_OK = java.util.regex.Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
     private boolean pronto = false;
 
     @Override
@@ -45,6 +51,13 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         aplicarTema();
+        Atualizador.apareceu(this);
+    }
+
+    @Override
+    public void onPause() {
+        Atualizador.sumiu(this);
+        super.onPause();
     }
 
     private void tratar(Intent intent, boolean aberto) {
@@ -53,13 +66,14 @@ public class MainActivity extends BridgeActivity {
         if (u == null || !"umsocorpo".equals(u.getScheme())) return;
         String acao = u.getHost() == null ? "" : u.getHost();
         String id = u.getQueryParameter("id");
-        boolean temId = id != null && !id.trim().isEmpty();
+        if (id != null) id = id.trim();
+        boolean temId = id != null && ID_OK.matcher(id).matches();
 
         if ("app".equals(acao)) {
             String tema = u.getQueryParameter("tema");
             if (tema != null) Dados.salvarTema(this, tema);
             aplicarTema();
-            if (temId && !id.trim().equals(Dados.id(this))) {
+            if (temId && !id.equals(Dados.id(this))) {
                 Dados.salvarId(this, id);
                 WidgetMusicas.atualizarTodos(this);
             }
@@ -67,7 +81,7 @@ public class MainActivity extends BridgeActivity {
         }
         if ("pedir-widget".equals(acao)) { pedirWidget(); return; }
         if ("abrir".equals(acao)) { abrirOutroApp(u.getQueryParameter("u")); return; }
-        if ("atualizar".equals(acao)) { Atualizador.baixar(this, u.getQueryParameter("u"), "um-so-corpo.apk"); return; }
+        if ("atualizar".equals(acao)) { Atualizador.baixar(this); return; }
 
         // "widget" (vindo do portal no navegador) ou "portal" (toque no widget)
         if (temId) {
@@ -110,15 +124,23 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception e) {
             return;
         }
+        // mesmo cuidado do Chrome com links intent://: só abre telas "de navegador" e não repassa permissões
+        i.addCategory(Intent.CATEGORY_BROWSABLE);
+        i.setComponent(null);
+        i.setSelector(null);
+        i.setClipData(null);
+        i.setFlags(i.getFlags() & ~(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION));
+        Uri dado = i.getData();
+        String esq = dado == null || dado.getScheme() == null ? "" : dado.getScheme().toLowerCase(java.util.Locale.ROOT);
+        if (esq.equals("content") || esq.equals("file") || esq.equals("javascript") || esq.equals("data")) return;
+        String plano = i.getStringExtra("browser_fallback_url");
         try {
-            i.addCategory(Intent.CATEGORY_BROWSABLE);
-            i.setComponent(null);
             startActivity(i);
         } catch (ActivityNotFoundException e) {
-            String plano = i.getStringExtra("browser_fallback_url");
-            if (plano != null && !plano.isEmpty()) {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(plano))); } catch (Exception ignorado) {}
+            if (plano != null && plano.startsWith("https://")) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(plano)).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (Exception ignorado) {}
             }
-        }
+        } catch (Exception ignorado) {}
     }
 }

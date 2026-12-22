@@ -128,11 +128,21 @@ jobs:
       - name: Usar chave de assinatura fixa
         run: mkdir -p ~/.android && base64 -d ../app-android/ferramentas/debug.keystore.b64 > ~/.android/debug.keystore
 
-      - name: Compilar o APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      # Versão de PRODUÇÃO (12/2026): não fica "depurável" (ninguém lê os dados do app pelo cabo USB
+      # nem inspeciona a tela pelo Chrome). Assinada com a mesma chave fixa, para instalar por cima da anterior.
+      - name: Compilar o APK (produção)
+        run: |
+          node -e "
+          const fs=require('fs');const p='android/app/build.gradle';let x=fs.readFileSync(p,'utf8');
+          if(!x.includes('signingConfig signingConfigs.debug')) x=x.replace(/release\s*\{/, m=>m+'\n            signingConfig signingConfigs.debug');
+          if(!x.includes('checkReleaseBuilds')) x=x.replace(/android\s*\{/, m=>m+'\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }');
+          fs.writeFileSync(p,x);
+          console.log(x.includes('signingConfig signingConfigs.debug')?'ok: assinatura fixa na produção':'FALHOU assinatura');
+          "
+          cd android && chmod +x gradlew && ./gradlew assembleRelease
 
       - name: Renomear o APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk um-so-corpo.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk um-so-corpo.apk
 
       - name: Publicar em Releases (link fixo, sem virar "latest")
         uses: softprops/action-gh-release@v2

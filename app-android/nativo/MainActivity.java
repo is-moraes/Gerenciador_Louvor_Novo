@@ -13,4 +13,17 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AtualizadorPlugin.class);
         super.onCreate(savedInstanceState);
     }
+
+    // o Atualizador precisa saber se a tela está aberta (para abrir o instalador quando o download terminar)
+    @Override
+    public void onResume() {
+        super.onResume();
+        Atualizador.apareceu(this);
+    }
+
+    @Override
+    public void onPause() {
+        Atualizador.sumiu(this);
+        super.onPause();
+    }
 }
