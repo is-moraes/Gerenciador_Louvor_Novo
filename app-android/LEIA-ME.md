@@ -30,7 +30,7 @@ App Android para cada músico controlar o próprio retorno (AUX) na mesa Soundcr
   permissões RECORD_AUDIO e MODIFY_AUDIO_SETTINGS no AndroidManifest.
 - `ferramentas/mesa-simulada.js`: Ui24R de mentira para testar no PC, com medidores de sinal e AUX 7+8 em estéreo (`npm install` e depois `npm run mesa-simulada`;
   abra `www/index.html` no Chrome e conecte em `127.0.0.1:8080`).
-- `ferramentas/debug.keystore.b64`: chave fixa de assinatura do APK (para cada versão instalar por cima da anterior).
+- `ferramentas/debug.keystore.b64`: NÃO é mais usada (na prática nunca foi: cada compilação saía com uma chave nova). Desde 12/2026 os dois apps são assinados com a chave permanente calculada do secret `APK_UM_SO_CORPO` (`.github/scripts/chave_apk.py`), para cada versão instalar por cima da anterior.
 
 ## Wi-Fi da mesa com os dados móveis ligados
 O Wi-Fi da mesa não tem internet, e com os dados móveis ligados o Android

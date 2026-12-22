@@ -124,25 +124,36 @@ jobs:
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $G
           grep -E "versionCode|versionName" $G
 
-      # Sempre a MESMA chave de assinatura (a mesma do Meu Retorno), para cada APK novo instalar por cima do antigo
-      - name: Usar chave de assinatura fixa
-        run: mkdir -p ~/.android && base64 -d ../app-android/ferramentas/debug.keystore.b64 > ~/.android/debug.keystore
-
       # Versão de PRODUÇÃO (12/2026): não fica "depurável" (ninguém lê os dados do app pelo cabo USB
-      # nem inspeciona a tela pelo Chrome). Assinada com a mesma chave fixa, para instalar por cima da anterior.
+      # nem inspeciona a tela pelo Chrome). Sai sem assinatura; o passo seguinte assina com a chave permanente.
       - name: Compilar o APK (produção)
         run: |
           node -e "
           const fs=require('fs');const p='android/app/build.gradle';let x=fs.readFileSync(p,'utf8');
-          if(!x.includes('signingConfig signingConfigs.debug')) x=x.replace(/release\s*\{/, m=>m+'\n            signingConfig signingConfigs.debug');
           if(!x.includes('checkReleaseBuilds')) x=x.replace(/android\s*\{/, m=>m+'\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }');
           fs.writeFileSync(p,x);
-          console.log(x.includes('signingConfig signingConfigs.debug')?'ok: assinatura fixa na produção':'FALHOU assinatura');
           "
           cd android && chmod +x gradlew && ./gradlew assembleRelease
 
-      - name: Renomear o APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk um-so-corpo.apk
+      - name: Instalar Python (para calcular a chave)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Chave PERMANENTE, calculada a partir do secret APK_UM_SO_CORPO (ver .github/scripts/chave_apk.py):
+      # todo APK novo sai com a mesma assinatura e o Android instala por cima, sem desinstalar.
+      # Sem o secret, este passo para com um aviso e a release antiga continua no ar.
+      - name: Assinar o APK (chave permanente)
+        env:
+          APK_UM_SO_CORPO: ${{ secrets.APK_UM_SO_CORPO }}
+        run: |
+          python -m pip install --quiet cryptography
+          python ../.github/scripts/chave_apk.py "$RUNNER_TEMP/chave"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/alinhado.apk"
+          "$BT/apksigner" sign --key "$RUNNER_TEMP/chave/chave.pk8" --cert "$RUNNER_TEMP/chave/cert.pem" --out um-so-corpo.apk "$RUNNER_TEMP/alinhado.apk"
+          rm -rf "$RUNNER_TEMP/chave"
+          "$BT/apksigner" verify --print-certs um-so-corpo.apk | grep -i "SHA-256"
 
       - name: Publicar em Releases (link fixo, sem virar "latest")
         uses: softprops/action-gh-release@v2

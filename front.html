@@ -337,6 +337,8 @@ body.modo-avulso .c-nav{display:none}
 .ua-passos li>span{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(61,220,132,.16);color:#3ddc84;font-weight:800;font-size:.8rem}
 .ua-passos p{margin:.15rem 0 0;font-size:.9rem;line-height:1.45}
 .ua-passos+.ua-nota{margin-top:1rem}
+.ua-box .ua-conflito{display:flex;gap:.5rem;margin-top:.7rem!important;padding:.7rem .8rem;border-radius:12px;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.1);line-height:1.45}
+.ua-conflito>i{color:#f59e0b;margin-top:.2rem}
 .opt-row{display:flex;align-items:center;gap:.85rem;padding:.85rem .7rem;border-radius:15px;width:100%;border:none;background:none;color:var(--fg);text-align:left;cursor:pointer;transition:background .2s}
 .opt-row:nth-child(odd){background:var(--row-alt)}
 .opt-row:hover{background:var(--surface2)}
@@ -3640,7 +3642,7 @@ function abrirIgrejasUsc(){
         '<label class="igw-campo"><span>Nome da igreja (para achar fácil depois)</span><input id="igwNome" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Igreja Campo Feliz"></label>'+
         '<button type="submit" class="igw-ir"><i class="fa-solid fa-arrow-right"></i> Abrir o portal</button>'+
       '</form>'+
-      '<div class="igw-nota"><i class="fa-solid fa-circle-info"></i><span>Para <b>sair da igreja</b>, atualize o app (não precisa desinstalar). <button type="button" class="igw-link" id="igwAtual">Atualizar o app</button></span></div>'+
+      '<div class="igw-nota"><i class="fa-solid fa-circle-info"></i><span>Para <b>sair da igreja</b>, atualize o app. <button type="button" class="igw-link" id="igwAtual">Atualizar o app</button></span></div>'+
     '</div>',
     botoes:[{html:'Fechar', cls:'ua-abrir'}],
     aoAbrir:function(ov,fechar){
@@ -3721,6 +3723,10 @@ function simboloUsc(){ var s=document.querySelector('.usc-sym'); return s?s.oute
    Apps instalados antes disso só dizem "UmSoCorpoApp" (versão 0): para eles o botão abre o download no navegador. ══ */
 var APP_USC_API='https://api.github.com/repos/is-moraes/Gerenciador_Louvor_Novo/releases/tags/app-umsocorpo';
 function versaoAppUsc(){ var m=/UmSoCorpoApp(?:\/1\.0\.(\d+))?/.exec(navigator.userAgent); return m?(m[1]?+m[1]:0):null; }
+/* Até a versão 1.0.8 cada APK saía com uma assinatura diferente: o Android recusa instalar por cima
+   ("conflito com um pacote já existente"). Só desta vez é preciso desinstalar o app antigo. */
+function assinaturaAntigaUsc(){ var v=versaoAppUsc(); return v!==null && v<=8; }
+function avisoConflitoUsc(){ return '<p class="ua-nota ua-conflito"><i class="fa-solid fa-triangle-exclamation"></i> <span><b>Só desta vez:</b> se o Android disser <b>"conflito com um pacote já existente"</b>, desinstale o app Um Só Corpo e instale o novo. Depois abra o link da sua igreja de novo. Das próximas vezes, atualiza por cima.</span></p>'; }
 function atualizarAppUsc(){
   var v=versaoAppUsc();
   if(!(v>0)){ location.href=APP_USC_APK; return; }   // app sem versão no user agent: baixa pelo navegador
@@ -3733,7 +3739,8 @@ function atualizarAppUsc(){
         '<li><span>2</span><p>Quando terminar, o Android pergunta se quer atualizar o app: toque em <b>Atualizar</b>.</p></li>'+
         '<li><span>3</span><p>Se pedir para <b>permitir instalar apps</b>, ative para o Um Só Corpo e volte.</p></li>'+
       '</ol>'+
-      '<p class="ua-nota"><i class="fa-solid fa-circle-info"></i> Não começou em 1 minuto? Baixe pelo navegador: abra o arquivo baixado e toque em <b>Instalar</b>.</p>',
+      '<p class="ua-nota"><i class="fa-solid fa-circle-info"></i> Não começou em 1 minuto? Baixe pelo navegador: abra o arquivo baixado e toque em <b>Instalar</b>.</p>'+
+      (assinaturaAntigaUsc()?avisoConflitoUsc():''),
       botoes:[{html:'<i class="fa-solid fa-globe"></i> Baixar pelo navegador', cls:'ua-baixar', fn:function(){ location.href=APP_USC_APK; }},
               {html:'Entendi', cls:'ua-abrir'}] });
   },700);
@@ -3753,7 +3760,7 @@ function checarVersaoAppUsc(){
     if(Date.now()-ad < 20*3600e3) return; // "Depois": avisa de novo no dia seguinte
     var atualizou=false;
     enfileirarFolha({ titulo:'Nova versão do app', sub:'Versão 1.0.'+n+' disponível', icone:simboloUsc(),
-      html:'<p>Saiu uma versão nova do aplicativo <b>Um Só Corpo</b>, com melhorias.</p><p style="margin-top:.5rem"><b>Não precisa desinstalar</b>: toque em <b>Atualizar agora</b> e confirme no aviso do Android. A sua igreja e o widget continuam como estão.</p>'+
+      html:'<p>Saiu uma versão nova do aplicativo <b>Um Só Corpo</b>, com melhorias.</p>'+(assinaturaAntigaUsc()?avisoConflitoUsc()+'<p style="margin-top:.5rem">Toque em':'<p style="margin-top:.5rem"><b>Não precisa desinstalar</b>: toque em')+' <b>Atualizar agora</b> e confirme no aviso do Android.'+(assinaturaAntigaUsc()?'':' A sua igreja e o widget continuam como estão.')+'</p>'+
         (v>0?'':'<p class="ua-nota" style="margin-top:.7rem"><i class="fa-solid fa-circle-info"></i> Desta vez o download abre no navegador: abra o arquivo baixado e toque em <b>Instalar</b>. Nas próximas, o próprio app cuida disso.</p>'),
       botoes:[{html:'<i class="fa-solid fa-download"></i> Atualizar agora', cls:'ua-baixar', fn:function(){ atualizou=true; atualizarAppUsc(); }},
               {html:'Depois', cls:'ua-abrir'}],
