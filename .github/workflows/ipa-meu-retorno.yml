@@ -22,10 +22,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ipa-meu-retorno-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     working-directory: app-android
@@ -33,7 +29,8 @@ defaults:
 jobs:
   ios:
     name: ${{ matrix.alvo }}
-    runs-on: macos-15
+    # Mac Intel: desde nov/2026 os Macs arm64 (macos-15, macos-26) do GitHub ficam horas na fila por falta de máquina
+    runs-on: macos-15-intel
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -49,6 +46,7 @@ jobs:
           node-version: 22
 
       # Capacitor 8 pede Xcode 26. No macos-15 o padrão é o 16.4: escolhe o Xcode 26 mais novo instalado
+      # (se esta máquina não tiver nenhum Xcode 26, para aqui e mostra os que existem)
       - name: Escolher o Xcode 26
         run: |
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi -e beta -e release_candidate | sort -V | tail -1)
