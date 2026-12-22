@@ -292,6 +292,15 @@ body.modo-avulso .c-nav{display:none}
 .sem-row .grow{flex:1;min-width:0}
 
 /* ══════════ CONFIG / AJUDA ══════════ */
+#igrPanel[hidden]{display:none}
+.igr-card{display:flex;align-items:center;gap:.85rem;width:100%;padding:.4rem .2rem;border:0;background:none;color:var(--fg);text-align:left;cursor:pointer}
+.igr-av{width:52px;height:52px;flex-shrink:0;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:1.05rem;color:#2a1a05;background:linear-gradient(135deg,#f3d39a,#c48a45)}
+.igr-tx{flex:1;min-width:0}
+.igr-tx small{display:block;font-size:.76rem;color:var(--fg2)}
+.igr-tx b{display:block;font-size:1.08rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.igr-bt{display:inline-flex;align-items:center;gap:.45rem;flex-shrink:0;height:40px;padding:0 .95rem;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;font-size:.86rem}
+.igr-card:active .igr-bt{transform:scale(.96)}
+.igr-nota{margin:.55rem .2rem 0;font-size:.8rem;color:var(--fg2)}
 .opt-row{display:flex;align-items:center;gap:.85rem;padding:.85rem .7rem;border-radius:15px;width:100%;border:none;background:none;color:var(--fg);text-align:left;cursor:pointer;transition:background .2s}
 .opt-row:nth-child(odd){background:var(--row-alt)}
 .opt-row:hover{background:var(--surface2)}
@@ -1328,6 +1337,14 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
   <!-- ═════════ CONFIGURAÇÕES ═════════ -->
   <section class="view" id="v-config">
     <div class="page-title"><div class="pt-ico"><i class="fa-solid fa-gear"></i></div><div><h1>Configurações</h1><p>Aparência e ferramentas</p></div></div>
+    <div class="panel igr-panel" id="igrPanel" hidden>
+      <button type="button" class="igr-card" onclick="trocarIgrejaUsc()">
+        <span class="igr-av" id="igrAv">IG</span>
+        <span class="igr-tx"><small>Você está no portal de</small><b id="igrNome">esta igreja</b></span>
+        <span class="igr-bt"><i class="fa-solid fa-right-left"></i> Trocar</span>
+      </button>
+      <p class="igr-nota">Toca em outras igrejas ou eventos? Troque de igreja, volte às que já acessou ou saia.</p>
+    </div>
     <div class="panel">
       <div class="sec-h"><h2><i class="fa-solid fa-palette" style="color:var(--accent)"></i> Aparência</h2></div>
       <div class="tema-grid">
@@ -1842,6 +1859,7 @@ function copiarLinkAtual(){
 
   _idMin=id||'';
   appAvisar();
+  montarIgrejaUsc();
   avisosIniciaisUsc();
   try{ var _bc=id&&localStorage.getItem('mlBanner:'+id); if(_bc){ _bannerCfg=JSON.parse(_bc); aplicarBanner(); } }catch(e){}
   if(!id){renderErroGeral('fa-link-slash','Link Inválido','Solicite o link correto ao seu líder.');return;}
@@ -3517,6 +3535,28 @@ function appAvisar(){
   location.href='umsocorpo://app?'+msg;
 }
 function pedirWidgetUsc(){ location.href='umsocorpo://pedir-widget'; }
+/* ── Trocar de igreja (só dentro do app, 12/2026): abre a tela "Suas igrejas" do próprio app ── */
+function igrejaNomeUsc(){
+  var n=''; try{ n=new URLSearchParams(location.search).get('igreja')||''; }catch(e){}
+  try{ if(n&&_idMin) localStorage.setItem('usc_igreja_nome:'+_idMin,n); else if(_idMin) n=localStorage.getItem('usc_igreja_nome:'+_idMin)||''; }catch(e){}
+  return n;
+}
+function montarIgrejaUsc(){
+  if(!emAppUsc()) return; var pn=el('igrPanel'); if(!pn) return;
+  var n=igrejaNomeUsc(); pn.hidden=false;
+  el('igrNome').textContent=n||'esta igreja';
+  el('igrAv').textContent=(String(n||'Igreja').replace(/^(igreja|ministério|ministerio)\s+/i,'').trim().split(/\s+/).slice(0,2).map(function(p){ return p.charAt(0); }).join('')||'IG').toUpperCase();
+}
+function trocarIgrejaUsc(){
+  var v=versaoAppUsc();
+  if(v!==null && v<7){
+    enfileirarFolha({ titulo:'Atualize o app', sub:'Para trocar de igreja', icone:simboloUsc(),
+      html:'<p>A troca de igreja e a lista das igrejas que você já acessou chegaram na versão nova do aplicativo <b>Um Só Corpo</b>.</p><p style="margin-top:.5rem"><b>Não precisa desinstalar</b>: toque em <b>Atualizar agora</b> e confirme no aviso do Android.</p>',
+      botoes:[{html:'<i class="fa-solid fa-download"></i> Atualizar agora', cls:'ua-baixar', fn:function(){ atualizarAppUsc(); }},{html:'Depois', cls:'ua-abrir'}] });
+    return;
+  }
+  location.href='https://localhost/?igrejas=1';
+}
 
 /* ══ Folhas (pop-up de baixo) dos avisos: uma de cada vez, em fila ══ */
 var _filaFl=[];

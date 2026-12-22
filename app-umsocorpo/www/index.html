@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Um Só Corpo</title>
-<!-- Tela inicial do app: escolhe a igreja (uma vez) e abre o portal dela aqui dentro. -->
+<!-- Tela inicial do app: abre o portal da igreja aqui dentro.
+     "Suas igrejas" (?igrejas=1, vindo do portal): troca de igreja, histórico dos links já usados, sair da igreja. -->
 <style>
-  :root{--bg:#0a0d1f;--surface:#161a24;--surface2:#1d2230;--line:#262c3c;--fg:#f2f4fb;--fg2:#a2abc8;--accent:#5b3fe0;--accent2:#7c5cff}
-  *{box-sizing:border-box;margin:0}
-  body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 18px) 18px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 24px)}
+  :root{--bg:#0a0d1f;--surface:#141933;--surface2:#1c2245;--line:#2a3160;--fg:#f2f4fb;--fg2:#a8b0d0;--accent:#5b3fe0;--accent2:#7c5cff;--ouro:#e3b75c;--ouro2:#f3d39a;--ok:#4ade80;--err:#f87171}
+  *{box-sizing:border-box;margin:0;min-width:0}
+  body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 18px) 18px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 24px);-webkit-tap-highlight-color:transparent}
+  button,input{font:inherit;color:inherit}
   .logo{width:96px;height:96px;margin:0 auto}
   .logo svg{width:96px;height:96px;display:block}
   .centro{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
@@ -16,19 +18,78 @@
   .centro p{color:var(--fg2);font-size:.9rem;max-width:300px}
   .gira{width:22px;height:22px;border-radius:50%;border:3px solid #ffffff22;border-top-color:#8ea2ff;animation:g 1s linear infinite}
   @keyframes g{to{transform:rotate(360deg)}}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:18px;text-align:left;width:100%;max-width:420px}
-  .card h2{font-size:1rem;margin-bottom:.35rem}
-  .card p{color:var(--fg2);font-size:.88rem;max-width:none}
-  input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px;font:inherit;margin-top:10px}
-  .btn{display:flex;align-items:center;justify-content:center;width:100%;height:50px;border-radius:14px;border:0;font-weight:700;font-size:.95rem;font-family:inherit;cursor:pointer;margin-top:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:14px;border:0;font-weight:700;font-size:.95rem;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .btn:active{transform:scale(.98)}
   .btn.sec{background:var(--surface2);border:1px solid var(--line);color:var(--fg)}
-  .erro{color:#f87171;font-size:.82rem;margin-top:8px;min-height:1em}
   /* abrindo o portal: só o fundo da entrada animada (a animação toca no portal), sem logo nem texto */
   body.abrindo{background:radial-gradient(520px 440px at 50% 44%,#1b2150 0%,rgba(10,13,31,0) 70%),#0a0d1f}
   body.abrindo .logo,body.abrindo .centro>b{display:none}
   body.abrindo #abrindo .gira{opacity:0;animation:g 1s linear infinite,aparece .4s 4s forwards}
   @keyframes aparece{to{opacity:1}}
+  body.na-lista{background:radial-gradient(640px 360px at 50% -40px,#232a66 0%,rgba(10,13,31,0) 72%),#0a0d1f;background-attachment:fixed}
+  body.na-lista .centro{display:none}
   [hidden]{display:none!important}
+  :focus-visible{outline:2px solid var(--ouro2);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  /* ── Suas igrejas ── */
+  .ig{max-width:480px;margin:0 auto}
+  .ig-topo{display:flex;align-items:center;gap:10px;min-height:44px}
+  .ig-voltar{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 8px;margin-left:-8px;border:0;border-radius:12px;background:none;color:var(--fg2);font-size:.92rem;cursor:pointer;max-width:72%}
+  .ig-voltar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ig-voltar:active{background:var(--surface)}
+  .ig-voltar svg{flex:none}
+  .ig-marca{margin-left:auto;width:34px;height:34px}
+  .ig-marca svg{width:34px;height:34px;display:block}
+  .ig h1{margin-top:18px;font-size:1.75rem;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+  .ig-sub{margin-top:6px;color:var(--fg2);font-size:.95rem}
+  .ig-cab{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px}
+  .ig-cab h2{font-size:.82rem;font-weight:600;color:var(--fg2)}
+  .ig-edit{border:0;background:none;color:var(--ouro2);font-weight:600;font-size:.88rem;padding:8px 2px;cursor:pointer}
+  .ig-lista{display:flex;flex-direction:column;gap:10px}
+  .ig-item{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+  .ig-item.atual{border-color:rgba(227,183,92,.55);background:linear-gradient(135deg,rgba(227,183,92,.13),rgba(227,183,92,.03)),var(--surface)}
+  .ig-ab{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;cursor:pointer}
+  .ig-av{width:48px;height:48px;flex:none;border-radius:15px;display:grid;place-items:center;font-weight:800;font-size:1rem;color:#fff;background:var(--c)}
+  .ig-item.atual .ig-av{background:linear-gradient(135deg,var(--ouro2),#c48a45);color:#2a1a05}
+  .ig-tx{flex:1;min-width:0}
+  .ig-tx b{display:block;font-size:1.02rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ig-tx small{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--fg2)}
+  .ig-item.atual .ig-tx small{color:var(--ouro2)}
+  .ig-item.atual .ig-tx small::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+  .ig-seta{color:var(--fg2);flex:none}
+  .ig-ib{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:var(--surface2);color:var(--fg);display:grid;place-items:center;cursor:pointer}
+  .ig-ib.tirar{color:var(--err)}
+  .ig-ib:active{transform:scale(.94)}
+  .ig-ren{flex:1;height:44px;border-radius:12px;border:1px solid var(--ouro);background:var(--bg);padding:0 12px;font-size:16px}
+  .ig-add{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:14px;border-radius:18px;border:1.5px dashed var(--line);background:none;color:var(--fg);text-align:left;cursor:pointer}
+  .ig-add .ig-av{background:var(--surface2);color:var(--ouro2);font-size:1.4rem}
+  .ig-add b{display:block;font-size:1rem}
+  .ig-add small{color:var(--fg2);font-size:.82rem}
+  .ig-form{margin-top:10px;padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+  .ig-form h3{font-size:1.05rem;font-weight:700}
+  .ig-form p{margin-top:4px;color:var(--fg2);font-size:.86rem}
+  .ig-campo{display:block;margin-top:14px}
+  .ig-campo span{display:block;font-size:.8rem;font-weight:600;color:var(--fg2);margin-bottom:6px}
+  .ig-campo input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+  .ig-campo input:focus{outline:none;border-color:var(--ouro)}
+  .ig-campo em{display:block;font-style:normal;font-size:.8rem;color:var(--err);margin-top:6px;min-height:1em}
+  .ig-dica{display:flex;gap:10px;margin-top:14px;padding:12px;border-radius:14px;background:rgba(124,92,255,.1);font-size:.84rem;color:var(--fg2)}
+  .ig-dica b{color:var(--fg)}
+  .ig-form .btn{margin-top:14px}
+  .ig-form .cancelar{margin-top:8px;width:100%;border:0;background:none;color:var(--fg2);padding:10px;cursor:pointer}
+  .ig-sair{margin-top:34px;padding-top:18px;border-top:1px solid var(--line)}
+  .ig-sair-bt{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px 0;text-align:left;cursor:pointer;color:var(--fg)}
+  .ig-sair-bt .ig-ib{background:rgba(248,113,113,.12);color:var(--err)}
+  .ig-sair-bt b{display:block;font-size:.95rem}
+  .ig-sair-bt small{color:var(--fg2);font-size:.82rem}
+  .ig-conf{margin-top:10px;padding:14px;border-radius:16px;background:rgba(248,113,113,.1);font-size:.9rem}
+  .ig-conf div{display:flex;gap:8px;margin-top:12px}
+  .ig-conf .btn{min-height:44px;font-size:.9rem}
+  .ig-conf .btn.perigo{background:#dc2626}
+  .ig-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:.88rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .ig-entra{animation:igEntra .35s cubic-bezier(.22,1,.36,1) both}
+  @keyframes igEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body class="abrindo">
@@ -42,18 +103,44 @@
   <!-- sem internet -->
   <div id="semNet" hidden>
     <p>Sem internet agora. O portal precisa de conexão para abrir.</p>
-    <button class="btn sec" onclick="iniciar()">Tentar de novo</button>
-  </div>
-
-  <!-- primeira vez: escolher a igreja -->
-  <div class="card" id="escolher" hidden>
-    <h2>Escolha a sua igreja</h2>
-    <p>O jeito mais fácil: abra no navegador o link do portal que o líder mandou, toque em <b>App Um Só Corpo</b> e depois em <b>Já instalei: abrir o app</b>. Ou cole o link aqui:</p>
-    <input id="link" type="url" inputmode="url" placeholder="https://louvo-gerent.netlify.app/front.html?id=…" autocomplete="off">
-    <p class="erro" id="erroLink"></p>
-    <button class="btn" onclick="conectar()">Abrir o portal</button>
+    <button class="btn sec" onclick="iniciar()" style="margin-top:10px">Tentar de novo</button>
+    <button class="btn sec" onclick="mostrarLista()" style="margin-top:10px">Ver as suas igrejas</button>
   </div>
 </div>
+
+<!-- suas igrejas: trocar, histórico e sair -->
+<main class="ig" id="igrejas" hidden>
+  <div class="ig-topo">
+    <button class="ig-voltar" id="igVoltar" hidden onclick="voltarAtual()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span id="igVoltarTx">Voltar</span></button>
+    <div class="ig-marca" id="igMarca" aria-hidden="true"></div>
+  </div>
+  <h1 id="igTit">Suas igrejas</h1>
+  <p class="ig-sub" id="igSub">Toque numa igreja para abrir o portal dela.</p>
+
+  <section id="igListaBox">
+    <div class="ig-cab"><h2 id="igCabTx">Acessadas neste celular</h2><button class="ig-edit" id="igEdit" onclick="alternarEdicao()">Editar</button></div>
+    <div class="ig-lista" id="igLista"></div>
+  </section>
+
+  <button class="ig-add" id="igAdd" onclick="abrirForm()"><span class="ig-av">+</span><span><b>Entrar em outra igreja</b><small>Cole o link do portal que o líder mandou</small></span></button>
+
+  <form class="ig-form" id="igForm" hidden onsubmit="event.preventDefault();conectar()">
+    <h3 id="igFormTit">Entrar em outra igreja</h3>
+    <p>O líder manda o link do portal pelo WhatsApp. Copie e cole aqui.</p>
+    <label class="ig-campo"><span>Link do portal</span><input id="link" type="url" inputmode="url" placeholder="https://louvo-gerent.netlify.app/front.html?id=…" autocomplete="off"><em id="erroLink"></em></label>
+    <label class="ig-campo"><span>Nome da igreja (para achar fácil depois)</span><input id="nomeNovo" type="text" placeholder="Ex.: Igreja Campo Feliz" autocomplete="off" maxlength="40"></label>
+    <div class="ig-dica"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a99cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Mais fácil ainda: abra o link no navegador e toque em <b>App Um Só Corpo</b> → <b>Já instalei: abrir o app</b>.</span></div>
+    <button class="btn" type="submit">Abrir o portal</button>
+    <button class="cancelar" type="button" id="igCancelar" onclick="fecharForm()">Cancelar</button>
+  </form>
+
+  <section class="ig-sair" id="igSair" hidden>
+    <button class="ig-sair-bt" id="igSairBt" onclick="pedirSair()"><span class="ig-ib"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span><b id="igSairTx">Sair desta igreja</b><small>O app e o widget ficam sem igreja até você escolher outra.</small></span></button>
+    <div class="ig-conf" id="igConf" hidden>Sair de <b id="igConfNome"></b>? Ela continua na lista para você voltar quando quiser.
+      <div><button class="btn perigo" onclick="sair()">Sair</button><button class="btn sec" onclick="document.getElementById('igConf').hidden=true">Cancelar</button></div>
+    </div>
+  </section>
+</main>
 
 <script>
 var PORTAL='https://louvo-gerent.netlify.app/front.html?id=';
@@ -62,16 +149,99 @@ var P=(function(){ try{ var C=window.Capacitor; if(C&&C.isNativePlatform&&C.isNa
   estado:function(){ return Promise.resolve({id:localStorage.getItem('id')||''}); },
   salvarId:function(o){ localStorage.setItem('id',o.id); return Promise.resolve(); }
 };
+var CORES=['#2347c9','#0b7468','#9a6a12','#b8501f','#5e35cf','#a92d5f','#137f42','#c02a2a'];
+var _atual='', _editando=false;
 function $(i){ return document.getElementById(i); }
-function mostrar(qual){ document.body.classList.toggle('abrindo',qual==='abrindo'); ['abrindo','semNet','escolher'].forEach(function(k){ $(k).hidden=(k!==qual); }); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function mostrar(qual){
+  document.body.classList.toggle('abrindo',qual==='abrindo'); document.body.classList.toggle('na-lista',qual==='lista');
+  $('abrindo').hidden=qual!=='abrindo'; $('semNet').hidden=qual!=='semNet'; $('igrejas').hidden=qual!=='lista';
+}
+/* ── histórico das igrejas (fica neste celular) ── */
+function hist(){ try{ var l=JSON.parse(localStorage.getItem('usc_igrejas')||'[]'); return Array.isArray(l)?l.filter(function(x){ return x&&x.id; }):[]; }catch(e){ return []; } }
+function guardar(l){ try{ localStorage.setItem('usc_igrejas',JSON.stringify(l.slice(0,30))); }catch(e){} }
+function lembrar(id, nome){
+  var l=hist(), i=l.findIndex(function(x){ return x.id===id; }), e=i>=0?l.splice(i,1)[0]:{id:id};
+  if(nome) e.nome=nome; if(!e.nome) e.nome=(l.length?'Igreja '+(l.length+1):'Minha igreja');
+  e.em=Date.now(); l.unshift(e); guardar(l); return e;
+}
+function nomeDe(id){ var e=hist().filter(function(x){ return x.id===id; })[0]; return e?e.nome:''; }
+function quando(t){
+  if(!t) return ''; var d=new Date(t), h=new Date(); h.setHours(0,0,0,0);
+  var dias=Math.round((h-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return dias<=0?'Último acesso: hoje':dias===1?'Último acesso: ontem':dias<7?'Último acesso: há '+dias+' dias':'Último acesso: '+d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+}
+function ini(n){ return String(n||'?').replace(/^(igreja|ministério|ministerio)\s+/i,'').trim().split(/\s+/).slice(0,2).map(function(p){ return p.charAt(0); }).join('').toUpperCase()||'?'; }
+
 function abrirPortal(id){
   if(navigator.onLine===false){ mostrar('semNet'); return; }
+  var e=lembrar(id);
   mostrar('abrindo');
-  location.replace(PORTAL+encodeURIComponent(id));
+  location.replace(PORTAL+encodeURIComponent(id)+'&igreja='+encodeURIComponent(e.nome||''));
 }
 function iniciar(){
-  P.estado().then(function(e){ if(e&&e.id) abrirPortal(e.id); else mostrar('escolher'); }).catch(function(){ mostrar('escolher'); });
+  var pedeLista=/[?&]igrejas=1/.test(location.search);
+  P.estado().then(function(e){
+    _atual=(e&&e.id)||'';
+    if(_atual && !hist().length) lembrar(_atual);
+    if(_atual && !pedeLista) abrirPortal(_atual); else mostrarLista();
+  }).catch(function(){ mostrarLista(); });
 }
+
+/* ── tela "Suas igrejas" ── */
+function mostrarLista(){
+  mostrar('lista');
+  var l=hist(), temAtual=!!_atual;
+  if(temAtual && !l.some(function(x){ return x.id===_atual; })){ lembrar(_atual); l=hist(); }
+  $('igVoltar').hidden=!temAtual; $('igVoltarTx').textContent='Voltar para '+(nomeDe(_atual)||'o portal');
+  $('igTit').textContent=l.length?'Suas igrejas':'Escolha a sua igreja';
+  $('igSub').textContent=l.length?'Toque numa igreja para abrir o portal dela. Estas são as que você já acessou neste celular.':'Para começar, cole o link do portal que o líder do louvor mandou.';
+  $('igListaBox').hidden=!l.length; $('igEdit').hidden=l.length<1;
+  $('igSair').hidden=!temAtual; $('igSairTx').textContent='Sair de '+(nomeDe(_atual)||'esta igreja');
+  desenharLista();
+  if(!l.length){ abrirForm(true); } else { fecharForm(); }
+  $('igrejas').classList.remove('ig-entra'); void $('igrejas').offsetWidth; $('igrejas').classList.add('ig-entra');
+}
+function desenharLista(){
+  var l=hist();
+  /* a igreja aberta agora vem primeiro */
+  l.sort(function(a,b){ return (b.id===_atual)-(a.id===_atual) || (b.em||0)-(a.em||0); });
+  $('igEdit').textContent=_editando?'Pronto':'Editar';
+  $('igLista').innerHTML=l.map(function(x,k){
+    var atual=x.id===_atual, cor=CORES[(x.id.charCodeAt(0)+x.id.length)%CORES.length];
+    if(_editando) return '<div class="ig-item'+(atual?' atual':'')+'"><span class="ig-av" style="--c:'+cor+'">'+esc(ini(x.nome))+'</span><input class="ig-ren" data-ren="'+esc(x.id)+'" value="'+esc(x.nome)+'" maxlength="40" aria-label="Nome da igreja">'+
+      (atual?'':'<button class="ig-ib tirar" data-tirar="'+esc(x.id)+'" aria-label="Tirar '+esc(x.nome)+' da lista"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>')+'</div>';
+    return '<div class="ig-item'+(atual?' atual':'')+'"><button class="ig-ab" data-abrir="'+esc(x.id)+'"><span class="ig-av" style="--c:'+cor+'">'+esc(ini(x.nome))+'</span><span class="ig-tx"><b>'+esc(x.nome)+'</b><small>'+(atual?'Aberta agora':esc(quando(x.em)))+'</small></span>'+
+      '<svg class="ig-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>';
+  }).join('');
+}
+function alternarEdicao(){
+  if(_editando){
+    var l=hist();
+    document.querySelectorAll('[data-ren]').forEach(function(inp){ var v=inp.value.trim(); l.forEach(function(x){ if(x.id===inp.getAttribute('data-ren') && v) x.nome=v; }); });
+    guardar(l);
+  }
+  _editando=!_editando; desenharLista();
+  $('igVoltarTx').textContent='Voltar para '+(nomeDe(_atual)||'o portal'); $('igSairTx').textContent='Sair de '+(nomeDe(_atual)||'esta igreja');
+  if(_editando){ var f=document.querySelector('.ig-ren'); if(f) f.focus(); }
+}
+$('igLista').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  if(b.hasAttribute('data-abrir')){ var id=b.getAttribute('data-abrir'); P.salvarId({id:id}).then(function(){ abrirPortal(id); }); return; }
+  if(b.hasAttribute('data-tirar')){
+    var t=b.getAttribute('data-tirar'), nome=nomeDe(t);
+    document.querySelectorAll('[data-ren]').forEach(function(inp){ var l0=hist(); l0.forEach(function(x){ if(x.id===inp.getAttribute('data-ren') && inp.value.trim()) x.nome=inp.value.trim(); }); guardar(l0); });
+    guardar(hist().filter(function(x){ return x.id!==t; })); desenharLista(); aviso(nome+' saiu da lista');
+    if(!hist().length){ _editando=false; mostrarLista(); }
+  }
+});
+$('igLista').addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.classList.contains('ig-ren')){ e.preventDefault(); alternarEdicao(); } });
+function abrirForm(primeira){
+  $('igForm').hidden=false; $('igAdd').hidden=true; $('igCancelar').hidden=!!primeira;
+  $('igFormTit').textContent=primeira?'Cole o link do portal':'Entrar em outra igreja';
+  if(!primeira) setTimeout(function(){ $('link').focus(); },60);
+}
+function fecharForm(){ $('igForm').hidden=true; $('igAdd').hidden=false; $('erroLink').textContent=''; }
 function idDoLink(t){
   t=String(t||'').trim(); if(!t) return '';
   var m=/[?&]id=([^&#\s]+)/.exec(t); if(m) return decodeURIComponent(m[1]);
@@ -79,10 +249,19 @@ function idDoLink(t){
 }
 function conectar(){
   var id=idDoLink($('link').value);
-  if(!id){ $('erroLink').textContent='Não achei a igreja nesse link. Ele precisa ter "?id=" no final.'; return; }
+  if(!id){ $('erroLink').textContent=$('link').value.trim()?'Não achei a igreja nesse link. Ele precisa ter "?id=" no final.':'Cole o link do portal.'; $('link').focus(); return; }
   $('erroLink').textContent='';
+  lembrar(id, $('nomeNovo').value.trim());
   P.salvarId({id:id}).then(function(){ abrirPortal(id); });
 }
+function voltarAtual(){ if(_atual) abrirPortal(_atual); }
+function pedirSair(){ $('igConfNome').textContent=nomeDe(_atual)||'esta igreja'; $('igConf').hidden=false; }
+function sair(){
+  var nome=nomeDe(_atual)||'a igreja';
+  P.salvarId({id:''}).then(function(){ _atual=''; mostrarLista(); aviso('Você saiu de '+nome); });
+}
+var _tAv; function aviso(t){ var el=$('igToast'); if(!el){ el=document.createElement('div'); el.id='igToast'; el.className='ig-toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent=t; el.hidden=false; clearTimeout(_tAv); _tAv=setTimeout(function(){ el.hidden=true; },2200); }
+(function(){ var s=document.querySelector('.logo svg'); if(s) $('igMarca').innerHTML=s.outerHTML; })();
 iniciar();
 </script>
 </body>
