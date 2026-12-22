@@ -11,7 +11,8 @@
                         solta um instante para sair pelos dados móveis e
                         volta para o Wi-Fi. A conexão com a mesa, que já
                         está aberta, continua no Wi-Fi.
-   No navegador (teste no PC) o plugin não existe e tudo segue como antes.
+   No navegador (teste no PC) e no iPhone o plugin não existe e tudo segue
+   como antes (o iPhone já manda a rede local pelo Wi-Fi).
    ===================================================================== */
 
 const Rede = (() => {
@@ -20,7 +21,7 @@ const Rede = (() => {
     if (plug !== undefined) return plug;
     try {
       const C = window.Capacitor;
-      plug = (C && C.isNativePlatform && C.isNativePlatform())
+      plug = (C && C.isNativePlatform && C.isNativePlatform() && (!C.getPlatform || C.getPlatform() === 'android'))
         ? ((C.Plugins && C.Plugins.RedeMesa) || (C.registerPlugin ? C.registerPlugin('RedeMesa') : null))
         : null;
     } catch (e) { plug = null; }
