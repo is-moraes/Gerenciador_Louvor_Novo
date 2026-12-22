@@ -2013,7 +2013,7 @@ body:not(.tem-acordes) .ac-row{display:none!important}
 .ac-regra label{display:flex;align-items:center;gap:.4rem;font-size:.76rem;font-weight:700;color:var(--fg2)}
 .ac-regra select{height:32px;padding:0 .45rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:600 .8rem var(--font)}
 .ac-loop span{display:flex;align-items:center;gap:.4rem;height:38px;padding:0 .7rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);color:var(--fg);font-size:.86rem;font-weight:600;text-transform:none;letter-spacing:0;cursor:pointer}
-.ac-loop input{width:18px;height:18px;accent-color:#ec4899;margin:0}
+.ac-campo.ac-loop input{width:18px;min-width:0;height:18px;padding:0;flex:none;accent-color:#ec4899;margin:0}
 .ac-hist{margin:.1rem 0 .4rem;font-size:.78rem;color:#ec4899}
 .ac-hist:empty{display:none}
 .ac-lcab{align-items:center}
@@ -2023,6 +2023,56 @@ body:not(.tem-acordes) .ac-row{display:none!important}
 .ac-ouvir.tocando{background:#9d174d;box-shadow:0 0 0 3px #ec489933}
 .ac-ouvir:disabled{opacity:.4;cursor:default;box-shadow:none}
 .ac-slot.soando{border-color:#ec4899;box-shadow:0 0 0 2px #ec489955;background:color-mix(in srgb,#ec4899 10%,var(--bg))}
+/* nomes, linhas que abrem e fecham e "Puxar da cifra" (22/12/2026) */
+.ac-slot input.longo{font-size:.9rem;letter-spacing:-.02em}
+.ac-lcab{gap:.5rem;flex-wrap:nowrap}
+.ac-lcab .ac-esq{flex:1;min-width:0}
+.ac-num{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,#ec4899 16%,transparent);color:#ec4899;font-size:.8rem;font-weight:800}
+.ac-nome{flex:1;min-width:0;width:100%;height:34px;padding:0 .4rem;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--fg);font:700 .9rem var(--font);text-overflow:ellipsis}
+.ac-nome:hover{border-color:var(--border)}
+.ac-nome:focus{border-color:#ec4899;outline:none;background:var(--bg)}
+.ac-nome::placeholder{color:var(--fg2);font-weight:600}
+.ac-ib{flex:none;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--fg2);cursor:pointer;font-size:.8rem}
+.ac-ib:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--fg)}
+.ac-ib:focus-visible,.ac-tira:focus-visible,.ac-mais:focus-visible,.ac-puxar:focus-visible{outline:2px solid #ec4899;outline-offset:2px}
+.ac-tira{display:flex;flex-wrap:wrap;gap:4px;width:100%;padding:0;border:0;background:none;cursor:pointer;text-align:left}
+.ac-tira span,.cfa-ac span{padding:.22rem .5rem;border-radius:7px;background:var(--bg);border:1px solid var(--border);color:var(--fg);font:700 .8rem var(--font)}
+.ac-tira span small{color:#ec4899;font-size:.68rem;margin-left:.2rem}
+.ac-tira span.soando{background:#ec4899;border-color:#ec4899;color:#fff}
+.ac-sub{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:0 .1rem .55rem;font-size:.74rem;color:var(--fg2)}
+.ac-todos{display:flex;align-items:center;gap:.3rem;font-weight:700}
+.ac-todos button{height:28px;min-width:32px;padding:0 .4rem;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:700 .76rem var(--font);cursor:pointer}
+.ac-todos button:hover{border-color:#ec4899;color:#ec4899}
+.ac-mais{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:14px;background:transparent;color:var(--fg2);font:700 .86rem var(--font);cursor:pointer}
+.ac-mais:hover{color:#ec4899;border-color:#ec4899}
+.ac-puxar{display:flex;align-items:center;gap:.75rem;width:100%;padding:.7rem .8rem;margin:0 0 .8rem;border-radius:14px;border:1px solid #ec489955;background:color-mix(in srgb,#ec4899 9%,transparent);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.ac-puxar:hover{background:color-mix(in srgb,#ec4899 15%,transparent)}
+.ac-puxar i{color:#ec4899;font-size:1.05rem;width:22px;text-align:center}
+.ac-puxar b{display:block;font-size:.88rem}
+.ac-puxar small{display:block;font-size:.75rem;color:var(--fg2)}
+.cfa[hidden],.ac-corpo[hidden]{display:none}
+.cfa-cab{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem}
+.cfa-cab b{font-size:.98rem;flex:1}
+.cfa p{margin:0 0 .7rem;font-size:.82rem;line-height:1.45;color:var(--fg2)}
+.cfa p.erro{color:var(--danger)}
+.cfa-tom{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.7rem;padding:.6rem .7rem;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,transparent);font-size:.82rem}
+.cfa-tom span{flex:1 1 170px}
+.cfa-tom select{height:36px;padding:0 .5rem;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:600 .84rem var(--font)}
+.cfa-parte{display:flex;gap:.65rem;padding:.65rem .7rem;margin-bottom:.45rem;border:1px solid var(--border);border-radius:13px;cursor:pointer}
+.cfa-parte:has(input:checked){border-color:#ec489988;background:color-mix(in srgb,#ec4899 5%,transparent)}
+.cfa-parte input{flex:none;width:20px;height:20px;margin:0;accent-color:#ec4899}
+.cfa-parte>div{min-width:0;flex:1}
+.cfa-parte b{font-size:.88rem}
+.cfa-parte em{font-style:normal;font-size:.74rem;color:var(--fg2);margin-left:.4rem}
+.cfa-ac{display:flex;flex-wrap:wrap;gap:4px;margin-top:.4rem}
+.cfa-ac span{font-size:.76rem;padding:.15rem .42rem}
+.cfa textarea{width:100%;min-height:130px;padding:.6rem;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:500 .84rem ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.cfa-fonte{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.cfa-lk{border:0;background:none;padding:.3rem 0;color:#ec4899;font:700 .8rem var(--font);cursor:pointer}
+@media (max-width:480px){
+  #modalAcordes{padding:.6rem}
+  #modalAcordes .modal-box{padding:1.1rem .85rem}
+}
 </style>
 </head>
 <body>
@@ -2668,8 +2718,11 @@ body:not(.tem-acordes) .ac-row{display:none!important}
       <label class="ac-campo">Compasso<select id="acComp" onchange="acRender()"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="6/8">6/8</option></select></label>
       <label class="ac-campo">BPM<input type="number" id="acBpm" min="30" max="250" inputmode="numeric" placeholder="—"></label>
       <label class="ac-campo ac-loop" title="Quando a passagem automática chega ao Fim, volta para a linha onde a música começou">Loop geral<span><input type="checkbox" id="acLoop" onchange="acLoopMudou()"> Voltar ao início</span></label>
-      <p class="ac-dica">Até 6 acordes por linha, maiores ou menores (C, Am, F#, Bbm). Toque na barra para dizer quanto cada um dura: ½, 1, 1½ ou 2 compassos. Em <b>Repetir</b>, a linha toca as vezes escolhidas e passa sozinha para a próxima; em "Sempre", fica em loop.</p>
     </div>
+    <div class="cfa" id="cfa" hidden></div>
+    <div class="ac-corpo" id="acCorpo">
+    <button type="button" class="ac-puxar" onclick="cfaAbrir()"><i class="fa-solid fa-wand-magic-sparkles"></i><span><b>Puxar da cifra</b><small id="cfaSub">Lê a cifra da música e monta um rascunho das linhas</small></span></button>
+    <p class="ac-dica" style="margin-bottom:.7rem">Escreva o acorde (C, F#m, A4, Bm7, D/F#) e toque na barra para dizer quanto ele dura. Em <b>Repetir</b>, a linha toca as vezes escolhidas e passa sozinha para a próxima; em "Sempre", fica em loop.</p>
     <p class="ac-hist" id="acHist"></p>
     <div id="acLinhas"></div>
     <p class="ctx-status" id="acStatus"></p>
@@ -2677,6 +2730,7 @@ body:not(.tem-acordes) .ac-row{display:none!important}
       <button class="btn-modal-cancel" onclick="acLimpar()">Limpar</button>
       <button class="btn-modal-cancel" onclick="acFechar()">Cancelar</button>
       <button class="btn-modal-save" onclick="acSalvar()"><i class="fa-solid fa-check"></i> Salvar</button>
+    </div>
     </div>
   </div>
 </div>
@@ -6846,6 +6900,8 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
   .side-nav-item[data-secao="ajuda"].ativo{ background:color-mix(in srgb,var(--accent) 16%,transparent); color:var(--accent); }
   #secao-ajuda .aj-tut{ background:var(--surface); }
 </style>
+<script src="acordes.js?v=1"></script>
+<script src="cifra-leitor.js?v=1"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais com passo a passo e "Mostrar na tela". O conteúdo depende da permissão e do plano ══ */
@@ -6975,8 +7031,9 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     {id:'acordes', grupo:'Músicas', ico:'fa-solid fa-table-cells', titulo:'Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return podeMus() && rec('acordes')(); },
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequenciador de Acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
-      'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte até <b>4 linhas</b>, cada uma com até 6 acordes maiores ou menores, e toque na barra embaixo do acorde para dizer quanto ele dura: ½, 1, 1½ ou 2 compassos.',
-      'Uma ideia: linha 1 = verso, linha 2 = pré-refrão, linha 3 = refrão, linha 4 = ponte. No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
+      'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte uma <b>linha</b> para cada parte da música (dê um nome: Verso, Refrão…). Vale acorde maior, menor, com 4, 7, 9, baixo invertido (D/F#) e outros. Toque na barra embaixo do acorde para dizer quanto ele dura: ½, 1, 1½ ou 2 compassos.',
+      'Para ganhar tempo, toque em <b>Puxar da cifra</b>: o sistema lê a cifra da música (Google Docs, Word ou PDF com texto) e monta um rascunho das linhas. Revise os acordes, ajuste a duração de cada um e toque em <b>Ouvir</b> antes de salvar.',
+      'No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
       'Passagem automática: em <b>Repetir</b>, escolha quantas vezes a linha toca e, em <b>depois vai para</b>, a linha seguinte (ou Fim). Ligue o <b>Loop geral</b> para recomeçar do início quando chegar ao Fim. Em "Sempre", a linha fica em loop.',
       'Da próxima vez que a música entrar num culto, a sequência vem sozinha (a última que foi salva).',
       {t:publicarTxt, alvo:PUB}
@@ -7252,10 +7309,10 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     resumir(); new MutationObserver(resumir).observe(mais,{subtree:true,attributes:true,attributeFilter:['class','style']});
   }
 })();
-/* ══ SEQUENCIADOR DE ACORDES (12/2026) — o líder monta até 4 linhas por música (eram 3 até 17/12/2026); o portal toca com o pad.
+/* ══ SEQUENCIADOR DE ACORDES (12/2026) — o líder monta uma linha por parte da música (até 20 linhas, 32 acordes cada); o portal toca com o pad.
    Fica na própria música (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],[…],[…]]}). Quando a música volta em outro culto
    sem sequência, o editor e o portal usam a última que foi salva para ela (pelo nome). ══ */
-var AC_LINHAS=4, AC_DURS=[.5,1,1.5,2], AC_NOME_DUR={'0.5':'½','1':'1','1.5':'1½','2':'2'},
+var AC_MAX_LINHAS=20, AC_MAX_ACORDES=32, AC_DURS=[.5,1,1.5,2], AC_NOME_DUR={'0.5':'½','1':'1','1.5':'1½','2':'2'},
     AC_TXT_DUR={'0.5':'Meio compasso','1':'1 compasso','1.5':'1 compasso e meio','2':'2 compassos'};
 function acTempos(d){
   var n=d*({'2/4':2,'3/4':3,'4/4':4,'6/8':6}[document.getElementById('acComp').value]||4);
@@ -7263,13 +7320,9 @@ function acTempos(d){
 }
 /* 8.5 -> 8½ */
 function acNumMeio(c){ var i=Math.floor(c); return c%1?(i||'')+'½':String(c); }
-function acNormal(s){
-  var t=String(s||'').trim().replace('♯','#').replace('♭','b').replace(/\s+/g,'');
-  if(!t) return '';
-  var m=/^([A-Ga-g])([#b]?)(m|min|-)?$/.exec(t); if(!m) return null;
-  return m[1].toUpperCase()+(m[2]||'')+(m[3]?'m':'');
-}
-function acVazio(){ return {c:'4/4', l:[[],[],[],[]]}; }
+/* '' = vazio; null = acorde que o pad não sabe tocar (acordes.js) */
+function acNormal(s){ return USCAcordes.normal(s); }
+function acVazio(){ return {c:'4/4', l:[[]]}; }
 /* No banco: {c, linhas:[{acordes:[…]},…]} — o Firestore não aceita lista dentro de lista. Na tela: {c, l:[[…],…]}. */
 /* Passagem automática (18/12/2026): por linha {n: repetições (0 = sempre, em loop), p: linha seguinte (-1 = fim)}; loop = Loop geral.
    No banco vai como linhas[i].rep / linhas[i].prox e loop (só quando usados). */
@@ -7278,6 +7331,7 @@ function acParaBanco(ac){
   var o={c:ac.c||'4/4', linhas:(ac.l||[]).map(function(l,i){
     var r=(ac.r||[])[i], x={acordes:l||[]};
     if(r&&r.n>0&&l&&l.length){ x.rep=r.n; x.prox=r.p>=0?r.p:-1; }
+    if((ac.nm||[])[i]) x.nome=ac.nm[i];
     return x;
   })};
   if(ac.loop) o.loop=true;
@@ -7285,7 +7339,7 @@ function acParaBanco(ac){
 }
 function acDoBanco(x){
   if(!x) return null;
-  if(Array.isArray(x.linhas)) return {c:x.c||'4/4', loop:!!x.loop, l:x.linhas.map(function(o){ return (o&&o.acordes)||[]; }),
+  if(Array.isArray(x.linhas)) return {c:x.c||'4/4', loop:!!x.loop, l:x.linhas.map(function(o){ return (o&&o.acordes)||[]; }), nm:x.linhas.map(function(o){ return String((o&&o.nome)||''); }),
     r:x.linhas.map(function(o){ var n=o&&+o.rep>0?Math.min(8,Math.round(+o.rep)):0; return {n:n, p:n&&o.prox>=0?+o.prox:-1}; })};
   if(Array.isArray(x.l)) return x;
   return null;
@@ -7331,9 +7385,11 @@ function abrirAcordes(btn){
   var ac=acDoCard(card), hist=null;
   if(!ac){ hist=acHistorico(nome); if(hist) ac=hist.ac; }
   _acRasc=JSON.parse(JSON.stringify(ac||acVazio()));
-  while(_acRasc.l.length<AC_LINHAS) _acRasc.l.push([]);
-  if(!Array.isArray(_acRasc.r)) _acRasc.r=[];
-  while(_acRasc.r.length<_acRasc.l.length) _acRasc.r.push({n:0,p:-1});
+  while(_acRasc.l.length>1&&!_acRasc.l[_acRasc.l.length-1].length) _acRasc.l.pop();
+  acAcertar();
+  var tot=0; _acRasc.l.forEach(function(l){ tot+=l.length; });
+  _acRasc.ab=_acRasc.l.map(function(l,i){ return i===0||tot<=16; });
+  cfaFechar(); cfaPreparar(card);
   document.getElementById('acLoop').checked=!!_acRasc.loop;
   document.getElementById('acNome').textContent=nome;
   document.getElementById('acComp').value=_acRasc.c||'4/4';
@@ -7345,18 +7401,36 @@ function abrirAcordes(btn){
 }
 function acStatus(t,erro){ var s=document.getElementById('acStatus'); s.textContent=t||''; s.className='ctx-status'+(erro?' erro':''); }
 function acCompassos(l){ var t=0; (l||[]).forEach(function(x){ t+=x.d; }); return t; }
+function acAcertar(){
+  var n=_acRasc.l.length;
+  if(!Array.isArray(_acRasc.r)) _acRasc.r=[]; if(!Array.isArray(_acRasc.nm)) _acRasc.nm=[]; if(!Array.isArray(_acRasc.ab)) _acRasc.ab=[];
+  while(_acRasc.r.length<n) _acRasc.r.push({n:0,p:-1});
+  while(_acRasc.nm.length<n) _acRasc.nm.push('');
+  while(_acRasc.ab.length<n) _acRasc.ab.push(true);
+}
+function acNomeLinha(k){ var nm=(_acRasc.nm[k]||'').trim(); return nm?(k+1)+' · '+eqEsc(nm):'Linha '+(k+1); }
 function acRender(){
   var h='';
   _acRasc.l.forEach(function(l,li){
-    var c=acCompassos(l);
-    h+='<div class="ac-linha" data-l="'+li+'"><div class="ac-lcab"><span class="ac-esq"><b>Linha '+(li+1)+'</b><button type="button" class="ac-ouvir" data-l="'+li+'" onclick="acOuvir('+li+')"'+(l.length?'':' disabled')+'><i class="fa-solid fa-play"></i> Ouvir</button></span><small>'+(l.length?acNumMeio(c)+' compasso'+(c>=2?'s':''):'vazia')+'</small></div><div class="ac-slots">';
+    var c=acCompassos(l), ab=_acRasc.ab[li]||!l.length;
+    h+='<div class="ac-linha" data-l="'+li+'"><div class="ac-lcab"><span class="ac-esq"><span class="ac-num">'+(li+1)+'</span><input class="ac-nome" type="text" maxlength="30" value="'+eqEsc(_acRasc.nm[li]||'')+'" placeholder="Nome (ex.: Refrão)" aria-label="Nome da linha '+(li+1)+'" oninput="acNomear('+li+',this.value)" onchange="acRender()"></span>'+
+      '<button type="button" class="ac-ouvir" data-l="'+li+'" onclick="acOuvir('+li+')"'+(l.length?'':' disabled')+'><i class="fa-solid fa-play"></i> Ouvir</button>'+
+      (l.length?'<button type="button" class="ac-ib" onclick="acAbrir('+li+')" aria-expanded="'+ab+'" aria-label="'+(ab?'Fechar':'Abrir')+' a linha"><i class="fa-solid fa-chevron-'+(ab?'up':'down')+'"></i></button>':'')+
+      (_acRasc.l.length>1?'<button type="button" class="ac-ib" onclick="acTirarLinha('+li+')" aria-label="Apagar a linha '+(li+1)+'"><i class="fa-solid fa-trash-can"></i></button>':'')+'</div>';
+    var tam=l.length?(l.length>1?l.length+' acordes · ':'')+acNumMeio(c)+' compasso'+(c>=2?'s':''):'Linha vazia';
+    if(!ab){
+      h+='<button type="button" class="ac-tira" onclick="acAbrir('+li+')" aria-label="Abrir a linha para editar">'+l.map(function(x,i){ return '<span data-i="'+i+'">'+eqEsc(x.a||'?')+(x.d!==1?'<small>'+(AC_NOME_DUR[String(x.d)]||'')+'</small>':'')+'</span>'; }).join('')+'</button>'+
+        '<div class="ac-sub" style="margin:.45rem .1rem 0"><span>'+tam+'</span></div></div>';
+      return;
+    }
+    h+='<div class="ac-sub"><span>'+tam+'</span>'+(l.length>2?'<span class="ac-todos">Todos com'+AC_DURS.map(function(d){ return '<button type="button" onclick="acDurTodos('+li+','+d+')" aria-label="Todos com '+AC_TXT_DUR[String(d)]+'">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</span>':'')+'</div><div class="ac-slots">';
     l.forEach(function(x,i){
-      h+='<div class="ac-slot" data-i="'+i+'"><button type="button" class="ac-x" onclick="acRemover('+li+','+i+')" aria-label="Tirar acorde"><i class="fa-solid fa-xmark"></i></button>'+
-        '<input type="text" maxlength="4" value="'+String(x.a||'').replace(/"/g,'')+'" placeholder="C" autocomplete="off" autocapitalize="characters" oninput="acDigitar('+li+','+i+',this)">'+
+      h+='<div class="ac-slot'+(acNormal(x.a)===null?' erro':'')+'" data-i="'+i+'"><button type="button" class="ac-x" onclick="acRemover('+li+','+i+')" aria-label="Tirar acorde"><i class="fa-solid fa-xmark"></i></button>'+
+        '<input type="text" maxlength="12" class="'+(String(x.a||'').length>4?'longo':'')+'" value="'+eqEsc(x.a||'')+'" placeholder="C" autocomplete="off" autocapitalize="characters" oninput="acDigitar('+li+','+i+',this)">'+
         '<div class="ac-dur" role="group" aria-label="Duração do acorde">'+AC_DURS.map(function(d){ return '<button type="button" class="'+(x.d===d?'on':d<x.d?'cheio':'')+'" aria-pressed="'+(x.d===d)+'" aria-label="'+AC_TXT_DUR[String(d)]+'" onclick="acDuracao('+li+','+i+','+d+')">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</div>'+
         '<span class="ac-durtx">'+(x.d===1.5?'1½ compasso':AC_TXT_DUR[String(x.d)]||'')+'<small>'+acTempos(x.d)+'</small></span></div>';
     });
-    if(l.length<6) h+='<button type="button" class="ac-add" onclick="acAdicionar('+li+')"><i class="fa-solid fa-plus"></i>Acorde</button>';
+    if(l.length<AC_MAX_ACORDES) h+='<button type="button" class="ac-add" onclick="acAdicionar('+li+')"><i class="fa-solid fa-plus"></i>Acorde</button>';
     h+='</div>';
     if(l.length){
       var r=_acRasc.r[li]||{n:0,p:-1}, op='<option value="0"'+(r.n?'':' selected')+'>Sempre (em loop)</option>';
@@ -7364,7 +7438,7 @@ function acRender(){
       h+='<div class="ac-regra"><label>Repetir<select onchange="acRegra('+li+',\'n\',this.value)">'+op+'</select></label>';
       if(r.n){
         var dp='';
-        _acRasc.l.forEach(function(x,k){ if(x&&x.length) dp+='<option value="'+k+'"'+(r.p===k?' selected':'')+'>Linha '+(k+1)+(k===li?' (de novo)':'')+'</option>'; });
+        _acRasc.l.forEach(function(x,k){ if(x&&x.length) dp+='<option value="'+k+'"'+(r.p===k?' selected':'')+'>'+acNomeLinha(k)+(k===li?' (de novo)':'')+'</option>'; });
         dp+='<option value="-1"'+(r.p<0?' selected':'')+'>'+(_acRasc.loop?'Fim (volta ao início)':'Fim (para)')+'</option>';
         h+='<label>depois vai para<select onchange="acRegra('+li+',\'p\',this.value)">'+dp+'</select></label>';
       }
@@ -7372,8 +7446,24 @@ function acRender(){
     }
     h+='</div>';
   });
+  if(_acRasc.l.length<AC_MAX_LINHAS) h+='<button type="button" class="ac-mais" onclick="acNovaLinha()"><i class="fa-solid fa-plus"></i> Adicionar linha</button>';
   document.getElementById('acLinhas').innerHTML=h;
   if(typeof acpBotoes==='function') acpBotoes();
+}
+function acNomear(li,v){ _acRasc.nm[li]=v; }
+function acAbrir(li){ _acRasc.ab[li]=!_acRasc.ab[li]; acRender(); }
+function acDurTodos(li,d){ _acRasc.l[li].forEach(function(x){ x.d=d; }); acRender(); }
+function acNovaLinha(){
+  if(_acRasc.l.length>=AC_MAX_LINHAS) return;
+  _acRasc.l.push([]); acAcertar(); acRender();
+  var ls=document.querySelectorAll('#acLinhas .ac-linha'); if(ls.length) ls[ls.length-1].scrollIntoView({block:'center',behavior:'smooth'});
+}
+/* apaga a linha e acerta para onde as outras vão */
+function acTirarLinha(li){
+  if(typeof acpParar==='function') acpParar();
+  ['l','r','nm','ab'].forEach(function(k){ _acRasc[k].splice(li,1); });
+  _acRasc.r.forEach(function(r){ if(r.p===li){ r.p=-1; } else if(r.p>li) r.p--; });
+  acRender();
 }
 function acRegra(li,k,v){
   var r=_acRasc.r[li]||(_acRasc.r[li]={n:0,p:-1}); v=parseInt(v,10);
@@ -7384,29 +7474,29 @@ function acRegra(li,k,v){
   acRender();
 }
 function acLoopMudou(){ _acRasc.loop=document.getElementById('acLoop').checked; acRender(); }
-function acDigitar(li,i,inp){ _acRasc.l[li][i].a=inp.value; inp.closest('.ac-slot').classList.remove('erro'); }
+function acDigitar(li,i,inp){ _acRasc.l[li][i].a=inp.value; inp.closest('.ac-slot').classList.remove('erro'); inp.classList.toggle('longo',inp.value.length>4); }
 function acDuracao(li,i,d){ _acRasc.l[li][i].d=d; acRender(); }
 function acRemover(li,i){ _acRasc.l[li].splice(i,1); if(!_acRasc.l[li].length&&_acRasc.r[li]) _acRasc.r[li]={n:0,p:-1}; acRender(); }
 function acAdicionar(li){
-  var l=_acRasc.l[li]; if(l.length>=6) return;
+  var l=_acRasc.l[li]; if(l.length>=AC_MAX_ACORDES) return; _acRasc.ab[li]=true;
   l.push({a:'', d:l.length?l[l.length-1].d:1}); acRender();
   var s=document.querySelectorAll('.ac-linha[data-l="'+li+'"] .ac-slot input'); if(s.length) s[s.length-1].focus();
 }
-function acLimpar(){ _acRasc.l=[[],[],[],[]]; _acRasc.r=[]; while(_acRasc.r.length<AC_LINHAS) _acRasc.r.push({n:0,p:-1}); _acRasc.loop=false; document.getElementById('acLoop').checked=false; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
+function acLimpar(){ if(typeof acpParar==='function') acpParar(); _acRasc.l=[[]]; _acRasc.r=[]; _acRasc.nm=[]; _acRasc.ab=[true]; acAcertar(); _acRasc.loop=false; document.getElementById('acLoop').checked=false; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
 function acFechar(){ if(typeof acpParar==='function') acpParar(); document.getElementById('modalAcordes').classList.add('oculto'); _acCard=null; _acRasc=null; }
 function acSalvar(){
   if(!_acCard||!_acRasc) return;
-  var ruim=0, saida={c:document.getElementById('acComp').value||'4/4', l:[]};
+  var ruim=0, saida={c:document.getElementById('acComp').value||'4/4', l:[], nm:[]};
   _acRasc.l.forEach(function(l,li){
     var nova=[];
     l.forEach(function(x,i){
       var a=acNormal(x.a);
-      if(a===null){ ruim++; var el=document.querySelector('.ac-linha[data-l="'+li+'"] .ac-slot[data-i="'+i+'"]'); if(el) el.classList.add('erro'); }
+      if(a===null){ ruim++; if(!_acRasc.ab[li]){ _acRasc.ab[li]=true; acRender(); } var el=document.querySelector('.ac-linha[data-l="'+li+'"] .ac-slot[data-i="'+i+'"]'); if(el) el.classList.add('erro'); }
       else if(a) nova.push({a:a, d:AC_DURS.indexOf(x.d)>-1?x.d:1});
     });
-    saida.l.push(nova);
+    saida.l.push(nova); saida.nm.push(nova.length?String(_acRasc.nm[li]||'').trim().slice(0,30):'');
   });
-  if(ruim){ acStatus('Use só acordes maiores ou menores, como C, Am, F#, Bbm. Corrija os marcados em vermelho.', true); return; }
+  if(ruim){ acStatus('Não reconheci os acordes marcados em vermelho. Escreva como C, F#m, A4, Bm7, F7M ou D/F#.', true); return; }
   /* passagem automática: só vale em linha com acordes; se apontar para uma linha que ficou vazia, avisa */
   var regraRuim='';
   saida.r=saida.l.map(function(l,li){
@@ -7435,6 +7525,95 @@ document.addEventListener('change', function(e){ if(e.target && e.target.classLi
   var f=window[n]; if(typeof f!=='function') return;
   window[n]=function(){ var r=f.apply(this,arguments); try{ acResumirTodos(); }catch(e){} return r; };
 });
+/* ══ PUXAR DA CIFRA (22/12/2026) — lê a cifra da música (texto salvo, Google Docs, Word ou PDF do Drive, arquivo ou texto colado)
+   e mostra as partes encontradas. O líder escolhe, e elas viram um RASCUNHO no editor: nada é salvo sozinho.
+   A cifra não diz a duração, então todo acorde entra com 1 compasso. ══ */
+var CFA={partes:null, tom:null, n:0, de:'', bemol:false};
+function cfaEl(){ return document.getElementById('cfa'); }
+function cfaFechar(){ cfaEl().hidden=true; cfaEl().innerHTML=''; document.getElementById('acCorpo').hidden=false; }
+function cfaVer(h){ var e=cfaEl(); e.innerHTML=h; e.hidden=false; document.getElementById('acCorpo').hidden=true; e.scrollIntoView({block:'nearest'}); }
+function cfaCab(t){ return '<div class="cfa-cab"><b>'+t+'</b><button type="button" class="ac-ib" onclick="cfaFechar()" aria-label="Voltar para as linhas"><i class="fa-solid fa-xmark"></i></button></div>'; }
+function cfaIdDrive(u){ var m=/\/(?:document|file)\/d\/([\w-]{15,})/.exec(u||'')||/[?&]id=([\w-]{15,})/.exec(u||''); return m?m[1]:''; }
+function cfaPreparar(card){
+  var k=card.dataset.cifraKey, tem=(k&&cifrasMap[k])||cfaIdDrive((card.querySelector('.linkCifra')||{}).value);
+  document.getElementById('cfaSub').textContent=tem?'Lê a cifra desta música e monta um rascunho das linhas':'Abra um arquivo ou cole a cifra para montar um rascunho das linhas';
+}
+/* qualquer arquivo do Drive com link liberado: Google Docs sai como texto; Word e PDF são lidos aqui */
+function cfaDoDrive(id){
+  var base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id), k='&supportsAllDrives=true&key='+GOOGLE_API_KEY;
+  function ok(r){ if(!r.ok){ var e=new Error('sem acesso'); e.status=r.status; throw e; } return r; }
+  return fetch(base+'?fields=name,mimeType'+k).then(ok).then(function(r){ return r.json(); }).then(function(f){
+    var p=f.mimeType==='application/vnd.google-apps.document'
+      ? fetch(base+'/export?mimeType=text%2Fplain&key='+GOOGLE_API_KEY).then(ok).then(function(r){ return r.text(); })
+      : fetch(base+'?alt=media'+k).then(ok).then(function(r){ return r.arrayBuffer(); }).then(USCCifra.deArquivo);
+    return p.then(function(t){ return {nome:f.name||'cifra', texto:t}; });
+  });
+}
+function cfaAbrir(){
+  if(!_acCard) return;
+  if(typeof acpParar==='function') acpParar();
+  var link=(_acCard.querySelector('.linkCifra')||{}).value||'', id=cfaIdDrive(link), k=_acCard.dataset.cifraKey, salvo=k&&cifrasMap[k], card=_acCard;
+  if(!id&&!(salvo&&salvo.texto)){ cfaOutra(''); return; }
+  cfaVer(cfaCab('Lendo a cifra…')+'<p><i class="fa-solid fa-circle-notch fa-spin"></i> Só um instante.</p>');
+  var p=salvo&&salvo.texto?Promise.resolve({nome:'texto da cifra salvo na música',texto:salvo.texto}):cfaDoDrive(id);
+  p.then(function(d){ if(_acCard===card&&!cfaEl().hidden) cfaUsarTexto(d.texto,d.nome); }).catch(function(e){
+    if(_acCard!==card||cfaEl().hidden) return;
+    cfaOutra(e&&(e.status===403||e.status===404)?'Não consegui abrir o arquivo da cifra. No Google Drive, deixe-o como “Qualquer pessoa com o link”, ou use uma das opções abaixo.':String((e&&e.message)||e));
+  });
+}
+function cfaOutra(erro){
+  cfaVer(cfaCab('De onde vem a cifra?')+(erro?'<p class="erro">'+eqEsc(erro)+'</p>':'')+
+    '<div class="cfa-fonte"><button type="button" class="btn-modal-cancel" onclick="document.getElementById(\'cfaArq\').click()"><i class="fa-solid fa-file-arrow-up"></i> Abrir arquivo</button><input type="file" id="cfaArq" accept=".pdf,.docx,.txt,application/pdf,text/plain" hidden onchange="cfaArquivo(this)"></div>'+
+    '<p>PDF com texto, Word (.docx) ou .txt. Ou cole a cifra aqui, com os acordes em cima da letra:</p><textarea id="cfaTx" spellcheck="false" aria-label="Texto da cifra"></textarea>'+
+    '<div class="modal-btns"><button type="button" class="btn-modal-cancel" onclick="cfaFechar()">Voltar</button><button type="button" class="btn-modal-save" onclick="cfaUsarTexto(document.getElementById(\'cfaTx\').value,\'texto colado\')">Ler acordes</button></div>');
+}
+function cfaArquivo(inp){
+  var f=inp.files&&inp.files[0]; if(!f) return;
+  cfaVer(cfaCab('Lendo a cifra…')+'<p><i class="fa-solid fa-circle-notch fa-spin"></i> '+eqEsc(f.name)+'</p>');
+  f.arrayBuffer().then(USCCifra.deArquivo).then(function(t){ cfaUsarTexto(t,f.name); }).catch(function(e){ cfaOutra(String((e&&e.message)||e)); });
+}
+function cfaUsarTexto(t,nome){
+  var r=USCCifra.analisar(t);
+  if(!r.partes.length){ cfaOutra('Não achei acordes nesse texto. Os acordes precisam estar em linhas separadas, em cima da letra.'); return; }
+  CFA.partes=r.partes.map(function(p){ p.ok=p.ac.length>1; return p; }); CFA.tom=r.tom; CFA.de=nome; CFA.n=0;
+  /* tom da música diferente do tom da cifra: sugere passar para o da música (Bm e D são os mesmos acordes) */
+  var m=/^\s*([A-Ga-g])([#b]?)(m(?!aj))?/.exec((_acCard.querySelector('.tomMusica')||{}).value||'');
+  if(m&&r.tom){
+    var pc=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1].toUpperCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+(m[3]?3:0)+12)%12;
+    CFA.n=(pc-r.tom.pc+12)%12; CFA.alvo=m[0].trim(); CFA.bemol=m[2]==='b'||[5,10,3,8].indexOf(pc)>-1; CFA.dif=CFA.n;
+  } else CFA.dif=0;
+  cfaMostrar();
+}
+function cfaMostrar(){
+  var tem=_acRasc.l.some(function(l){ return l.length; });
+  var h=cfaCab('Achei '+CFA.partes.length+(CFA.partes.length>1?' partes':' parte')+' na cifra')+
+    '<p>'+eqEsc(CFA.de)+'. Marque as que você quer usar. Cada uma vira uma linha para você revisar.</p>';
+  if(CFA.dif) h+='<label class="cfa-tom"><span>A cifra parece estar em <b>'+CFA.tom.nome+'</b> e a música está em <b>'+eqEsc(CFA.alvo)+'</b>.</span><select onchange="CFA.n=+this.value;cfaMostrar()"><option value="'+CFA.dif+'"'+(CFA.n?' selected':'')+'>Passar para '+eqEsc(CFA.alvo)+'</option><option value="0"'+(CFA.n?'':' selected')+'>Manter como está</option></select></label>';
+  h+=CFA.partes.map(function(p,i){
+    var inf=[]; if(p.x>1) inf.push('aparece '+p.x+' vezes'); if(p.v>1) inf.push('repete '+p.v+'×');
+    return '<label class="cfa-parte"><input type="checkbox"'+(p.ok?' checked':'')+' onchange="CFA.partes['+i+'].ok=this.checked;cfaBotao()"><div><b>'+eqEsc(p.nome)+'</b>'+(inf.length?'<em>'+inf.join(' · ')+'</em>':'')+
+      '<div class="cfa-ac">'+p.ac.map(function(a){ return '<span>'+eqEsc(USCCifra.transpor(a,CFA.n,CFA.bemol))+'</span>'; }).join('')+'</div></div></label>';
+  }).join('');
+  h+='<button type="button" class="cfa-lk" onclick="cfaOutra(\'\')">Usar outro arquivo ou colar o texto</button>'+
+    (tem?'<p style="margin-top:.4rem">As linhas que já estão no editor serão trocadas por estas. Se mudar de ideia, toque em Cancelar no editor.</p>':'')+
+    '<div class="modal-btns"><button type="button" class="btn-modal-cancel" onclick="cfaFechar()">Voltar</button><button type="button" class="btn-modal-save" id="cfaOk" onclick="cfaUsar()"></button></div>';
+  var box=document.querySelector('#modalAcordes .modal-box'), y=box.scrollTop; cfaVer(h); box.scrollTop=y; cfaBotao();
+}
+function cfaBotao(){ var n=CFA.partes.filter(function(p){ return p.ok; }).length, b=document.getElementById('cfaOk'); b.disabled=!n; b.textContent=n?'Usar '+n+(n>1?' partes':' parte'):'Escolha uma parte'; }
+function cfaUsar(){
+  var l=[], nm=[];
+  CFA.partes.forEach(function(p){
+    if(!p.ok) return;
+    for(var i=0;i<p.ac.length&&l.length<AC_MAX_LINHAS;i+=AC_MAX_ACORDES){
+      l.push(p.ac.slice(i,i+AC_MAX_ACORDES).map(function(a){ return {a:USCCifra.transpor(a,CFA.n,CFA.bemol), d:1}; }));
+      nm.push(p.nome.slice(0,30-(i?5:0))+(i?' (2)':''));
+    }
+  });
+  _acRasc.l=l; _acRasc.nm=nm; _acRasc.r=[]; _acRasc.ab=l.map(function(x,i){ return i===0; }); acAcertar();
+  cfaFechar(); acRender(); acStatus('');
+  document.getElementById('acHist').textContent='Rascunho da cifra. Todo acorde entrou com 1 compasso: ajuste a duração, toque em Ouvir e depois em Salvar.';
+  document.getElementById('acHist').scrollIntoView({block:'nearest'});
+}
 /* ══ OUVIR LINHA (12/2026) — o líder confere a sequência antes de publicar, com os mesmos sons do portal
    (pads/<som>_<base>_maior|menor.mp3; som = o último escolhido no portal neste aparelho, ou Aurora).
    Toca a linha em volta, no BPM e compasso do editor; mudanças feitas durante a escuta entram no próximo acorde. ══ */
@@ -7448,12 +7627,6 @@ function acpCtx(){
   }
   if(ACP.ctx.state!=='running'&&ACP.ctx.resume) ACP.ctx.resume();
   return ACP.ctx;
-}
-function acpInfo(a){
-  var m=/^([A-G])([#b]?)(m?)$/.exec(a||''); if(!m) return null;
-  var pcs={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, pc=(pcs[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12;
-  var b=pc===11?['C',-1]:pc<=2?['C',pc]:pc<=6?['E',pc-4]:['Gs',pc-8];
-  return {chave:b[0]+'_'+(m[3]?'menor':'maior'), st:b[1]};
 }
 function acpBuf(chave){
   var k=ACP.som+'_'+chave;
@@ -7475,18 +7648,11 @@ function acpCompasso(){
   return bat*60/bpm;
 }
 function acpTocarAcorde(a,t){
-  var info=acpInfo(a), buf=ACP.bufs&&ACP.bufs[info.chave];
   if(a===ACP.ultimo&&ACP.voz) return;
   ACP.ultimo=a;
   var ctx=ACP.ctx, velha=ACP.voz;
-  if(velha){ velha.g.gain.cancelScheduledValues(t); velha.g.gain.setTargetAtTime(0,t,.45); try{ velha.src.stop(t+4); }catch(e){} }
-  if(!buf){ ACP.voz=null; return; }
-  var g=ctx.createGain(); g.gain.value=0; g.connect(ACP.bus);
-  var src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; src.loopStart=.5; src.loopEnd=.5+ACP_LACO;
-  src.playbackRate.value=Math.pow(2,info.st/12); src.connect(g);
-  var t0=Math.max(t-.03,ctx.currentTime); src.start(t0,.5+Math.random()*(ACP_LACO-2));
-  g.gain.setValueAtTime(0,t0); g.gain.setTargetAtTime(1,t0,.04);
-  ACP.voz={g:g,src:src};
+  if(velha) velha.soltar(t);
+  ACP.voz=USCAcordes.voz(ctx,ACP.bus,a,t,function(k){ return ACP.bufs&&ACP.bufs[k]; });
 }
 function acpAgendar(){
   if(ACP.linha<0) return;
@@ -7510,8 +7676,8 @@ function acpVisual(){
     var chave=ev?ev.l+':'+ev.i:'';
     if(chave!==ultimo){
       ultimo=chave;
-      document.querySelectorAll('#acLinhas .ac-slot.soando').forEach(function(s){ s.classList.remove('soando'); });
-      if(ev){ var s=document.querySelector('#acLinhas .ac-linha[data-l="'+ev.l+'"] .ac-slot[data-i="'+ev.i+'"]'); if(s) s.classList.add('soando'); }
+      document.querySelectorAll('#acLinhas .soando').forEach(function(s){ s.classList.remove('soando'); });
+      if(ev){ var s=document.querySelector('#acLinhas .ac-linha[data-l="'+ev.l+'"] [data-i="'+ev.i+'"]'); if(s) s.classList.add('soando'); }
     }
     ACP.raf=requestAnimationFrame(q);
   }
@@ -7533,7 +7699,7 @@ function acOuvir(li){
   var ctx=acpCtx();
   try{ var s=localStorage.getItem('usc_pad_som'); ACP.som=ACP_SONS.indexOf(s)>-1?s:'aurora'; }catch(e){ ACP.som='aurora'; }
   /* todos os arquivos que a linha pode usar (inclusive os acordes da linha toda) */
-  var chaves={}; (_acRasc.l[li]||[]).forEach(function(x){ var a=acNormal(x.a), inf=a&&acpInfo(a); if(inf) chaves[inf.chave]=1; });
+  var chaves={}; (_acRasc.l[li]||[]).forEach(function(x){ var a=acNormal(x.a); if(a) USCAcordes.chaves(a).forEach(function(k){ chaves[k]=1; }); });
   var ks=Object.keys(chaves);
   ACP.carregando=li; acpBotoes();
   Promise.all(ks.map(acpBuf)).then(function(bs){
@@ -7552,10 +7718,10 @@ function acpParar(){
   ACP.carregando=-1;
   if(ACP.linha>=0||ACP.voz){
     clearInterval(ACP.timer); cancelAnimationFrame(ACP.raf);
-    if(ACP.voz&&ACP.ctx){ var t=ACP.ctx.currentTime; ACP.voz.g.gain.cancelScheduledValues(t); ACP.voz.g.gain.setTargetAtTime(0,t,.35); try{ ACP.voz.src.stop(t+3); }catch(e){} }
+    if(ACP.voz&&ACP.ctx) ACP.voz.soltar(ACP.ctx.currentTime,.35);
   }
   ACP.linha=-1; ACP.voz=null; ACP.ultimo=''; ACP.ev=[];
-  document.querySelectorAll('#acLinhas .ac-slot.soando').forEach(function(s){ s.classList.remove('soando'); });
+  document.querySelectorAll('#acLinhas .soando').forEach(function(s){ s.classList.remove('soando'); });
   acpBotoes();
 }
 </script>

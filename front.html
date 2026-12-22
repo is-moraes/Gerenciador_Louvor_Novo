@@ -760,6 +760,7 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .pad-box:not(.modo-seq) .seq-vista{display:none}
 .seq-palco{display:flex;flex-direction:column;align-items:center;padding:.9rem 1.2rem .3rem}
 .seq-acorde{font:800 4.4rem/1 var(--fd);color:#fff;letter-spacing:-.02em;text-shadow:0 6px 34px color-mix(in srgb,var(--c1) 60%,transparent)}
+.seq-acorde.longo{font-size:3.1rem;line-height:4.4rem}
 .seq-acorde.bate{animation:seqBate .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes seqBate{from{transform:scale(1.07)}to{transform:none}}
 .seq-prox{min-height:1.1rem;margin-top:.45rem;font:700 .78rem var(--fd);color:rgba(233,237,246,.55);letter-spacing:.03em;text-align:center}
@@ -772,7 +773,12 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
   border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);color:#e9edf6;cursor:pointer;text-align:left;font-family:var(--fd);transition:border-color .15s,background .15s}
 .seq-linha:active{transform:scale(.985)}
 .sl-n{flex-shrink:0;width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:800 .82rem var(--fd);background:rgba(255,255,255,.08);color:rgba(233,237,246,.72)}
-.sl-acordes{flex:1;min-width:0;display:flex;gap:4px}
+.sl-corpo{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35rem}
+.sl-nome{font:700 .74rem var(--fd);color:rgba(233,237,246,.72);padding-right:3.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-acordes{min-width:0;display:flex;gap:4px}
+.sl-acordes.muitos{flex-wrap:wrap}
+.sl-acordes.muitos .sl-a{flex-basis:40px;height:30px;font-size:.82rem;max-width:120px}
+.sl-a.longo{font-size:.76rem!important;letter-spacing:-.02em}
 .sl-a{flex:1 1 0;min-width:0;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.06);font:800 .92rem var(--fd);white-space:nowrap;overflow:hidden;transition:background .1s,color .1s}
 .sl-a.agora{background:linear-gradient(135deg,var(--c1),var(--c2));color:#0b0e16}
 .seq-linha.escolhida{border-color:rgba(255,255,255,.22)}
@@ -796,6 +802,19 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .seq-dica{margin:.55rem 1.4rem 0;font-size:.72rem;line-height:1.4;color:rgba(233,237,246,.45);text-align:center}
 @media (prefers-reduced-motion:reduce){.seq-acorde.bate,.seq-linha.fila{animation:none}}
 .pad-box.modo-seq .pad-som{margin-top:.9rem}
+.pad-box.modo-seq .pad-acoes{position:sticky;bottom:0;z-index:3;display:flex;gap:.55rem;margin:.2rem 0 0;padding:1.3rem 1.1rem .8rem;background:linear-gradient(180deg,transparent,#0f1219 26%)}
+.pad-box.modo-seq .pad-acoes .metro-play{margin:0;width:auto;flex:1 1 0;min-width:0;padding:0 .7rem}
+.pad-box.modo-seq .pad-acoes .metro-play span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad-box:not(.modo-seq) #seqMinBtn,#seqMinBtn[hidden]{display:none}
+/* ministração: pad no tom e o botão que faz a contagem e começa a música */
+.pad-acoes .metro-play.leve{background:#232a3b;color:#e9edf6;box-shadow:0 8px 22px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.14)}
+.pad-box.modo-seq .pad-acoes .metro-play.curto{flex:0 0 104px}
+.pad-acoes .metro-play.comecar{background:linear-gradient(135deg,#ffd76a,#ff9f43);color:#231400;animation:seqChama 1.9s ease-in-out infinite}
+@keyframes seqChama{50%{box-shadow:0 0 0 7px rgba(255,190,80,.2),0 10px 30px rgba(255,170,60,.35)}}
+.seq-acorde.conta{font-size:6.2rem;line-height:4.4rem;color:#ffd76a;text-shadow:0 0 44px rgba(255,190,80,.55)}
+.seq-acorde.conta.bate{animation:seqConta .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes seqConta{from{transform:scale(1.5);opacity:.2}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pad-acoes .metro-play.comecar,.seq-acorde.conta.bate{animation:none}}
 .pad-op{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;padding:.75rem;border-radius:16px;border:1px solid rgba(255,255,255,.08);
   background:rgba(255,255,255,.035);color:#e9edf6;text-align:left;cursor:pointer;font-family:var(--fd);position:relative}
 .pad-op .po-cor{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6),transparent 40%),radial-gradient(circle,var(--o1),var(--o2) 80%);
@@ -2471,7 +2490,7 @@ function padEscolher(id){
   if(id === PAD.som){ padFecharLista(); return; }
   PAD.som = id; try{ localStorage.setItem('usc_pad_som', id); }catch(e){}
   if(PAD.modo === 'seq') seqSomMudou();
-  else if(PAD.tocando) padTrocar(); /* troca suave, sem cortar */
+  if(PAD.tocando) padTrocar(); /* troca suave, sem cortar */
   padTela(); padFecharLista();
 }
 function padAbrirLista(){
@@ -2509,7 +2528,7 @@ function fecharPad(e){
 }
 
 /* ══ SEQUENCIADOR DE ACORDES (12/2026) — para igrejas sem tecladista.
-   O líder monta no gerenciador até 4 linhas por música (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],…]}).
+   O líder monta no gerenciador quantas linhas a música precisar (m.acordes = {c:'4/4', l:[[{a:'C',d:1},…],…]}).
    Aqui o pad toca os acordes no tempo (BPM da música). Tocar em outra linha deixa ela na fila:
    ela entra quando a linha atual completar a volta. Tudo é agendado no relógio do áudio.
    Sons: pads/<som>_<base>_maior.mp3 e _menor.mp3 (0,5 s + laço de 16 s + 0,5 s). Nomes sem diferença só de
@@ -2517,7 +2536,7 @@ function fecharPad(e){
    Sem os arquivos, toca um acorde sintetizado de reserva. ══ */
 var SEQ_LACO = 16, SEQ_BATIDAS = {'2/4':2, '3/4':3, '4/4':4, '6/8':6};
 var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, inicio:-1, fimT:0, tocando:false, carregando:false, prox:null, ev:[], timer:0, raf:0,
-           voz:null, ultimo:'', bufs:null, somAtivo:null, ciclo:0, cicloDur:0, k:0, vis:'', entrada:null,
+           voz:null, ultimo:'', bufs:null, somAtivo:null, cont:null, ciclo:0, cicloDur:0, k:0, vis:'', entrada:null,
            fade:(function(){ try{ var f = parseFloat(localStorage.getItem('usc_seq_fade')); return f > 0 && f <= 4 ? f : 0; }catch(e){ return 0; } })()};
 var _docPortal = null;
 function acTemSeq(ac){ return !!(ac && ac.l && ac.l.some(function(l){ return l && l.length; })); }
@@ -2526,6 +2545,7 @@ function acDoBanco(x){
   if(!x) return null;
   if(Array.isArray(x.linhas)) return {c:x.c || '4/4', loop:!!x.loop,
     l:x.linhas.map(function(o){ return (o && o.acordes) || []; }),
+    nm:x.linhas.map(function(o){ return String((o && o.nome) || ''); }),
     r:x.linhas.map(function(o){ var n = o && +o.rep > 0 ? Math.min(8, Math.round(+o.rep)) : 0; return {n:n, p:n && o.prox >= 0 ? +o.prox : -1}; })};
   if(Array.isArray(x.l)) return x;
   return null;
@@ -2537,6 +2557,7 @@ function seqRegra(l){
   if(p >= 0 && !(SEQ.ac.l[p] && SEQ.ac.l[p].length)) p = -1;
   return {n:n, p:p};
 }
+function seqNome(l){ var n = SEQ.ac && SEQ.ac.nm && SEQ.ac.nm[l]; return n || 'linha ' + (l + 1); }
 function seqTemRegras(){ return !!(SEQ.ac && SEQ.ac.l.some(function(l, i){ return l && l.length && seqRegra(i).n; })); }
 /* para onde vai depois das repetições: linha, ou -1 = fim */
 function seqDestino(rg){
@@ -2562,19 +2583,12 @@ function acordesDe(m){
   return melhor && acTemSeq(melhor.ac) ? melhor.ac : null;
 }
 function seqDisponivel(m){ return !!(_recursos.acordes && acordesDe(m)); }
-function seqAcordeInfo(a){
-  var m = /^([A-G])([#b]?)(m?)$/.exec(a || ''); if(!m) return null;
-  var pcs = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
-  return {pc:(pcs[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12, q:m[3] ? 'm' : 'M'};
-}
-function seqQual(q){ return q === 'm' ? 'menor' : 'maior'; }
 function seqCompasso(){ return (SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4) * 60 / SEQ.bpm; }
 function seqBatidasPorCompasso(){ return SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4; }
-/* arquivos de que a sequência precisa, para o som escolhido */
+/* arquivos de que a sequência precisa, para o som escolhido (a receita de cada acorde está em acordes.js) */
 function seqChaves(){
   var k = {};
-  (SEQ.ac ? SEQ.ac.l : []).forEach(function(l){ (l || []).forEach(function(x){
-    var a = seqAcordeInfo(x.a); if(a) k[padBaseDe(a.pc)[0] + '_' + seqQual(a.q)] = 1; }); });
+  (SEQ.ac ? SEQ.ac.l : []).forEach(function(l){ (l || []).forEach(function(x){ USCAcordes.chaves(x.a).forEach(function(c){ k[c] = 1; }); }); });
   return Object.keys(k);
 }
 function seqCarregar(som){
@@ -2583,34 +2597,9 @@ function seqCarregar(som){
     var o = {}; ks.forEach(function(k, i){ o[som.arq + '_' + k] = bs[i]; }); return o;
   });
 }
-/* uma voz de acorde que entra no tempo t e sai quando o próximo acorde chega */
+/* uma voz de acorde que entra no tempo t e sai quando o próximo acorde chega (sem os arquivos, toca sintetizado) */
 function seqVoz(som, nome, t, bufs){
-  var ctx = PAD.ctx, a = seqAcordeInfo(nome), base = padBaseDe(a.pc);
-  var g = ctx.createGain(); g.gain.value = 0; g.connect(SEQ.entrada || PAD.direto);
-  var buf = bufs && bufs[som.arq + '_' + base[0] + '_' + seqQual(a.q)];
-  if(buf){
-    var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = .5; src.loopEnd = .5 + SEQ_LACO;
-    src.playbackRate.value = Math.pow(2, base[1] / 12);
-    src.connect(g);
-    var t0 = Math.max(t - .03, ctx.currentTime);
-    src.start(t0, .5 + Math.random() * (SEQ_LACO - 2));
-    g.gain.setValueAtTime(0, t0); g.gain.setTargetAtTime(1, t0, .04);
-    return {soltar: function(t2, tc){
-      t2 = Math.max(t2, ctx.currentTime);
-      g.gain.cancelScheduledValues(t2); g.gain.setTargetAtTime(0, t2, tc || .45);
-      try{ src.stop(t2 + (tc || .45) * 8); }catch(e){}
-      setTimeout(function(){ try{ g.disconnect(); }catch(e){} }, (t2 - ctx.currentTime + (tc || .45) * 8 + .5) * 1000);
-    }};
-  }
-  /* reserva: acorde sintetizado (tônica, quinta, oitava e terça) */
-  try{ g.disconnect(); }catch(e){}
-  var terca = a.q === 'm' ? 3 : 4, raiz = 45 + ((a.pc - 9 + 12) % 12), v = null, vivo = true;
-  var preset = {vol:1.2, camadas:[{tipo:'triangle', notas:[0,7,12,12+terca], det:[-5,5], g:.05}, {tipo:'sine', notas:[-12,24+terca], g:.05}],
-                filtro:{f:1800, q:.5, lfo:[.07,300]}, molhado:.8, seco:.5};
-  var ini = setTimeout(function(){ if(vivo) v = padCriar(preset, raiz); }, Math.max(0, (t - ctx.currentTime) * 1000 - 30));
-  return {soltar: function(t2, tc){
-    setTimeout(function(){ vivo = false; clearTimeout(ini); if(v) v.parar((tc || .45) * 4); }, Math.max(0, (t2 - ctx.currentTime) * 1000));
-  }};
+  return USCAcordes.voz(PAD.ctx, SEQ.entrada || PAD.direto, nome, t, function(c){ return bufs && bufs[som.arq + '_' + c]; });
 }
 function seqAcorde(nome, t){
   var som = SEQ.somAtivo || padSom(), chave = som.id + '|' + nome;
@@ -2622,6 +2611,10 @@ function seqAcorde(nome, t){
 /* agenda os próximos acordes um pouco à frente (mais à frente se a tela estiver em segundo plano) */
 function seqAgendar(){
   if(!SEQ.tocando) return;
+  if(SEQ.cont){                                          /* o pad da ministração começa a sair um pouco antes, para o 1º acorde aparecer na cabeça do tempo */
+    if(PAD.tocando && PAD.ctx.currentTime >= SEQ.cont.go - Math.min(.3, SEQ.cont.passo / 2)) padParar(1.2);
+    if(PAD.ctx.currentTime >= SEQ.cont.go + .25){ SEQ.cont = null; padTela(); }
+  }
   var ctx = PAD.ctx, lim = ctx.currentTime + (document.hidden ? 2.5 : .2), n = 0;
   if(!SEQ.prox){ if(SEQ.fimT && ctx.currentTime >= SEQ.fimT) seqParar(2, false, true); return; }
   while(SEQ.prox && SEQ.prox.t < lim && n++ < 48){
@@ -2682,19 +2675,34 @@ function seqFimEm(t){
   } else v.soltar(t, .5);
 }
 function seqPrimeiraLinha(){ var l = SEQ.ac ? SEQ.ac.l : []; for(var i = 0; i < l.length; i++) if(l[i] && l[i].length) return i; return 0; }
-function seqTocar(l){
+/* MINISTRAÇÃO (22/12/2026): enquanto o ministro fala, o pad fica parado no tom da música (tônica e quinta).
+   "Começar música" conta 3, 2, 1, Go! no BPM: são 4 tempos (em 4/4, um compasso inteiro) e a sequência entra no tempo 1
+   logo depois do Go!. As bolinhas já mostram em que tempo do compasso a contagem está. Só na tela, sem som. */
+function seqMinistrar(){
+  if(SEQ.tocando || SEQ.carregando) return;
+  if(PAD.tocando){ padParar(2.5); seqRender(); return; }
+  if(!PAD.info){ var a = USCAcordes.ler(SEQ.ac.l[SEQ.sel][0].a); if(a) PAD.info = padTom(a.nome.replace(/^([A-G][#b]?m?(?!aj)).*$/, '$1')); }
+  padTocar(); seqRender();
+}
+/* no 6/8 o BPM conta 6 pulsos: a contagem anda de 3 em 3 */
+function seqPassoContagem(){ return 60 / SEQ.bpm * (SEQ.ac.c === '6/8' ? 3 : 1); }
+function seqTocar(l, contar){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
   var ctx = padMontar();
-  if(PAD.tocando) padParar(1);
+  if(PAD.tocando && !contar) padParar(1);
   SEQ.sel = l; SEQ.carregando = true; padTela();
   var som = padSom();
   var inicia = function(bufs){
     if(!SEQ.carregando) return;                          /* pararam enquanto carregava */
     SEQ.carregando = false; SEQ.tocando = true; SEQ.bufs = bufs; SEQ.somAtivo = som;
     SEQ.fila = -1; SEQ.ultimo = ''; SEQ.ev = []; SEQ.voz = null; SEQ.inicio = SEQ.sel; SEQ.fimT = 0;
-    SEQ.prox = {l:SEQ.sel, i:0, t:ctx.currentTime + .08, v:1};
+    SEQ.prox = {l:SEQ.sel, i:0, t:ctx.currentTime + .08, v:1}; SEQ.cont = null; SEQ.vis = '';
+    if(contar){
+      var ps = seqPassoContagem(); var ini = SEQ.prox.t + .15; SEQ.cont = {t:ini, passo:ps, pulso:60 / SEQ.bpm, go:ini + ps * 4}; SEQ.prox.t = SEQ.cont.go;
+      document.getElementById('padBox').scrollTo({top:0, behavior:'smooth'});
+    }
     var e = ctx.createGain(); e.connect(PAD.direto); SEQ.entrada = e;
-    if(SEQ.fade){ e.gain.value = 0; e.gain.setValueCurveAtTime(seqCurva(0, 1), SEQ.prox.t - .03, SEQ.fade * seqCompasso()); }
+    if(SEQ.fade && !contar){ e.gain.value = 0; e.gain.setValueCurveAtTime(seqCurva(0, 1), SEQ.prox.t - .03, SEQ.fade * seqCompasso()); }
     seqAgendar(); clearInterval(SEQ.timer); SEQ.timer = setInterval(seqAgendar, 40);
     uscManterTela('seq', true); seqVisual(); padTela();
   };
@@ -2703,7 +2711,7 @@ function seqTocar(l){
 }
 function seqParar(seg, comFade, jaSolto){
   var estava = SEQ.tocando || SEQ.carregando;
-  SEQ.carregando = false; SEQ.tocando = false; clearInterval(SEQ.timer); cancelAnimationFrame(SEQ.raf);
+  SEQ.carregando = false; SEQ.tocando = false; SEQ.cont = null; clearInterval(SEQ.timer); cancelAnimationFrame(SEQ.raf);
   var e = SEQ.entrada; SEQ.entrada = null; SEQ.fimT = 0;
   if(jaSolto) SEQ.voz = null;                            /* fim da passagem automática: o último acorde já foi solto em seqFimEm */
   if(SEQ.voz && PAD.ctx){
@@ -2720,11 +2728,17 @@ function seqParar(seg, comFade, jaSolto){
   SEQ.ultimo = ''; SEQ.fila = -1; SEQ.ev = []; SEQ.vis = '';
   if(estava){ uscManterTela('seq', false); padTela(); }
 }
-function seqAlternar(){ if(SEQ.tocando || SEQ.carregando) seqParar(2, true); else seqTocar(SEQ.sel); }
+function seqAlternar(){
+  if(SEQ.cont || (SEQ.carregando && PAD.tocando)){ seqParar(.5); seqRender(); return; }   /* cancela a contagem e continua no pad */
+  if(SEQ.tocando || SEQ.carregando) seqParar(2, true);
+  else seqTocar(SEQ.sel, PAD.tocando);
+}
 /* tocar numa linha: começa (se parado) ou entra na fila para quando a linha atual terminar */
 function seqLinha(l){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
   if(SEQ.carregando){ SEQ.sel = l; seqRender(); return; }
+  if(SEQ.cont){ if(SEQ.cont.go - PAD.ctx.currentTime > .3){ SEQ.sel = SEQ.inicio = SEQ.prox.l = l; seqRender(); padTela(); } return; }
+  if(PAD.tocando){ SEQ.sel = l; seqRender(); padTela(); return; }   /* na ministração, só escolhe por onde a música começa */
   if(!SEQ.tocando){ seqTocar(l); return; }
   if(!SEQ.prox) return;                                  /* a passagem automática já está terminando */
   var ev = seqEventoAgora(), atual = ev ? ev.l : SEQ.sel;
@@ -2732,6 +2746,7 @@ function seqLinha(l){
   SEQ.sel = l; SEQ.vis = ''; seqVisualQuadro();
 }
 function seqBpm(d){
+  if(SEQ.cont) return;                                   /* durante a contagem o andamento não muda */
   SEQ.bpm = Math.max(40, Math.min(220, SEQ.bpm + d));
   SEQ.vis = ''; seqInfo();
 }
@@ -2756,6 +2771,19 @@ function seqVisualQuadro(){
   var agora = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0), ev = null, prox = null;
   for(var k = 0; k < SEQ.ev.length; k++){ var e = SEQ.ev[k]; if(e.t <= agora) ev = e; else { prox = e; break; } }
   var bpc = seqBatidasPorCompasso(), bat = -1, fila = SEQ.fila;
+  var elA = document.getElementById('seqAcorde');
+  if(SEQ.cont && !ev){
+    var pu = Math.floor((agora - SEQ.cont.t) / SEQ.cont.pulso + 1e-6); if(pu < 0) return;
+    var q = Math.min(3, Math.floor((agora - SEQ.cont.t) / SEQ.cont.passo + 1e-6)), tot = Math.round((SEQ.cont.go - SEQ.cont.t) / SEQ.cont.pulso);
+    var bc = (((pu - tot) % bpc) + bpc) % bpc, vc = 'c' + q + ':' + bc + ':' + SEQ.sel;
+    if(SEQ.vis !== vc && elA){
+      var novo = SEQ.vis.slice(0, 2) !== 'c' + q; SEQ.vis = vc;
+      document.querySelectorAll('#seqBatidas span').forEach(function(x, i){ x.classList.toggle('on', i === bc); });
+      if(novo){ elA.textContent = q < 3 ? 3 - q : 'Go!'; elA.classList.remove('longo', 'bate'); elA.classList.add('conta'); void elA.offsetWidth; elA.classList.add('bate'); }
+      document.getElementById('seqProx').textContent = 'Entra: ' + seqNome(SEQ.prox ? SEQ.prox.l : SEQ.sel);
+    }
+    return;
+  }
   if(ev){
     var kb = Math.floor(ev.k0 + (agora - ev.t) / ev.b + 1e-6);   /* o acorde pode começar no meio de um tempo (1½ compasso em 3/4) */
     bat = ((kb % bpc) + bpc) % bpc;
@@ -2765,10 +2793,14 @@ function seqVisualQuadro(){
   var est = (ev ? ev.l + ':' + ev.i + ':' + bat + ':' + ev.v : 'x') + '|' + fila + '|' + (prox ? prox.a + prox.l : '');
   if(est !== SEQ.vis){
     SEQ.vis = est;
+    if(ev && ev.l !== SEQ.visL){                          /* mudou de linha: traz para a tela se estiver escondida */
+      SEQ.visL = ev.l; var bl = document.querySelector('.seq-linha[data-l="' + ev.l + '"]'), bx = document.getElementById('padBox');
+      if(bl && bx){ var rl = bl.getBoundingClientRect(), rb = bx.getBoundingClientRect(); if(rl.top < rb.top + 10 || rl.bottom > rb.bottom - 10) bx.scrollTo({top: bx.scrollTop + rl.top - rb.top - 90, behavior:'smooth'}); }
+    }
     var ac = document.getElementById('seqAcorde'), px = document.getElementById('seqProx');
-    if(ac) ac.textContent = ev ? ev.a : '–';
+    if(ac){ ac.textContent = ev ? ev.a : '–'; ac.classList.remove('conta'); ac.classList.toggle('longo', !!ev && ev.a.length > 3); }
     if(px){
-      px.textContent = !ev ? '' : (fila >= 0 && fila !== ev.l) ? 'Depois: linha ' + (fila + 1)
+      px.textContent = !ev ? '' : (fila >= 0 && fila !== ev.l) ? 'Depois: ' + seqNome(fila)
         : (ev.dst === -1 && ev.i === SEQ.ac.l[ev.l].length - 1) ? 'Depois: fim' : (prox && prox.a !== ev.a ? 'Depois: ' + prox.a : '');
     }
     var bs = document.querySelectorAll('#seqBatidas span');
@@ -2803,16 +2835,19 @@ function seqRender(){
   box.innerHTML = SEQ.ac.l.map(function(l, li){
     if(!l || !l.length) return '';
     return '<button type="button" class="seq-linha' + (li === SEQ.sel && !SEQ.tocando ? ' escolhida' : '') + '" data-l="' + li + '" onclick="seqLinha(' + li + ')">' +
-      '<span class="sl-col"><span class="sl-n">' + (li + 1) + '</span><small class="sl-regra">' + esc(seqRegraTexto(li, 0)) + '</small></span><span class="sl-acordes">' +
-      l.map(function(x){ return '<span class="sl-a" style="flex-grow:' + x.d + '">' + esc(x.a) + '</span>'; }).join('') +
-      '</span><span class="sl-tag">Próxima</span><span class="sl-prog"></span></button>';
+      '<span class="sl-col"><span class="sl-n">' + (li + 1) + '</span><small class="sl-regra">' + esc(seqRegraTexto(li, 0)) + '</small></span><span class="sl-corpo">' + (SEQ.ac.nm && SEQ.ac.nm[li] ? '<b class="sl-nome">' + esc(SEQ.ac.nm[li]) + '</b>' : '') + '<span class="sl-acordes' + (l.length > 6 ? ' muitos' : '') + '">' +
+      l.map(function(x){ return '<span class="sl-a' + (x.a.length > 3 ? ' longo' : '') + '" style="flex-grow:' + x.d + '">' + esc(x.a) + '</span>'; }).join('') +
+      '</span></span><span class="sl-tag">Próxima</span><span class="sl-prog"></span></button>';
   }).join('');
   var bt = document.getElementById('seqBatidas'), n = seqBatidasPorCompasso(), h = '';
   for(var i = 0; i < n; i++) h += '<span' + (i === 0 ? ' class="forte"' : '') + '></span>';
   if(bt) bt.innerHTML = h;
   var ac = document.getElementById('seqAcorde');
-  if(ac && !SEQ.tocando){ var l0 = SEQ.ac.l[SEQ.sel] || []; ac.textContent = l0.length ? l0[0].a : '–'; }
-  var px = document.getElementById('seqProx'); if(px && !SEQ.tocando) px.textContent = 'Toque numa linha para começar';
+  if(ac && !SEQ.tocando){
+    var l0 = SEQ.ac.l[SEQ.sel] || [], tx = PAD.tocando && PAD.info ? PAD.info.rotulo : l0.length ? l0[0].a : '–';
+    ac.textContent = tx; ac.classList.remove('conta', 'bate'); ac.classList.toggle('longo', tx.length > 3);
+  }
+  var px = document.getElementById('seqProx'); if(px && !SEQ.tocando) px.textContent = PAD.tocando ? 'Ministração: pad no tom da música' : 'Toque numa linha para começar';
   var dc = document.getElementById('seqDica');
   if(dc) dc.textContent = seqTemRegras()
     ? 'As linhas passam sozinhas como o líder programou (ex.: 2× → 3 = toca 2 vezes e vai para a linha 3). Tocar em outra linha muda o caminho no fim da volta.'
@@ -2823,7 +2858,6 @@ function seqRender(){
 function padModo(m){
   if(m === PAD.modo) return;
   if(m === 'seq' && !SEQ.ac) return;
-  if(PAD.tocando) padParar(1.2);
   if(SEQ.tocando || SEQ.carregando) seqParar(1.2);
   PAD.modo = m; padTela(); seqRender();
   if(m === 'seq'){ try{ padMontar(); seqCarregar(padSom()).catch(function(){}); }catch(e){} }
@@ -2833,6 +2867,12 @@ function seqTela(){
   var seq = PAD.modo === 'seq';
   box.classList.toggle('modo-seq', seq);
   if(seq) box.classList.toggle('tocando', SEQ.tocando);
+  var mb = document.getElementById('seqMinBtn'), pb = document.getElementById('padPlayBtn'), mini = seq && PAD.tocando && !SEQ.tocando && !SEQ.carregando;
+  if(pb) pb.classList.toggle('comecar', mini);
+  if(mb){
+    mb.hidden = !seq || SEQ.tocando || SEQ.carregando; mb.classList.toggle('curto', mini);
+    mb.innerHTML = mini ? '<i class="fa-solid fa-stop"></i><span>Parar</span>' : '<i class="fa-solid fa-hands-praying"></i><span>Ministração</span>';
+  }
   var ms = document.getElementById('padModos');
   if(ms){ ms.hidden = !SEQ.ac; ms.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.m === PAD.modo); }); }
   if(!seq) return;
@@ -2840,8 +2880,10 @@ function seqTela(){
   if(b){
     b.classList.toggle('tocando', SEQ.tocando || SEQ.carregando);
     b.innerHTML = SEQ.carregando ? '<i class="fa-solid fa-circle-notch fa-spin"></i><span>Carregando…</span>'
+      : SEQ.cont ? '<i class="fa-solid fa-xmark"></i><span>Cancelar contagem</span>'
       : SEQ.tocando ? '<i class="fa-solid fa-stop"></i><span>Parar</span>'
-      : '<i class="fa-solid fa-play"></i><span>Tocar linha ' + (SEQ.sel + 1) + '</span>';
+      : mini ? '<i class="fa-solid fa-play"></i><span>Começar música</span>'
+      : '<i class="fa-solid fa-play"></i><span>Tocar ' + esc(seqNome(SEQ.sel)) + '</span>';
     b.disabled = !SEQ.ac;
   }
   if(!SEQ.tocando){ document.querySelectorAll('.seq-linha').forEach(function(x){ x.classList.remove('tocando', 'fila'); x.classList.toggle('escolhida', +x.dataset.l === SEQ.sel); x.querySelectorAll('.sl-a').forEach(function(a){ a.classList.remove('agora'); }); }); }
@@ -3987,7 +4029,10 @@ function alternarOrdem(){
     </div>
     <div class="pad-som"><small>Som</small><b id="padSomNome">—</b><span id="padSomDesc"></span></div>
     <button class="pad-trocar" onclick="padAbrirLista()"><i class="fa-solid fa-shuffle"></i> Trocar som</button>
-    <button class="metro-play" id="padPlayBtn" onclick="padAlternar()"><i class="fa-solid fa-play"></i><span>Tocar pad</span></button>
+    <div class="pad-acoes">
+      <button class="metro-play leve" id="seqMinBtn" onclick="seqMinistrar()" hidden><i class="fa-solid fa-hands-praying"></i><span>Ministração</span></button>
+      <button class="metro-play" id="padPlayBtn" onclick="padAlternar()"><i class="fa-solid fa-play"></i><span>Tocar pad</span></button>
+    </div>
     <label class="mt-vol pad-vol"><i class="fa-solid fa-volume-high"></i><input type="range" id="padVol" min="0" max="100" value="80" oninput="padVolume(this.value)" aria-label="Volume do pad"></label>
     <p class="pad-nota"><i class="fa-solid fa-circle-info"></i><span>O tom vem do repertório. Para mudar, o líder altera no gerenciador.</span></p>
     <div class="pad-lista" id="padLista" hidden>
@@ -4159,6 +4204,7 @@ function alternarOrdem(){
 #v-ajuda .aj-tut{background:var(--surface)}
 @media(max-width:400px){.topbar-in{gap:.1rem;padding-right:.4rem}.topbar-in .icon-btn{width:31px}.usc-sym{flex-shrink:0}}
 </style>
+<script src="acordes.js?v=1"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais para os membros, com "Mostrar na tela" ══ */
@@ -4266,7 +4312,8 @@ function alternarOrdem(){
     {id:'seq', grupo:'Ouvir e estudar', ico:'fa-solid fa-table-cells', titulo:'Tocar o Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return !!(_recursos&&_recursos.acordes); },
      passos:[
       {t:'Toque na música e depois em <b>Sequenciador</b>. Ele fica aceso nas músicas que o líder preparou.', alvo:botao('ac'), antes:abrirMusica('ac')},
-      'Toque numa <b>linha</b> para começar. Os acordes seguem o BPM da música, e as bolinhas mostram o tempo.',
+      'Antes da música, toque em <b>Ministração</b>: o pad fica no tom enquanto o ministro fala. Quando for a hora, toque em <b>Começar música</b>: a tela conta 3, 2, 1, Go! e a música entra no tempo 1, logo depois do Go!. Tocar numa linha antes escolhe por onde começar.',
+      'Sem ministração, toque numa <b>linha</b> para começar. Os acordes seguem o BPM da música, e as bolinhas mostram o tempo.',
       'Toque em outra linha: ela fica <b>na fila</b> (amarela) e entra quando a linha atual terminar. Toque de novo nela para desistir.',
       'Em <b>Trocar som</b> você escolhe o timbre. Os botões <b>− e +</b> ajustam o BPM só no seu celular.'
      ]},
