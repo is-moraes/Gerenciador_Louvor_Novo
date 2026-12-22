@@ -476,6 +476,11 @@ function abrirMix(retorno) {
   iniciarMedidores();
 }
 
+// No app do iPhone (os textos de ajuda mudam: "Ajustes" em vez de "Configurações do Android")
+function noIphone() {
+  try { const C = window.Capacitor; return !!(C && C.getPlatform && C.getPlatform() === 'ios'); } catch (e) { return false; }
+}
+
 /* ---------- Girar a tela (opcional; por padrão segue o celular) ---------- */
 // Usa o plugin nativo de orientação; se não existir (ex.: no navegador), só ignora.
 function pluginOrientacao() {
@@ -1286,7 +1291,7 @@ function abrirGravacao() {
           await Gravador.abrirEntrada(prefs.entrada);
         } catch (e) {
           try { prefs.entrada = null; salvarPrefs(); await Gravador.abrirEntrada(null); }
-          catch (e2) { sel.innerHTML = ''; sel.append(new Option('Sem acesso ao microfone', '')); alerta.textContent = 'Permita o acesso ao microfone para o app gravar (Configurações do Android → Apps → Meu Retorno → Permissões).'; return; }
+          catch (e2) { sel.innerHTML = ''; sel.append(new Option('Sem acesso ao microfone', '')); alerta.textContent = 'Permita o acesso ao microfone para o app gravar (' + (noIphone() ? 'Ajustes → Meu Retorno → Microfone' : 'Configurações do Android → Apps → Meu Retorno → Permissões') + ').'; return; }
         }
         const entradas = await Gravador.listarEntradas();
         sel.innerHTML = '';
