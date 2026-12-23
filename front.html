@@ -1481,7 +1481,7 @@ var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto
 var DIAS_ABR=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 var progs={};
 var semAtual=0;
-var ano=new Date().getFullYear();
+var ano=0;   /* ano (ISO) da semana mostrada; definido junto com semAtual */
 var modoAvulso=false;
 var avulsoAtual=null;
 var _avisosAtual=[];
@@ -1556,15 +1556,18 @@ function domingoISO(a,s){
   var seg=new Date(j4);seg.setDate(j4.getDate()-d4+(s-1)*7);
   var dom=new Date(seg);dom.setDate(seg.getDate()+6);return dom;
 }
-function semISO(){
-  var n=new Date(),j4=new Date(n.getFullYear(),0,4),d4=(j4.getDay()+6)%7;
-  var seg=new Date(j4);seg.setDate(j4.getDate()-d4);
-  return Math.ceil((n-seg)/(7*864e5));
+/* Semana ISO de uma data: {a:ano, s:semana}. A semana pertence ao ano da sua quinta-feira (03/01/2027 = semana 53 de 2026). */
+function semanaDe(d){
+  var t=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7+3,12);
+  return {a:t.getFullYear(), s:1+Math.floor(Math.round((t-new Date(t.getFullYear(),0,1,12))/864e5)/7)};
 }
+function semISO(){return semanaDe(new Date()).s;}
+function anoISO(){return semanaDe(new Date()).a;}
+function ehEstaSemana(s,a){return s===semISO()&&a===anoISO();}
 function pad2(n){return String(n).padStart(2,'0');}
 function fmtDataCurta(d){return DIAS_ABR[d.getDay()]+', '+pad2(d.getDate())+' de '+MESES[d.getMonth()].toLowerCase()+' de '+d.getFullYear();}
 function fmtAv(s){if(!s)return'';var p=s.split('-');return p[2]?p[2]+'/'+p[1]+'/'+p[0]:p[1]+'/'+p[0];}
-function chave(s){return ano+'-'+String(s).padStart(2,'0');}
+function chave(s,a){return (a||ano)+'-'+String(s).padStart(2,'0');}
 
 /* ── Navegação entre telas ── */
 function irPara(v,semScroll){
@@ -1614,8 +1617,8 @@ function altAvulsos(avs){
   if(avs!==undefined) _avsPortal=avs||{};
   avs=_avsPortal||{};
   var hoje=dataLocalISO(new Date());
-  var dom=domingoISO(ano,semAtual||semISO()), seg=new Date(dom); seg.setDate(dom.getDate()-6);
-  var ini=dataLocalISO(seg), fim=dataLocalISO(dom), estaSemana=(semAtual||semISO())===semISO();
+  var dom=domingoISO(ano||anoISO(),semAtual||semISO()), seg=new Date(dom); seg.setDate(dom.getDate()-6);
+  var ini=dataLocalISO(seg), fim=dataLocalISO(dom), estaSemana=!semAtual||ehEstaSemana(semAtual,ano);
   var ids=Object.keys(avs).filter(function(k){
     var a=avs[k]; if(!a||!a.programacao) return false;
     if(!a.data) return estaSemana;
@@ -1630,16 +1633,16 @@ function altAvulsos(avs){
   }));
 }
 function altSemanal(){
-  var s=semISO(),dom=domingoISO(ano,s);
+  var s=semISO(),dom=domingoISO(anoISO(),s);
   renderAlt([{tipo:'sem',href:urlCulto(''),icone:'fa-church',label:'Culto de Domingo',titulo:'Semana '+s,data:fmtDataCurta(dom),cta:'Culto semanal'}]);
 }
 
 /* ── Semana normal ── */
-function navSem(d){var n=semAtual+d;if(n<1)n=1;if(n>53)n=53;renderSem(n);}
+function navSem(d){var x=domingoISO(ano,semAtual);x.setDate(x.getDate()+7*d);var n=semanaDe(x);renderSem(n.s,n.a);}
 window.navegarSemana=navSem;
 
-function renderSem(s){
-  semAtual=s;
+function renderSem(s,a){
+  semAtual=s; if(a) ano=a;
   var dom=domingoISO(ano,s);
   aplicarContexto({avulso:false,label:'Culto de Domingo',icone:'fa-church',titulo:'Semana '+s,sub:MESES[dom.getMonth()]+' de '+dom.getFullYear(),data:fmtDataCurta(dom)});
   var d=progs[chave(s)]||null;
@@ -1647,7 +1650,7 @@ function renderSem(s){
   renderCultos();
   if(_avsPortal) altAvulsos();
 }
-function selecionarSemana(s){renderSem(s);irPara('home');}
+function selecionarSemana(s,a){renderSem(s,a);irPara('home');}
 
 /* ── Culto avulso (link isolado) ── */
 function renderAvulso(av){
@@ -1884,20 +1887,20 @@ function renderCultos(){
     '<div class="sn-mid"><b>Semana '+semAtual+'</b><small>'+fmtDataCurta(dom)+'</small></div>'+
     '<button onclick="navSem(1)" aria-label="Próxima semana"><i class="fa-solid fa-chevron-right"></i></button></div>';
   var hoje=semISO();
-  if(semAtual!==hoje) h+='<button class="opt-row" onclick="selecionarSemana('+hoje+')" style="margin-bottom:.6rem"><span class="o-i"><i class="fa-solid fa-calendar-day"></i></span><span><b>Ir para esta semana</b><small>Semana '+hoje+'</small></span></button>';
+  if(!ehEstaSemana(semAtual,ano)) h+='<button class="opt-row" onclick="selecionarSemana('+hoje+','+anoISO()+')" style="margin-bottom:.6rem"><span class="o-i"><i class="fa-solid fa-calendar-day"></i></span><span><b>Ir para esta semana</b><small>Semana '+hoje+'</small></span></button>';
   var semanas=[];
   Object.keys(progs).forEach(function(k){
-    var p=k.split('-'); if(parseInt(p[0],10)!==ano) return;
-    var w=parseInt(p[1],10); if(!isNaN(w)) semanas.push(w);
+    var p=k.split('-'), a=parseInt(p[0],10), w=parseInt(p[1],10);
+    if(a>=anoISO()-1 && !isNaN(w)) semanas.push({a:a,s:w});   /* este ano, o próximo e o anterior */
   });
-  semanas.sort(function(a,b){return b-a;});
+  semanas.sort(function(x,y){return y.a-x.a||y.s-x.s;});
   h+='<div class="sec-h" style="margin-top:.6rem"><h2><i class="fa-solid fa-list" style="color:var(--accent)"></i> Programações publicadas</h2></div>';
   if(!semanas.length) h+=emptyHtml('fa-calendar-xmark','Nada publicado','Nenhuma semana tem programação ainda.');
-  semanas.forEach(function(w){
-    var p=progs[chave(w)]||{}; var n=(p.repertorio||[]).length;
-    var dw=domingoISO(ano,w);
-    h+='<button class="sem-row'+(w===semAtual?' atual':'')+'" onclick="selecionarSemana('+w+')"><span class="s-num">'+w+'</span>'+
-      '<span class="grow"><div class="sr-t">'+fmtDataCurta(dw)+(w===hoje?' · esta semana':'')+'</div><div class="sr-s">'+n+(n===1?' música':' músicas')+'</div></span><i class="fa-solid fa-chevron-right"></i></button>';
+  semanas.forEach(function(it){
+    var w=it.s, p=progs[chave(w,it.a)]||{}; var n=(p.repertorio||[]).length;
+    var dw=domingoISO(it.a,w);
+    h+='<button class="sem-row'+(w===semAtual&&it.a===ano?' atual':'')+'" onclick="selecionarSemana('+w+','+it.a+')"><span class="s-num">'+w+'</span>'+
+      '<span class="grow"><div class="sr-t">'+fmtDataCurta(dw)+(ehEstaSemana(w,it.a)?' · esta semana':'')+'</div><div class="sr-s">'+n+(n===1?' música':' músicas')+'</div></span><i class="fa-solid fa-chevron-right"></i></button>';
   });
   box.innerHTML=h;
 }
@@ -1946,9 +1949,13 @@ function copiarLinkAtual(){
       progs=data.programacoes;
     }else if(data.programacao){
       var p0=data.programacao;
-      progs[chave(p0.semana||1)]=p0;
+      progs[chave(p0.semana||1,p0.ano||semanaDe(new Date(p0.atualizadoEm||Date.now())).a)]=p0;
     }
-    if(!semAtual){semAtual=(data.programacao||{}).semana||semISO();}
+    if(!semAtual){
+      var pu=data.programacao||{};
+      if(pu.semana){semAtual=pu.semana;ano=pu.ano||semanaDe(new Date(pu.atualizadoEm||Date.now())).a;}
+      else{semAtual=semISO();ano=anoISO();}
+    }
     _avsPortal=data.avulsos||{};
     renderSem(semAtual);
   },function(err){renderErroGeral('fa-triangle-exclamation','Erro de Conexão',err.message);});

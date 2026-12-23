@@ -2073,6 +2073,168 @@ body:not(.tem-acordes) .ac-row{display:none!important}
   #modalAcordes{padding:.6rem}
   #modalAcordes .modal-box{padding:1.1rem .85rem}
 }
+
+  /* ══ LISTA DE MÚSICAS (12/2026) ══ */
+  :root{ --la-ado:#A898FF; --la-fes:#F0A04B; --la-ofe:#5BD08A; --la-com:#5CC4E8; --la-cei:#F0809B; }
+  [data-theme="claro"]{ --la-ado:#5B3FE0; --la-fes:#A3520A; --la-ofe:#15703A; --la-com:#0B6A8F; --la-cei:#B02A50; }
+  .la-abas{ display:flex; gap:1.3rem; margin:0 0 1rem; border-bottom:1px solid var(--border); }
+  .la-abas button{ position:relative; min-height:44px; padding:0 .1rem; border:0; background:none; color:var(--fg2); font:600 .95rem var(--font); cursor:pointer; }
+  .la-abas button.on{ color:var(--fg); font-weight:700; }
+  .la-abas button.on::after{ content:''; position:absolute; left:0; right:0; bottom:-1px; height:3px; border-radius:3px 3px 0 0; background:var(--c-mus); }
+  .la-ir{ display:flex; align-items:center; justify-content:center; gap:.5rem; width:100%; min-height:46px; margin-top:.5rem; border:0; border-radius:var(--radius-sm); background:var(--c-mus-s); color:var(--c-mus); font:700 .88rem var(--font); cursor:pointer; }
+  .perm-leitura .la-ir{ display:none; }
+  .la-busca{ display:flex; align-items:center; gap:.6rem; height:48px; padding:0 .4rem 0 .95rem; border:1.5px solid var(--border); border-radius:12px; background:var(--surface); color:var(--fg2); }
+  .la-busca:focus-within{ border-color:var(--c-mus); }
+  .la-busca input{ flex:1; min-width:0; height:100%; border:0; outline:0; background:none; color:var(--fg); font:500 1rem var(--font); }
+  .la-busca input::-webkit-search-cancel-button{ display:none; }
+  .la-busca button{ width:40px; height:40px; border:0; background:none; color:var(--fg2); cursor:pointer; }
+  .la-chips{ display:flex; gap:.45rem; margin:.75rem -1rem 0; padding:0 1rem .2rem; overflow-x:auto; scrollbar-width:none; }
+  .la-chips::-webkit-scrollbar{ display:none; }
+  .la-chip{ --t:var(--fg); flex-shrink:0; display:inline-flex; align-items:center; gap:.4rem; min-height:40px; padding:0 .85rem; border:1.5px solid var(--border); border-radius:999px; background:var(--surface); color:var(--t); font:600 .85rem var(--font); cursor:pointer; }
+  .la-chip small{ color:var(--fg2); font-size:.76rem; font-variant-numeric:tabular-nums; }
+  .la-chip.on{ background:var(--t); border-color:var(--t); color:var(--surface); }
+  .la-chip.on small{ color:inherit; }
+  .la-filtros{ display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.8rem 0 .5rem; }
+  .la-filtros > span{ flex-basis:100%; color:var(--fg2); font-size:.84rem; order:3; }
+  .la-filtros select{ flex:1 1 0; min-width:0; height:42px; padding:0 .6rem; border:1.5px solid var(--border); border-radius:10px; background:var(--surface); color:var(--fg); font:500 .86rem var(--font); text-overflow:ellipsis; }
+  .la-cab{ display:none; }
+  .la-lista{ list-style:none; margin:0 -1rem; padding:0; border-top:1px solid var(--border); }
+  .la-linha{ display:flex; align-items:center; gap:.3rem; padding-right:.9rem; border-bottom:1px solid var(--border); background:var(--surface); }
+  .la-linha:nth-child(odd){ background:var(--row-b); }
+  .la-linha.on{ background:var(--c-mus-s); }
+  .la-abrir{ flex:1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem .7rem; align-items:center; padding:.8rem .3rem .8rem 1rem; border:0; background:none; color:var(--fg); font-family:var(--font); text-align:left; cursor:pointer; }
+  button.la-abrir:active{ transform:none !important; }
+  .la-nome{ grid-column:1/-1; min-width:0; display:flex; flex-direction:column; gap:.1rem; }
+  .la-nome b{ font-size:1.02rem; font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
+  .la-nome small{ font-size:.86rem; color:var(--fg2); }
+  .la-nome em{ font-style:normal; opacity:.75; }
+  .la-tipos{ display:flex; flex-wrap:wrap; gap:.2rem .7rem; grid-column:1/-1; }
+  .la-tipo{ display:inline-flex; align-items:center; gap:.35rem; color:var(--t); font-size:.82rem; font-weight:700; }
+  .la-tipo::before{ content:''; width:9px; height:9px; border-radius:3px; background:currentColor; }
+  .la-tipo.sem{ color:var(--fg2); font-weight:500; }
+  .la-tipo.sem::before{ background:none; border:1.5px dashed currentColor; }
+  .la-quando{ display:flex; flex-direction:column; gap:.1rem; font-size:.82rem; color:var(--fg2); }
+  .la-quando b{ color:var(--fg); font-weight:600; }
+  .la-prox{ color:var(--c-age); font-weight:600; }
+  /* a fita: uma casa por semana, das 8 passadas às 3 próximas */
+  .la-fita{ display:inline-flex; gap:3px; align-items:flex-end; }
+  .la-fita i{ position:relative; width:7px; height:18px; border-radius:2px; background:color-mix(in srgb, var(--fg2) 20%, transparent); }
+  .la-fita i.x{ background:var(--c-mus); }
+  .la-fita i.o{ background:none; box-shadow:inset 0 0 0 2px var(--c-age); }
+  .la-fita i.agora::after{ content:''; position:absolute; left:0; right:0; bottom:-5px; height:2px; border-radius:2px; background:var(--fg); }
+  .la-mais{ flex-shrink:0; width:44px; height:44px; border:1.5px solid var(--c-mus); border-radius:50%; background:var(--surface); color:var(--c-mus); font:800 1rem var(--font); cursor:pointer; }
+  .la-mais.on{ background:var(--c-mus); color:var(--surface); }
+  .la-ja{ flex-shrink:0; width:44px; display:flex; flex-direction:column; align-items:center; gap:.15rem; color:var(--c-ok); font-size:.68rem; font-weight:700; line-height:1.15; text-align:center; }
+  .la-legenda{ display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:1rem 0 0; color:var(--fg2); font-size:.8rem; }
+  .la-legenda .la-fita:not(:first-child){ margin-left:.7rem; }
+  .la-vazio{ display:flex; flex-direction:column; align-items:center; gap:.4rem; padding:2.2rem 1rem; text-align:center; color:var(--fg2); font-size:.9rem; line-height:1.5; }
+  .la-vazio.oculto{ display:none; }
+  .la-vazio b{ color:var(--fg); font-size:1rem; }
+  .la-vazio button{ margin-top:.5rem; min-height:44px; padding:0 1.1rem; border:0; border-radius:10px; background:var(--c-mus-s); color:var(--c-mus); font:700 .88rem var(--font); cursor:pointer; }
+  .la-barra{ display:none; position:fixed; z-index:151; left:12px; right:12px; bottom:calc(66px + env(safe-area-inset-bottom)); align-items:center; gap:.5rem; padding:.5rem; border-radius:14px; background:var(--c-mus); color:var(--surface); box-shadow:var(--shadow-lg); }
+  .la-barra.on{ display:flex; }
+  body.la-escolhendo .pub-barra{ display:none !important; }
+  body.la-escolhendo #laPainelLista{ padding-bottom:4.5rem; }
+  .la-solta{ width:40px; height:44px; border:0; background:none; color:inherit; font-size:1rem; cursor:pointer; }
+  .la-bt{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .la-bt b{ font-size:.92rem; } .la-bt small{ font-size:.78rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .la-ok{ flex-shrink:0; min-height:44px; padding:0 1rem; border:0; border-radius:10px; background:var(--surface); color:var(--c-mus); font:700 .9rem var(--font); cursor:pointer; }
+  .la-ok:disabled{ opacity:.6; }
+  .la-aviso{ display:flex; align-items:center; gap:.6rem; margin-bottom:.7rem; padding:.6rem .6rem .6rem .8rem; border-radius:12px; background:var(--c-ok-s); color:var(--fg); font-size:.86rem; line-height:1.4; }
+  .la-aviso.oculto{ display:none; }
+  .la-aviso > i{ color:var(--c-ok); } .la-aviso > span{ flex:1; min-width:0; }
+  .la-aviso button{ min-height:40px; padding:0 .7rem; border:0; background:none; color:var(--c-ok); font:700 .86rem var(--font); cursor:pointer; }
+  .la-bl{ margin-bottom:1.5rem; }
+  .la-bl h4{ margin:0 0 .6rem; font-size:.95rem; font-weight:700; color:var(--fg); }
+  .la-nota{ margin:0; color:var(--fg2); font-size:.86rem; line-height:1.5; }
+  .la-fatos, .la-escolha, .la-sug{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+  .la-fatos > *{ display:inline-flex; align-items:center; gap:.35rem; min-height:40px; padding:0 .8rem; border-radius:10px; background:var(--surface2); color:var(--fg); font-size:.87rem; text-decoration:none; }
+  .la-fatos a{ background:none; border:1.5px solid var(--border); font-weight:600; }
+  .la-fatos .fa-youtube{ color:#e02020; } .la-fatos .fa-spotify{ color:#17a34a; } .la-fatos .fa-file-lines{ color:var(--c-mus); }
+  .la-op{ --t:var(--fg); display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:0 .9rem; border:1.5px solid var(--border); border-radius:10px; background:var(--surface); color:var(--t); font:600 .88rem var(--font); cursor:pointer; }
+  .la-op small{ font-weight:500; color:var(--fg2); }
+  .la-op.on{ background:var(--t); border-color:var(--t); color:var(--surface); } .la-op.on small{ color:inherit; }
+  .la-op.novo{ border-style:dashed; color:var(--fg2); }
+  .la-novo{ display:inline-flex; gap:.4rem; }
+  .la-novo input{ width:9.5rem; height:44px; padding:0 .7rem; border:1.5px solid var(--c-mus); border-radius:10px; background:var(--surface); color:var(--fg); font:500 16px var(--font); outline:0; }
+  .la-novo button{ min-height:44px; padding:0 .9rem; border:0; border-radius:10px; background:var(--c-mus); color:var(--surface); font:700 .86rem var(--font); }
+  .la-sug{ margin:-.3rem 0 1.1rem; }
+  .la-sug .la-nota{ flex-basis:100%; }
+  .la-proc{ display:inline-flex; align-items:center; gap:.45rem; min-height:40px; padding:0; border:0; background:none; color:var(--c-mus); font:600 .86rem var(--font); cursor:pointer; }
+  .la-sug .la-proc{ flex-basis:100%; }
+  .la-hist{ list-style:none; margin:0; padding:0; }
+  .la-hist li{ display:grid; grid-template-columns:6.6rem minmax(0,1fr) auto; gap:.6rem; padding:.55rem 0; border-top:1px solid var(--border); font-size:.87rem; }
+  .la-hist li > span:last-of-type{ color:var(--fg2); }
+  .la-hist .fut > span:first-child{ color:var(--c-age); font-weight:600; }
+  .la-abas button:focus-visible, .la-chip:focus-visible, .la-mais:focus-visible, .la-abrir:focus-visible, .la-op:focus-visible, .la-ok:focus-visible, .la-solta:focus-visible{ outline:3px solid var(--c-age); outline-offset:-1px; }
+  @media(min-width:901px){
+    .la-barra{ left:auto; right:24px; bottom:24px; width:440px; }
+    .la-filtros{ flex-wrap:nowrap; } .la-filtros > span{ flex:1; order:0; } .la-filtros select{ flex:0 0 auto; width:15.5rem; }
+    .la-chips{ margin-left:0; margin-right:0; padding-left:0; flex-wrap:wrap; }
+    .la-lista{ margin:0; border:1px solid var(--border); border-radius:12px; overflow:hidden; } .la-linha:last-child{ border-bottom:0; }
+    .la-abrir, .la-cab{ grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.1fr) 8rem; gap:1rem; }
+    .la-nome, .la-tipos{ grid-column:auto; }
+    .la-cab{ display:grid; padding:0 5rem .4rem 1rem; color:var(--fg2); font-size:.78rem; font-weight:600; align-items:end; }
+  }
+
+  /* ══ AGENDA · cultos do mês em quadros (23/12/2026) — azul = culto escolhido, roxo = músicas, verde = escala, âmbar = avulso ══ */
+  #cardSemana > .card-header, #cardSemana > .semana-ctx{ display:none; }
+  #cardSemana .semana-card-tabs{ display:flex; gap:1.3rem; padding:0; margin:0 0 1rem; border:0; border-bottom:1px solid var(--border); border-radius:0; background:none; }
+  #cardSemana .semana-tab{ position:relative; flex:none; min-height:44px; padding:0 .1rem !important; border-radius:0 !important; background:none; box-shadow:none; color:var(--fg2) !important; font-size:.95rem; font-weight:600; }
+  #cardSemana .semana-tab > i{ display:none; }
+  #cardSemana .semana-tab.ativa{ background:none; box-shadow:none; color:var(--fg) !important; font-weight:700; }
+  #cardSemana .semana-tab.ativa::after{ content:''; position:absolute; left:0; right:0; bottom:-1px; height:3px; border-radius:3px 3px 0 0; background:var(--c-age); }
+  #cardSemana .semana-tab span, #cardSemana .semana-tab.ativa span{ background:var(--c-warn-s) !important; color:var(--c-warn) !important; font-size:.76rem !important; }
+  #cardSemana .cal-wrap{ display:block; }
+  .ag-mes{ display:flex; align-items:center; gap:.15rem; margin:0 -.4rem .8rem; }
+  .ag-seta, .ag-cal{ width:44px; height:44px; flex-shrink:0; border:0; border-radius:12px; background:none; color:var(--fg2); font-size:.95rem; cursor:pointer; }
+  .ag-seta:disabled{ opacity:.3; cursor:default; }
+  .ag-mes-nome{ display:inline-flex; align-items:baseline; gap:.4rem; min-height:44px; padding:0 .3rem; border:0; background:none; color:var(--fg); font-family:var(--font); cursor:pointer; align-items:center; }
+  .ag-mes-nome b{ font-size:1.15rem; font-weight:700; }
+  .ag-mes-nome span{ font-size:.95rem; color:var(--fg2); }
+  .ag-mes-nome i{ font-size:.68rem; color:var(--fg2); transition:transform .2s; }
+  .ag-mes-nome[aria-expanded="true"] i{ transform:rotate(180deg); }
+  .ag-cal{ margin-left:auto; font-size:1.1rem; color:var(--c-age); }
+  .ag-cal[aria-expanded="true"]{ background:var(--c-age-s); }
+  .ag-seta:not(:disabled):hover, .ag-cal:hover, .ag-mes-nome:hover{ background:var(--surface2); border-radius:12px; }
+  #cardSemana .meses-det{ margin:0 0 1rem; } #cardSemana .meses-det[hidden]{ display:none; }
+  #cardSemana .semanas-inner{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding:0; }
+  #semanasInner > .sem-btn, #semanasInner > .sem-btn:not(.ativa), #semanasInner > .sem-btn:not(.ativa):nth-child(odd){ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35rem;
+    width:auto; min-height:84px; padding:.6rem .2rem; border:0; border-radius:14px; background:var(--surface2); box-shadow:none; color:var(--fg); font-family:var(--font); cursor:pointer; }
+  #semanasInner > .sem-btn::after{ content:none !important; }
+  .sb-num{ font-size:1.55rem; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .sb-sinais{ display:flex; gap:.4rem; height:14px; align-items:center; font-size:.8rem; }
+  .sb-sinais .fa-music{ color:var(--c-mus); } .sb-sinais .fa-user-group{ color:var(--c-equ); } .sb-sinais .fa-plus{ color:var(--fg2); font-size:.72rem; }
+  .sem-btn.passou:not(.ativa) .sb-num{ color:var(--fg2); font-weight:600; }
+  .sb-av{ position:absolute; top:7px; right:8px; font-size:.62rem; color:var(--c-warn); }
+  #semanasInner > .sem-btn.av:not(.ativa){ background:var(--c-warn-s); }
+  #semanasInner > .sem-btn:not(.ativa):hover{ box-shadow:inset 0 0 0 2px var(--border); }
+  #semanasInner > .sem-btn.ativa{ background:var(--c-age-f); color:#fff; }
+  #semanasInner > .sem-btn.ativa i{ color:#fff; }
+  #semanasInner > .sem-btn:focus-visible, .ag-seta:focus-visible, .ag-cal:focus-visible, .ag-mes-nome:focus-visible{ outline:3px solid var(--c-age); outline-offset:2px; }
+  .ag-leg{ display:flex; flex-wrap:wrap; gap:.3rem 1rem; margin:.8rem 0 0; font-size:.78rem; color:var(--fg2); }
+  .ag-leg i{ margin-right:.2rem; } .ag-leg .fa-music{ color:var(--c-mus); } .ag-leg .fa-user-group{ color:var(--c-equ); } .ag-leg .fa-star{ color:var(--c-warn); }
+  #cardSemana .cal{ margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border); }
+  #cardSemana .cg-d.avulso{ box-shadow:inset 0 0 0 2px var(--c-warn); color:var(--c-warn); }
+  #cardSemana .cg-d.avulso.sel{ background:var(--c-age-f); color:#fff; box-shadow:none; }
+  #cardSemana .cal-legenda{ display:none; }
+  @media(min-width:901px){ #cardSemana .semanas-inner{ grid-template-columns:repeat(auto-fill,96px); } }
+  @media(min-width:360px) and (max-width:900px){ #cardSemana .semanas-inner.seis{ grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; } }
+  @media(max-width:359px){ .ag-mes-nome span{ display:none; } }
+  #cardSemana{ padding-top:.4rem; }
+  #cardSemana .cal{ background:none; border-width:1px 0 0; border-radius:0; padding:1rem 0 0; }
+  #cardSemana .cg-d.na-semana:not(.domingo){ background:none; }
+  #cardSemana .cg-d.tem-dados:not(.sel)::after, #cardSemana .lg-dados{ background:var(--c-mus) !important; }
+  #agResumo > .ag-linha, #agResumo > .ag-linha:nth-of-type(odd){ background:var(--surface); }
+  #agResumo > .ag-linha:hover{ background:var(--surface2); }
+  #avulsosLista > .avulso-item:not(.ativo), #avulsosLista > .avulso-item:not(.ativo):nth-child(odd){ background:var(--surface2); border-color:transparent; }
+  #avulsosLista .avulso-icon{ background:var(--c-warn-s); color:var(--c-warn); }
+  /* culto escolhido, no topo de Músicas e Equipes: folhinha com o dia */
+  .culto-pill{ height:48px; padding:0 .9rem 0 .35rem; gap:.65rem; border-radius:14px; font-size:.92rem; }
+  .cp-dia{ display:flex; flex-direction:column; align-items:center; justify-content:center; width:38px; height:38px; flex-shrink:0; border-radius:10px; background:var(--c-age-f); color:#fff; line-height:1; }
+  .cp-dia small{ font-size:.64rem; font-weight:600; } .cp-dia small:empty{ display:none; }
+  .cp-dia b{ font-size:1.05rem; font-weight:700; margin-top:.05rem; }
+  .culto-pill.avulso .cp-dia{ background:var(--c-warn-s); color:var(--c-warn); }
 </style>
 </head>
 <body>
@@ -2231,26 +2393,24 @@ body:not(.tem-acordes) .ac-row{display:none!important}
     <!-- Painel Domingos -->
     <div class="tab-painel ativo" id="painelDomingos">
       <div class="cal-wrap">
-        <button type="button" class="cal-toggle" id="calToggle" aria-expanded="false" onclick="alternarCalendario()"><i class="fa-regular fa-calendar"></i><span class="ct-txt"><b id="calToggleMes">Calendário do mês</b><small>Toque para ver o calendário do mês</small></span><i class="fa-solid fa-chevron-down ct-seta"></i></button>
-        <div class="cal">
-          <div class="cal-nav">
-            <button id="mbPrev" onclick="mudarMes(-1)" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
-            <div class="cal-mes"><b id="mbMes">—</b> <span>de</span> <small id="mbAno"></small></div>
-            <button id="mbNext" onclick="mudarMes(1)" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="ag-mes">
+          <button type="button" class="ag-seta" id="mbPrev" onclick="mudarMes(-1)" aria-label="Mês anterior"><i class="fa-solid fa-chevron-left"></i></button>
+          <button type="button" class="ag-mes-nome" id="agMesBtn" aria-expanded="false" aria-controls="mesesDet" onclick="agMeses()"><b id="mbMes">—</b><span id="mbAno"></span><i class="fa-solid fa-chevron-down"></i></button>
+          <button type="button" class="ag-seta" id="mbNext" onclick="mudarMes(1)" aria-label="Próximo mês"><i class="fa-solid fa-chevron-right"></i></button>
+          <button type="button" class="ag-cal" id="calToggle" aria-expanded="false" onclick="alternarCalendario()" aria-label="Ver o calendário do mês" title="Calendário do mês"><i class="fa-regular fa-calendar"></i></button>
+        </div>
+        <div class="meses-det" id="mesesDet" hidden><div class="meses-grid" id="mesesGrid"></div></div>
+        <div class="mb-sem">
+          <div class="semanas-wrap aberto" id="semanasWrap">
+            <div class="semanas-inner" id="semanasInner" role="group" aria-label="Cultos do mês"></div>
           </div>
+        </div>
+        <div class="cal">
           <div class="cal-grade" id="calGrade"></div>
           <div class="cal-legenda"><span><i class="lg-sel"></i> Selecionado</span><span><i class="lg-dados"></i> Com programação</span><span><i class="lg-avulso"></i> Culto avulso</span></div>
         </div>
-        <div class="mb-sem">
-          <h4>Domingos do mês</h4>
-          <div class="semanas-wrap aberto" id="semanasWrap">
-            <div class="semanas-inner" id="semanasInner"></div>
-          </div>
-        </div>
       </div>
-      <details class="meses-det"><summary><i class="fa-solid fa-calendar"></i> Escolher outro mês</summary>
-      <div class="meses-grid" id="mesesGrid"></div>
-      </details>
+      <p class="ag-leg"><span><i class="fa-solid fa-music"></i> tem músicas</span><span><i class="fa-solid fa-user-group"></i> tem escala</span><span><i class="fa-solid fa-star"></i> culto avulso</span></p>
     </div>
 
     <!-- Painel Avulsos -->
@@ -2284,7 +2444,12 @@ body:not(.tem-acordes) .ac-row{display:none!important}
       <!-- ═══ SEÇÃO 1: MÚSICAS ═══ -->
       <section class="secao" id="secao-musicas">
         <div class="secao-titulo"><i class="fa-solid fa-music"></i> Músicas</div>
-        <button type="button" class="culto-pill" onclick="trocarSecao('agenda')" title="Trocar o culto na Agenda"><i class="fa-regular fa-calendar"></i><span class="cp-txt">Escolher culto</span><i class="fa-solid fa-chevron-down cp-seta"></i></button>
+        <button type="button" class="culto-pill" onclick="trocarSecao('agenda')" title="Trocar o culto na Agenda"><span class="cp-dia"><small></small><b><i class="fa-regular fa-calendar"></i></b></span><span class="cp-txt">Escolher culto</span><i class="fa-solid fa-chevron-down cp-seta"></i></button>
+  <div class="la-abas" id="laAbas" role="tablist" aria-label="Músicas">
+    <button type="button" role="tab" data-la="rep" data-p="rep" class="on" aria-selected="true">Repertório do culto</button>
+    <button type="button" role="tab" data-la="lista" data-p="lista" aria-selected="false">Lista de músicas</button>
+  </div>
+  <div id="laPainelRep">
 <!-- URL do Front -->
   <div class="card card-share">
     <span class="sh-ic"><i class="fa-solid fa-link"></i></span>
@@ -2302,17 +2467,37 @@ body:not(.tem-acordes) .ac-row{display:none!important}
     </div>
     <div class="card-body-collapse">
       <div class="rep-busca oculto" id="repBusca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="repBuscaInput" placeholder="Buscar no repertório..." oninput="filtrarMusicasGestor(this.value)"></div>
+      <div class="la-aviso oculto" id="laAviso" role="status"></div>
       <div id="linhasRepertorio"></div>
       <button class="btn-grande" id="btnAdicionarMusica"><i class="fa-solid fa-plus"></i> Adicionar Música</button>
+      <button type="button" class="la-ir" data-la="lista"><i class="fa-solid fa-list-ul"></i> Escolher da lista de músicas</button>
     </div>
   </div>
+  </div>
+
+<!-- Lista de músicas: tudo o que já foi cantado ou está marcado (lista-musicas.js) -->
+  <div id="laPainelLista" class="oculto">
+    <div class="la-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="laQ" placeholder="Nome ou autor" aria-label="Buscar por nome ou autor" autocomplete="off"><button type="button" id="laLimpaQ" class="oculto" data-la="limparq" aria-label="Limpar a busca"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="la-chips" id="laChips" role="group" aria-label="Filtrar por tipo"></div>
+    <div class="la-filtros">
+      <span id="laConta" aria-live="polite"></span>
+      <select id="laPer" aria-label="Período"><option value="todas">Todas as datas</option><option value="proximas">Próximos cultos</option><option value="mes">Cantadas nos últimos 30 dias</option><option value="descansadas">Sem cantar há 2 meses ou mais</option></select>
+      <select id="laOrd" aria-label="Ordem"><option value="recentes">Cantadas por último</option><option value="tempo">Há mais tempo sem cantar</option><option value="mais">Mais cantadas</option><option value="az">De A a Z</option></select>
+    </div>
+    <div class="la-cab" aria-hidden="true"><span>Música</span><span>Tipo</span><span>Última vez</span><span>8 semanas atrás até as próximas 3</span></div>
+    <ul class="la-lista" id="laLista"></ul>
+    <div class="la-vazio oculto" id="laVazio"></div>
+    <p class="la-legenda"><span class="la-fita" aria-hidden="true"><i class="x"></i></span> cantada <span class="la-fita" aria-hidden="true"><i class="o"></i></span> marcada <span class="la-fita" aria-hidden="true"><i class="agora"></i></span> esta semana</p>
+  </div>
+  <div class="la-barra" id="laBarra" role="region" aria-label="Músicas escolhidas"><button type="button" class="la-solta" data-la="soltar" aria-label="Limpar a escolha"><i class="fa-solid fa-xmark"></i></button><span class="la-bt"><b id="laBarraN"></b><small id="laBarraC"></small></span><button type="button" class="la-ok" id="laBarraOk" data-la="por">Colocar no culto</button></div>
+  <datalist id="laNomes"></datalist>
 
       </section>
 
       <!-- ═══ SEÇÃO 2: ESCALAS ═══ -->
       <section class="secao" id="secao-escalas">
         <div class="secao-titulo"><i class="fa-solid fa-users"></i> Equipes</div>
-        <button type="button" class="culto-pill" onclick="trocarSecao('agenda')" title="Trocar o culto na Agenda"><i class="fa-regular fa-calendar"></i><span class="cp-txt">Escolher culto</span><i class="fa-solid fa-chevron-down cp-seta"></i></button>
+        <button type="button" class="culto-pill" onclick="trocarSecao('agenda')" title="Trocar o culto na Agenda"><span class="cp-dia"><small></small><b><i class="fa-regular fa-calendar"></i></b></span><span class="cp-txt">Escolher culto</span><i class="fa-solid fa-chevron-down cp-seta"></i></button>
 <!-- Escala -->
   <div class="card" id="cardEscala">
     <div class="card-header clicavel" onclick="toggleCard('cardEscala', event)">
@@ -2879,6 +3064,8 @@ var VALIDADE_SESS = 8*60*60*1000;
 var ministerioId = null;
 var mesSelecionado = new Date().getMonth();
 var semanaSelecionada = 0;
+var anoSelecionado = new Date().getFullYear();   /* ano do mês mostrado na Agenda */
+var anoSemana = 0;                                /* ano (ISO) da semana escolhida: 03/01/2027 é a semana 53 de 2026 */
 var programacoesPorSemana = {};
 
 /* ── Tema ── */
@@ -3113,7 +3300,7 @@ window.addEventListener('popstate', function(e){
   if(_usEd){ usEdFechar(true); e.stopImmediatePropagation(); }
 });
 document.addEventListener('keydown', function(e){ if(_usEd && e.key==='Escape'){ e.stopImmediatePropagation(); usEdFechar(); } }, true);
-function usEdDesenhar(){ if(!_usEd) return; if(_usEd.tipo==='eq') eqEdDesenhar(); else if(_usEd.tipo==='ct') ctEdDesenhar(); else rmEdDesenhar(); }
+function usEdDesenhar(){ if(!_usEd) return; if(_usEd.tipo==='eq') eqEdDesenhar(); else if(_usEd.tipo==='ct') ctEdDesenhar(); else if(_usEd.tipo==='la') laEdDesenhar(); else rmEdDesenhar(); }
 function usEdLer(){
   if(!_usEd || _usEd.feito) return;
   var n=document.getElementById('usNome'), e=document.getElementById('usEmail'), m=document.getElementById('usMaster'), r=document.getElementById('usRev');
@@ -3136,7 +3323,7 @@ function usEdClique(ev){
   if(ac==='ok'){ usEdFechar(); return; }
   if(ac==='tirar'){ _usEd.confTirar=true; usEdDesenhar(); var s=document.querySelector('#usEd [data-ac="simTirar"]'); if(s) s.scrollIntoView({block:'center'}); return; }
   if(ac==='naoTirar'){ _usEd.confTirar=false; usEdDesenhar(); return; }
-  if(_usEd.tipo==='eq') eqEdAcao(ac,b); else if(_usEd.tipo==='ct') ctEdAcao(ac,b); else rmEdAcao(ac,b);
+  if(_usEd.tipo==='eq') eqEdAcao(ac,b); else if(_usEd.tipo==='ct') ctEdAcao(ac,b); else if(_usEd.tipo==='la') laEdAcao(ac,b); else rmEdAcao(ac,b);
 }
 
 /* ── Quem pode editar (Equipe com acesso, só o líder) ── */
@@ -3290,12 +3477,13 @@ function carregarDados(){
       programacoesPorSemana=data.programacoes;
     } else if(data.programacao){
       var pa=data.programacao;
-      programacoesPorSemana[chaveS(pa.semana||semanaISO(new Date()))]=pa;
+      programacoesPorSemana[chaveS(pa.semana||semanaISO(new Date()), pa.ano||anoISO(new Date(pa.atualizadoEm||Date.now())))]=pa;
     }
     var p=data.programacao||{};
-    if(p.mes!==undefined) mesSelecionado=p.mes;
-    if(p.semana!==undefined) semanaSelecionada=p.semana;
-    if(!semanaSelecionada) semanaSelecionada=semanaISO(new Date());
+    /* culto que abre: o último publicado (os dados antigos não têm "ano": vale o ano em que foram salvos) */
+    if(p.semana){ semanaSelecionada=p.semana; anoSemana=p.ano||anoISO(new Date(p.atualizadoEm||Date.now())); }
+    else { semanaSelecionada=semanaISO(new Date()); anoSemana=anoISO(new Date()); }
+    var _dom=domingoEscolhido(); mesSelecionado=_dom.getMonth(); anoSelecionado=_dom.getFullYear();
     /* carregar avulsos */
     if(data.avulsos) avulsosPorId=data.avulsos;
     cifrasMap=data.cifras||{};
@@ -3324,7 +3512,12 @@ function copiarUrlFront(){
 
 /* ── Helpers de data ── */
 function diasNoMes(a,m){ return new Date(a,m+1,0).getDate(); }
-function semanaISO(d){ var t=new Date(d.valueOf()); var dia=(d.getDay()+6)%7; t.setDate(t.getDate()-dia+3); var j4=new Date(t.getFullYear(),0,4); return 1+Math.ceil(((t-j4)/86400000)/7); }
+/* Semana ISO (segunda a domingo). A semana pertence ao ano da sua quinta-feira. */
+function quintaDaSemana(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7+3,12); }
+function semanaISO(d){ var t=quintaDaSemana(d); return 1+Math.floor(Math.round((t-new Date(t.getFullYear(),0,1,12))/86400000)/7); }
+function anoISO(d){ return quintaDaSemana(d).getFullYear(); }
+function domingosDoMes(ano,mes){ var l=[], d=new Date(ano,mes,1); d.setDate(1+(7-d.getDay())%7); while(d.getMonth()===mes){ l.push(new Date(d)); d.setDate(d.getDate()+7); } return l; }
+function domingoEscolhido(){ var d=inicioSemanaISO(anoSemana,semanaSelecionada); d.setDate(d.getDate()+6); return d; }
 function inicioSemanaISO(ano,sem){ var j4=new Date(ano,0,4); var d4=(j4.getDay()+6)%7; var d=new Date(j4); d.setDate(j4.getDate()-d4+(sem-1)*7); return d; }
 
 function mostrarHoje(){
@@ -3342,9 +3535,7 @@ function atualizarCtx(){
       '<span class="semana-ctx-chip avulso"><i class="fa-solid fa-star"></i> '+eqEsc(av.nome)+'</span>'+
       (dataFmt?'<span style="font-size:.75rem;color:var(--fg2);">'+dataFmt+'</span>':'');
   } else if(!modoAvulso && semanaSelecionada){
-    var ano=new Date().getFullYear();
-    var ini=inicioSemanaISO(ano,semanaSelecionada);
-    var dom=new Date(ini); dom.setDate(dom.getDate()+6);
+    var dom=domingoEscolhido();
     var domFmt=dom.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'});
     el.innerHTML='<span class="semana-ctx-chip atual"><i class="fa-solid fa-calendar-check"></i> Semana '+semanaSelecionada+' — '+domFmt+'</span>';
   } else {
@@ -3356,17 +3547,14 @@ function atualizarCtx(){
 function renderizarMeses(){
   var grid=document.getElementById('mesesGrid'); if(!grid) return;
   grid.innerHTML='';
-  var ano=new Date().getFullYear();
+  var ano=anoSelecionado;
   var MESES_NOMES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   for(var m=0;m<12;m++){
     (function(mes){
       var btn=document.createElement('div');
       btn.className='mes-btn'+(mes===mesSelecionado?' ativo':'');
       /* marcar se tem dados nesse mês */
-      var s1=semanaISO(new Date(ano,mes,1));
-      var s2=semanaISO(new Date(ano,mes,diasNoMes(ano,mes)));
-      var temDados=false;
-      for(var s=s1;s<=s2;s++){ if(programacoesPorSemana[chaveS(s)]){ temDados=true; break; } }
+      var temDados=domingosDoMes(ano,mes).some(function(d){ return !!programacoesPorSemana[chaveS(semanaISO(d),anoISO(d))]; });
       if(temDados) btn.classList.add('tem-dados');
       btn.innerHTML='<span>'+MESES_NOMES[mes]+'</span><div class="mes-dot"></div>';
       btn.addEventListener('click',function(){
@@ -3395,23 +3583,18 @@ function renderizarMeses(){
 function renderizarSemanas(abrirAuto){
   var inner=document.getElementById('semanasInner'); if(!inner) return;
   inner.innerHTML='';
-  var ano=new Date().getFullYear();
-  var s1=semanaISO(new Date(ano,mesSelecionado,1));
-  var s2=semanaISO(new Date(ano,mesSelecionado,diasNoMes(ano,mesSelecionado)));
-  for(var s=s1;s<=s2;s++){
-    (function(sem){
-      var ini=inicioSemanaISO(ano,sem);
-      var dom=new Date(ini); dom.setDate(dom.getDate()+6);
-      var btn=document.createElement('div');
-      btn.className='sem-btn'+(sem===semanaSelecionada&&!modoAvulso?' ativa':'');
-      if(programacoesPorSemana[chaveS(sem)]) btn.classList.add('tem-dados');
-      btn.dataset.sem=sem;
-      btn.innerHTML='<span class="sb-ic"><i class="fa-regular fa-calendar"></i></span><span class="sb-t"><b>'+dom.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'short'})+'</b><small>Semana '+sem+(programacoesPorSemana[chaveS(sem)]?' · com programação':'')+'</small></span><span class="sb-dot" title="Tem programação salva"></span><i class="fa-solid fa-circle-check sb-ok"></i><i class="fa-solid fa-chevron-right sb-seta"></i>';
+  domingosDoMes(anoSelecionado,mesSelecionado).forEach(function(dom){
+      var sem=semanaISO(dom), ano=anoISO(dom), prog=programacoesPorSemana[chaveS(sem,ano)], escolhida=sem===semanaSelecionada&&ano===anoSemana&&!modoAvulso;
+      var btn=document.createElement('button'); btn.type='button';
+      btn.className='sem-btn'+(escolhida?' ativa':'');
+      if(prog) btn.classList.add('tem-dados');
+      btn.dataset.sem=sem; btn.dataset.dia=dom.getDate();
+      agQuadro(btn, dom, prog, '');
       btn.addEventListener('click',function(){
-        if(sem===semanaSelecionada && !modoAvulso) return;
+        if(sem===semanaSelecionada && ano===anoSemana && !modoAvulso) return;
         salvarAtual();
         modoAvulso=false; avulsoAtualId=null;
-        semanaSelecionada=sem;
+        semanaSelecionada=sem; anoSemana=ano;
         renderizarSemanas(false);
         carregarSemanaLocal(sem);
         atualizarCtx();
@@ -3419,8 +3602,7 @@ function renderizarSemanas(abrirAuto){
         setTimeout(function(){ (document.getElementById('cardRepertorio')||document.body).scrollIntoView({behavior:'smooth',block:'start'}); },120);
       });
       inner.appendChild(btn);
-    })(s);
-  }
+  });
   if(abrirAuto){
     var wrap=document.getElementById('semanasWrap');
     if(wrap){ wrap.classList.remove('aberto'); setTimeout(function(){ wrap.classList.add('aberto'); },20); }
@@ -3639,6 +3821,7 @@ function adicionarLinha(dados){
     '</div>';
   c.appendChild(card);
   if(dados.cifraKey) card.dataset.cifraKey=dados.cifraKey;
+  if(window.laMarcar) laMarcar(card,dados);
   if(dados.acordes && typeof acDoBanco==='function'){ var _ac=acDoBanco(dados.acordes); if(_ac) card.dataset.acordes=JSON.stringify(_ac); }
   if(typeof acResumo==='function') acResumo(card);
 
@@ -3693,6 +3876,7 @@ function criarMedleyParte(card, p){
     '</div>';
   lista.appendChild(div);
   if(p.cifraKey) div.dataset.cifraKey=p.cifraKey;
+  if(window.laMarcar) laMarcar(div,p);
   renumerarMedleyPartes(card);
 }
 function addMedleyParte(btn){
@@ -3952,19 +4136,20 @@ function coletarDados(){
       var py = p.querySelector('.linkYt').value.trim();
       var ps = p.querySelector('.linkSp').value.trim();
       var pc = p.querySelector('.linkCifra').value.trim();
-      if(pn||py||ps||pc){ var po={nome:pn,yt:py,sp:ps,cifra:pc}; if(p.dataset.cifraKey) po.cifraKey=p.dataset.cifraKey; partes.push(po); }
+      if(pn||py||ps||pc){ var po={nome:pn,yt:py,sp:ps,cifra:pc}; if(p.dataset.cifraKey) po.cifraKey=p.dataset.cifraKey; if(window.laColher) laColher(p,po); partes.push(po); }
     });
     if(nome||tom){
       var m={nome:nome,tom:tom,seq:seq,yt:yt,sp:sp,cifra:cifra};
       var mtIn=mainLinks.querySelector('.linkMt'); if(mtIn&&mtIn.value.trim()) m.mt=mtIn.value.trim();
       if(partes.length) m.partes=partes;
       if(card.dataset.cifraKey) m.cifraKey=card.dataset.cifraKey;
+      if(window.laColher) laColher(card,m);   /* autor e tipo (lista-musicas.js) */
       if(card.dataset.acordes){ try{ m.acordes=acParaBanco(JSON.parse(card.dataset.acordes)); }catch(e){} }
       rep.push(m);
     }
   });
   return{
-    mes:mesSelecionado,semana:semanaSelecionada,
+    mes:mesSelecionado,semana:semanaSelecionada,ano:anoSemana,
     repertorio:rep,
     vocal:coletarMembros('vocal'),instrumental:coletarMembros('instrumental'),
     multimidia:coletarMembros('multimidia'),midia:coletarMembros('midia'),
@@ -3973,7 +4158,7 @@ function coletarDados(){
 }
 
 /* ── Multi-semana ── */
-function chaveS(s){ return new Date().getFullYear()+'-'+String(s).padStart(2,'0'); }
+function chaveS(s,ano){ return (ano||anoSemana||anoISO(new Date()))+'-'+String(s).padStart(2,'0'); }
 
 function limparTelaSemana(){
   document.getElementById('linhasRepertorio').innerHTML='';
@@ -4208,7 +4393,7 @@ var SP = {
       var me=await this.apiGet('https://api.spotify.com/v1/me');
 
       // 3. criar playlist
-      var nome='Culto – Sem. '+semanaSelecionada+'/'+new Date().getFullYear();
+      var nome='Culto – Sem. '+semanaSelecionada+'/'+anoSemana;
       spLog('Criando playlist "'+nome+'"...','ok');
       var playlist=await this.apiPost('https://api.spotify.com/v1/users/'+me.id+'/playlists',{
         name:nome,
@@ -4511,7 +4696,7 @@ var YT_API = {
       /* 2. criar playlist */
       var semLabel = modoAvulso && avulsoAtualId
         ? (avulsosPorId[avulsoAtualId]&&avulsosPorId[avulsoAtualId].nome||'Culto Avulso')
-        : 'Culto – Sem. '+semanaSelecionada+'/'+new Date().getFullYear();
+        : 'Culto – Sem. '+semanaSelecionada+'/'+anoSemana;
       ytLog('Criando playlist "'+semLabel+'"...','ok');
 
       var playlistRes = await this.apiPost(
@@ -4745,9 +4930,7 @@ function dataDoCultoTexto(){
       return {titulo:av.nome, data:dataFmt};
     }
   }
-  var ano = new Date().getFullYear();
-  var ini = inicioSemanaISO(ano, semanaSelecionada);
-  var dom = new Date(ini); dom.setDate(dom.getDate()+6);
+  var dom = domingoEscolhido();
   var dataFmt = dom.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
   return {titulo:'Culto de Domingo', data:dataFmt};
 }
@@ -4936,8 +5119,7 @@ function atualizarHero(){
     $('heroTitulo').textContent=av.nome||'Culto avulso';
     $('heroData').textContent=av.data?new Date(av.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}):'Sem data definida';
   } else if(semanaSelecionada){
-    var ini=inicioSemanaISO(new Date().getFullYear(),semanaSelecionada);
-    var dom=new Date(ini); dom.setDate(dom.getDate()+6);
+    var dom=domingoEscolhido();
     ico.className='fa-solid fa-church'; $('heroLabel').textContent='Culto de Domingo';
     $('heroTitulo').textContent='Semana '+semanaSelecionada;
     $('heroData').textContent=dom.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
@@ -5260,13 +5442,20 @@ var MESES_LONGOS=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho',
 function atualizarBannerMes(){
   var m=document.getElementById('mbMes'); if(!m) return;
   m.textContent=MESES_LONGOS[mesSelecionado];
-  document.getElementById('mbAno').textContent=String(new Date().getFullYear());
-  document.getElementById('mbPrev').disabled=mesSelecionado<=0;
-  document.getElementById('mbNext').disabled=mesSelecionado>=11;
+  document.getElementById('mbAno').textContent=String(anoSelecionado);
+  document.getElementById('mbPrev').disabled=!mesPode(-1);
+  document.getElementById('mbNext').disabled=!mesPode(1);
 }
 function mudarMes(d){
-  var n=mesSelecionado+d; if(n<0||n>11) return;
-  mesSelecionado=n; renderizarMeses();
+  if(!mesPode(d)) return;
+  var n=new Date(anoSelecionado,mesSelecionado+d,1);
+  mesSelecionado=n.getMonth(); anoSelecionado=n.getFullYear(); renderizarMeses();
+}
+/* as setas passam de um ano para o outro: do ano da programação mais antiga até o fim do ano que vem */
+function mesPode(d){
+  var a=new Date(anoSelecionado,mesSelecionado+d,1).getFullYear(), hoje=new Date().getFullYear(), min=hoje;
+  Object.keys(programacoesPorSemana||{}).forEach(function(k){ var y=parseInt(k,10); if(y>2000&&y<min) min=y; });
+  return a>=min && a<=hoje+1;
 }
 (function(){
   var _rm=renderizarMeses;
@@ -6301,10 +6490,49 @@ function repAtualizarContagem(){
   });
 })();
 
+/* Quadros dos cultos do mês: dia grande + sinais (nota = tem músicas, pessoas = tem escala, estrela = avulso) */
+function agSinais(btn, nM, nE){
+  var s=btn.querySelector('.sb-sinais'); if(!s) return;
+  s.innerHTML=(nM?'<i class="fa-solid fa-music"></i>':'')+(nE?'<i class="fa-solid fa-user-group"></i>':'')+(!nM&&!nE?'<i class="fa-solid fa-plus"></i>':'');
+  btn.setAttribute('aria-label', btn.dataset.nome+': '+(nM?nM+(nM===1?' música':' músicas'):'sem músicas')+', '+(nE?nE+(nE===1?' pessoa escalada':' pessoas escaladas'):'sem escala'));
+}
+function agQuadro(btn, d, prog, avulso){
+  var hoje=new Date(); hoje.setHours(0,0,0,0);
+  btn.dataset.nome=(avulso?avulso+', ':'')+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  btn.title=btn.dataset.nome;
+  btn.classList.toggle('passou', d<hoje);
+  btn.setAttribute('aria-pressed', btn.classList.contains('ativa'));
+  btn.innerHTML=(avulso?'<i class="fa-solid fa-star sb-av"></i>':'')+'<span class="sb-num">'+d.getDate()+'</span>'+'<span class="sb-sinais"></span>';
+  var nM=((prog&&prog.repertorio)||[]).filter(function(m){ return m&&m.nome; }).length, nE=0;
+  ['vocal','instrumental','multimidia','midia'].forEach(function(g){ ((prog&&prog[g])||[]).forEach(function(n){ if(n) nE++; }); });
+  agSinais(btn, nM, nE);
+}
+/* cultos avulsos do mês entram na mesma fila, na ordem da data */
+function agAvulsos(){
+  var inner=document.getElementById('semanasInner'); if(!inner) return;
+  inner.querySelectorAll('.sem-btn.av').forEach(function(b){ b.remove(); });
+  var pref=anoSelecionado+'-'+String(mesSelecionado+1).padStart(2,'0')+'-';
+  Object.keys(avulsosPorId||{}).filter(function(id){ var a=avulsosPorId[id]; return a&&a.data&&a.data.indexOf(pref)===0; })
+    .sort(function(a,b){ return avulsosPorId[a].data<avulsosPorId[b].data?-1:1; }).forEach(function(id){
+      var a=avulsosPorId[id], d=new Date(a.data+'T00:00'), b=document.createElement('button');
+      b.type='button'; b.className='sem-btn av'+(modoAvulso&&avulsoAtualId===id?' ativa':'');
+      agQuadro(b, d, a.programacao, a.nome||'Culto avulso');
+      b.addEventListener('click', function(){ if(modoAvulso&&avulsoAtualId===id) return; setTimeout(function(){ selecionarAvulso(id); },0); });
+      var antes=Array.prototype.filter.call(inner.querySelectorAll('.sem-btn:not(.av)'), function(x){ return +x.dataset.dia>=d.getDate(); })[0];
+      inner.insertBefore(b, antes||null);
+    });
+  inner.classList.toggle('seis', inner.children.length===6);
+}
+function agMeses(forcar){
+  var m=document.getElementById('mesesDet'), b=document.getElementById('agMesBtn'), abrir=typeof forcar==='boolean'?forcar:m.hidden;
+  m.hidden=!abrir; b.setAttribute('aria-expanded',abrir);
+}
+document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('#mesesGrid .mes-btn')) agMeses(false); }, true);
+
 /* Calendário do mês (os domingos escolhem a semana; dias dourados = culto avulso) */
 function renderizarCalendario(){
   var g=document.getElementById('calGrade'); if(!g) return;
-  var ano=new Date().getFullYear(), mes=mesSelecionado, hoje=new Date();
+  var ano=anoSelecionado, mes=mesSelecionado, hoje=new Date();
   var dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
   var h=dias.map(function(d){ return '<span class="cg-dia">'+d+'</span>'; }).join('');
   var primeiro=new Date(ano,mes,1).getDay(), total=diasNoMes(ano,mes);
@@ -6313,16 +6541,16 @@ function renderizarCalendario(){
   Object.keys(avulsosPorId||{}).forEach(function(id){ var a=avulsosPorId[id]; if(a&&a.data) avPorData[a.data]=id; });
   for(var d=1; d<=total; d++){
     var dt=new Date(ano,mes,d), iso=ano+'-'+String(mes+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-    var sem=semanaISO(dt), cls=['cg-d'];
+    var sem=semanaISO(dt), aSem=anoISO(dt), escolhida=!modoAvulso && sem===semanaSelecionada && aSem===anoSemana, cls=['cg-d'];
     var ehHoje=dt.toDateString()===hoje.toDateString();
     if(ehHoje) cls.push('hoje');
-    if(!modoAvulso && sem===semanaSelecionada) cls.push('na-semana');
+    if(escolhida) cls.push('na-semana');
     var attrs='';
     if(avPorData[iso]){ cls.push('avulso'); attrs=' data-avulso="'+avPorData[iso]+'"'; if(modoAvulso && avulsoAtualId===avPorData[iso]) cls.push('sel'); }
     if(dt.getDay()===0){
       cls.push('domingo');
-      if(programacoesPorSemana[chaveS(sem)]) cls.push('tem-dados');
-      if(!modoAvulso && sem===semanaSelecionada) cls.push('sel');
+      if(programacoesPorSemana[chaveS(sem,aSem)]) cls.push('tem-dados');
+      if(escolhida) cls.push('sel');
       attrs+=' data-sem="'+sem+'"';
     }
     var clicavel=(dt.getDay()===0)||avPorData[iso];
@@ -6332,9 +6560,9 @@ function renderizarCalendario(){
 }
 (function(){
   var _rs=renderizarSemanas;
-  renderizarSemanas=function(){ var r=_rs.apply(this,arguments); try{renderizarCalendario();}catch(e){} return r; };
+  renderizarSemanas=function(){ var r=_rs.apply(this,arguments); try{agAvulsos();renderizarCalendario();}catch(e){} return r; };
   var _ra=renderizarAvulsos;
-  renderizarAvulsos=function(){ var r=_ra.apply(this,arguments); try{renderizarCalendario();}catch(e){} return r; };
+  renderizarAvulsos=function(){ var r=_ra.apply(this,arguments); try{renderizarSemanas(false);}catch(e){} return r; };
   var _ctx=atualizarCtx;
   atualizarCtx=function(){ var r=_ctx.apply(this,arguments); try{renderizarCalendario();}catch(e){} return r; };
   document.addEventListener('click', function(e){
@@ -6366,7 +6594,7 @@ function renderizarCalendario(){
       var av=avulsosPorId[avulsoAtualId];
       if(av.data) d.textContent=new Date(av.data+'T12:00').toLocaleDateString('pt-BR',curto);
     } else if(semanaSelecionada){
-      var dom=new Date(inicioSemanaISO(new Date().getFullYear(),semanaSelecionada)); dom.setDate(dom.getDate()+6);
+      var dom=domingoEscolhido();
       d.textContent=dom.toLocaleDateString('pt-BR',curto);
       var hoje=new Date(); hoje.setHours(0,0,0,0);
       var lb=document.getElementById('heroLabel'); if(lb) lb.textContent=dom>=hoje?'Próximo culto':'Culto selecionado';
@@ -6653,11 +6881,11 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     if(modoAvulso && avulsoAtualId && avulsosPorId[avulsoAtualId]){
       var av=avulsosPorId[avulsoAtualId];
       var d=av.data ? new Date(av.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}) : '';
-      return { pill:(av.nome||'Culto avulso')+(d?' · '+d:''), tit:av.nome||'Culto avulso', selo:d?maiuscula(d):'Culto avulso' };
+      return { pill:av.nome||'Culto avulso', dia:av.data?new Date(av.data+'T12:00'):null, avulso:true, tit:av.nome||'Culto avulso', selo:d?maiuscula(d):'Culto avulso' };
     }
     if(semanaSelecionada){
-      var dom=inicioSemanaISO(new Date().getFullYear(),semanaSelecionada); dom.setDate(dom.getDate()+6);
-      return { pill:maiuscula(dom.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}))+' · Semana '+semanaSelecionada,
+      var dom=domingoEscolhido();
+      return { pill:'Culto de domingo', dia:dom,
                tit:dom.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'short'}), selo:'Semana '+semanaSelecionada };
     }
     return { pill:'Escolher culto', tit:'Nenhum culto escolhido', selo:'' };
@@ -6665,7 +6893,14 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
   function plural(n,um,varios){ return n+' '+(n===1?um:varios); }
   function cultoAtualizar(){
     var c=cultoTxt();
-    document.querySelectorAll('.culto-pill .cp-txt').forEach(function(el){ el.textContent=c.pill; });
+    document.querySelectorAll('.culto-pill').forEach(function(el){
+      el.querySelector('.cp-txt').textContent=c.pill;
+      el.querySelector('.cp-dia small').textContent=c.dia?MESES_LONGOS[c.dia.getMonth()].slice(0,3).toLowerCase():'';
+      el.querySelector('.cp-dia b').innerHTML=c.dia?c.dia.getDate():'<i class="fa-regular fa-calendar"></i>';
+      el.classList.toggle('avulso', !!c.avulso);
+      el.dataset.frase=c.pill+(c.dia?', '+c.dia.getDate()+' de '+MESES_LONGOS[c.dia.getMonth()].toLowerCase():'');
+      el.setAttribute('aria-label', el.dataset.frase+'. Trocar o culto na Agenda');
+    });
     function $(i){ return document.getElementById(i); }
     if(!$('agResumo')) return;
     $('agResumoTit').textContent=c.tit;
@@ -6673,6 +6908,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     var nM=0; document.querySelectorAll('#linhasRepertorio .musica-card').forEach(function(m){ var n=m.querySelector('.nomeMusica'); if(n&&n.value.trim()) nM++; });
     var nE=0; document.querySelectorAll('.membroSelect').forEach(function(s){ if(s.value) nE++; });
     var nA=document.querySelectorAll('#listaAvisos .aviso-bloco').length;
+    var q=document.querySelector('#semanasInner .sem-btn.ativa'); if(q) agSinais(q,nM,nE);
     $('agResumoMus').textContent=plural(nM,'música','músicas');
     $('agResumoEsc').textContent=plural(nE,'pessoa escalada','pessoas escaladas');
     $('agResumoAv').textContent=nA?plural(nA,'aviso','avisos'):'Nenhum aviso';
@@ -6686,14 +6922,14 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
   /* ── Alterações não publicadas ──
      Compara o que está na tela com o que foi carregado (por culto). Não muda o que é salvo. */
   var _base={}, _baseX=null, _sujo=false, _estado='', _okAte=0, _t=null;
-  function semCarimbo(k,v){ return (k==='atualizadoEm'||k==='mes'||k==='semana') ? undefined : v; }
+  function semCarimbo(k,v){ return (k==='atualizadoEm'||k==='mes'||k==='semana'||k==='ano') ? undefined : v; }
   function chaveAtual(){ return (modoAvulso&&avulsoAtualId) ? 'av:'+avulsoAtualId : (semanaSelecionada ? chaveS(semanaSelecionada) : ''); }
   function telaJson(){ try{ return JSON.stringify(coletarDados(), semCarimbo); }catch(e){ return null; } }
   function extraJson(){
     try{
       var av={}; Object.keys(avulsosPorId).forEach(function(id){ var a=avulsosPorId[id]||{}; av[id]=[a.nome||'', a.data||'']; });
       var g=document.getElementById('waGrupoLink');
-      return JSON.stringify([coletarContatos(), g?g.value.trim():'', av]);
+      return JSON.stringify([coletarContatos(), g?g.value.trim():'', av, window.laVersao||0]);
     }catch(e){ return null; }
   }
   function registrarBase(){
@@ -6815,7 +7051,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     var abrir=typeof forcar==='boolean'?forcar:!w.classList.contains('cal-aberto');
     w.classList.toggle('cal-aberto',abrir);
     b.setAttribute('aria-expanded',abrir?'true':'false');
-    b.querySelector('small').textContent=abrir?'Toque para esconder o calendário':'Toque para ver o calendário do mês';
+    b.setAttribute('aria-label',abrir?'Esconder o calendário do mês':'Ver o calendário do mês');
   };
   function calMes(){
     var m=document.getElementById('mbMes'), a=document.getElementById('mbAno'), t=document.getElementById('calToggleMes');
@@ -6960,7 +7196,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
      ]},
     {id:'culto', grupo:'Primeiros passos', ico:'fa-solid fa-list-check', titulo:'Montar o culto da semana, do início ao fim', resumo:'Escolher o domingo, colocar as músicas, a escala e publicar', quando:function(){ return podeMus()||podeEsc(); },
      passos:[
-      {t:'Abra a <b>Agenda</b> e toque no <b>domingo</b> do culto (em <b>Domingos do mês</b>). Para outro mês, use o calendário ou <b>Escolher outro mês</b>.', alvo:'#semanasInner', antes:agendaTab('domingos')},
+      {t:'Abra a <b>Agenda</b> e toque no <b>dia</b> do culto. As setas trocam de mês.', alvo:'#semanasInner', antes:agendaTab('domingos')},
       {t:'Vá em <b>Músicas</b> e toque em <b>Adicionar Música</b> para cada canção. Preencha o nome, o <b>tom</b> e o <b>BPM</b>.', alvo:'#btnAdicionarMusica', antes:repAberto, quando:podeMus},
       {t:'Vá em <b>Equipes</b> e toque no <b>+</b> de cada grupo (Vocal, Instrumental…) para escalar as pessoas e escolher a função de cada uma.', alvo:'#cardEscala .escala-grid-2', antes:function(){ trocarSecao('escalas'); var c=document.getElementById('cardEscala'); if(c) c.classList.remove('recolhido'); return 420; }, quando:podeEsc},
       {t:'Se quiser, escreva um aviso no <b>Quadro de Avisos</b> da Agenda (ensaio, mudança de horário…).', alvo:'#cardAvisos', antes:ir('agenda'), quando:podeMus},
@@ -6977,8 +7213,8 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     /* ── Agenda e cultos ── */
     {id:'semana', grupo:'Agenda e cultos', ico:'fa-regular fa-calendar', titulo:'Escolher outro domingo ou outro mês', resumo:'Para montar cultos com antecedência', quando:function(){ return podeMus()||podeEsc(); },
      passos:[
-      {t:'Abra a <b>Agenda</b>. Em <b>Domingos do mês</b>, toque no domingo que você quer montar. O que estiver marcado é o culto que você está editando.', alvo:'#semanasInner', antes:agendaTab('domingos')},
-      {t:'Para ver o mês inteiro, toque no <b>calendário do mês</b>. As setas trocam de mês. Os dias dourados são cultos avulsos.', alvo:'#calToggle'},
+      {t:'Abra a <b>Agenda</b>. Toque no dia que você quer montar. O azul cheio é o culto que você está editando. A <b>nota</b> mostra que já tem músicas e as <b>pessoas</b>, que já tem escala.', alvo:'#semanasInner', antes:agendaTab('domingos')},
+      {t:'Para ver o mês inteiro, toque no <b>calendário</b>. As setas trocam de mês, e tocar no nome do mês mostra o ano todo. A estrela é um culto avulso.', alvo:'#calToggle'},
       {t:'Nas telas de Músicas e Equipes, a pílula com a data mostra qual culto está aberto. Toque nela para trocar.', alvo:A('#secao-musicas .culto-pill'), antes:ir('musicas')}
      ]},
     {id:'avulso', grupo:'Agenda e cultos', ico:'fa-solid fa-star', titulo:'Criar um culto avulso (evento especial)', resumo:'Retiro, conferência, culto de quinta…', quando:podeMus,
@@ -7005,6 +7241,15 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
       {t:'Preencha o <b>tom</b> e o <b>BPM</b> (andamento). O BPM é usado no metrônomo dos músicos.', alvo:primeiraMusica('.m-tom')},
       {t:'Toque no botão de <b>links</b> (corrente) para abrir os campos do YouTube, Spotify e Cifra. Tocar no nome da música também abre.', alvo:primeiraMusica('.btn-links-toggle')},
       {t:'Cole o link de cada um. Não tem o link? O botão ao lado do campo procura a música no YouTube ou no Spotify: copie o endereço do vídeo/faixa e cole aqui.', alvo:primeiraMusica('.musica-links'), antes:abrirLinks},
+      {t:publicarTxt, alvo:PUB}
+     ]},
+    {id:'lista', grupo:'Músicas', ico:'fa-solid fa-list-ul', titulo:'Escolher músicas da lista', resumo:'O que já foi cantado, quando, e como usar de novo', quando:podeMus,
+     passos:[
+      {t:'Em <b>Músicas</b>, toque em <b>Lista de músicas</b>. Ela junta tudo o que já foi cantado e o que está marcado para os próximos cultos.', alvo:'#laAbas', antes:function(){ trocarSecao('musicas'); laPainel('lista'); return 420; }},
+      {t:'Busque pelo nome ou autor, ou filtre por <b>tipo</b> (Adoração, Festiva, Oferta…).', alvo:'#laChips'},
+      {t:'Para fugir das repetidas, mude a ordem para <b>Há mais tempo sem cantar</b>.', alvo:'#laOrd'},
+      {t:'Os quadradinhos mostram as últimas 8 semanas e as próximas 3: cheio é cantada, contorno é marcada. Toque na música para ver o histórico e colocar <b>autor</b> e <b>tipo</b>.', alvo:function(){ return document.querySelector('.la-linha'); }},
+      {t:'Toque no <b>+</b> das músicas que quer e depois em <b>Colocar no culto</b>. O tom, os links e a cifra da última vez vão junto.', alvo:function(){ return document.querySelector('.la-mais'); }},
       {t:publicarTxt, alvo:PUB}
      ]},
     {id:'ordem', grupo:'Músicas', ico:'fa-solid fa-arrow-down-up-across-line', titulo:'Mudar a ordem, editar o nome ou remover', resumo:'Setas, lápis e lixeira de cada música', quando:podeMus,
@@ -7150,7 +7395,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
     if(alvo) setTimeout(function(){ USCAjuda.focar(alvo); }, 120);
   };
   /* botão ? do topo: pop-up com a ajuda só da tela atual (a pessoa não sai de onde está) */
-  var TUT_DA_TELA={inicio:['tour','culto','link'], agenda:['semana','avulso','avisos','culto'], musicas:['musica','ordem','medley','cifra','link'], escalas:['escala','whats','contatos'], plano:['plano','senha'], ajuda:['tour']};
+  var TUT_DA_TELA={inicio:['tour','culto','link'], agenda:['semana','avulso','avisos','culto'], musicas:['musica','lista','ordem','medley','cifra','link'], escalas:['escala','whats','contatos'], plano:['plano','senha'], ajuda:['tour']};
   var TUT_DA_ABA={geral:['banner','cifra'], equipe:['acesso','contatos'], integ:['multitrack','retorno'], play:['playlist']};
   var NOME_ABA={geral:'Banner e cifras', equipe:'Equipe e contatos', integ:'Faixas e mesa de som', play:'Playlists'};
   window.ajudaContexto=function(){
@@ -7725,6 +7970,7 @@ function acpParar(){
   acpBotoes();
 }
 </script>
+<script src="lista-musicas.js?v=1"></script>
 
 </body>
 </html>
