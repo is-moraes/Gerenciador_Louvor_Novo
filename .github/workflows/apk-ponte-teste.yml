@@ -1,0 +1,87 @@
+# =====================================================================
+# APK de TESTE da ponte para iPhones (Meu Retorno).
+# Só roda em branches de teste, nunca na main. Não publica release:
+# o APK fica em Actions -> a execução -> Artifacts.
+# Instala ao lado do app oficial (outro id e outro nome).
+# =====================================================================
+name: APK de teste (ponte iPhone)
+
+on:
+  push:
+    branches-ignore: [ main ]
+    paths: [ 'app-android/**', '.github/workflows/apk-ponte-teste.yml' ]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app-android
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+
+      - name: Dependências (inclui o gerador de QR Code e o que segura a tela acesa)
+        run: |
+          npm install
+          npm install --no-save qrcode-generator@2.0.4 nosleep.js@0.12.0
+          cp node_modules/qrcode-generator/dist/qrcode.js www/qrcode.js
+          cp node_modules/nosleep.js/dist/NoSleep.min.js www/nosleep.js
+
+      - name: Projeto Android
+        run: |
+          npx cap add android
+          npx cap sync android
+          D=android/app/src/main/java/br/app/umsocorpo/retorno
+          mkdir -p $D && rm -f $D/MainActivity.kt && cp nativo/*.java $D/
+          rm -f android/app/src/main/res/drawable*/splash.png
+          cp -r res/. android/app/src/main/res/
+
+      - name: Manifesto, nome e id de teste
+        run: |
+          cat > /tmp/ajusta.js <<'JS'
+          const fs = require('fs');
+          const M = 'android/app/src/main/AndroidManifest.xml';
+          let x = fs.readFileSync(M, 'utf8');
+          x = x.replace('<application', '<application android:usesCleartextTraffic="true"');
+          x = x.replace('</application>', '    <service android:name="br.app.umsocorpo.retorno.PonteServico" android:exported="false" android:foregroundServiceType="connectedDevice" />\n    </application>');
+          const p = ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'ACCESS_NETWORK_STATE', 'CHANGE_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'REQUEST_INSTALL_PACKAGES',
+            'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'POST_NOTIFICATIONS', 'WAKE_LOCK'];
+          x = x.replace('</manifest>', p.filter((n) => !x.includes('permission.' + n + '"')).map((n) => '    <uses-permission android:name="android.permission.' + n + '" />\n').join('') + '</manifest>');
+          fs.writeFileSync(M, x);
+          const G = 'android/app/build.gradle';
+          let g = fs.readFileSync(G, 'utf8');
+          g = g.replace(/applicationId "[^"]+"/, 'applicationId "br.app.umsocorpo.retorno.ponte"')
+               .replace(/versionCode \d+/, 'versionCode ' + process.env.N).replace(/versionName "[^"]*"/, 'versionName "teste ' + process.env.N + '"');
+          fs.writeFileSync(G, g);
+          const S = 'android/app/src/main/res/values/strings.xml';
+          fs.writeFileSync(S, fs.readFileSync(S, 'utf8').replace(/>Meu Retorno</g, '>Retorno TESTE<'));
+          JS
+          node /tmp/ajusta.js
+          cat android/app/src/main/AndroidManifest.xml
+          grep -E "applicationId|versionCode|namespace" android/app/build.gradle
+        env:
+          N: ${{ github.run_number }}
+
+      # chave de teste do repositório (pública): só para as versões de teste atualizarem uma por cima da outra
+      - name: Compilar
+        run: |
+          mkdir -p ~/.android && base64 -d ferramentas/debug.keystore.b64 > ~/.android/debug.keystore
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../meu-retorno-teste-${{ github.run_number }}.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging ../meu-retorno-teste-${{ github.run_number }}.apk | grep -E "^package|application-label:|sdkVersion"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: app-android/meu-retorno-teste-${{ github.run_number }}.apk
+          archive: false
+          retention-days: 30
