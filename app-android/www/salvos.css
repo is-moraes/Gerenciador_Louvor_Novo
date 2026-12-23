@@ -28,3 +28,10 @@
 .giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--borda); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
+/* ---------- Ponte para iPhones (ponte.js) ---------- */
+.pt-qr { max-width: 280px; margin: 0 auto; }
+.pt-qr svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.pt-end { margin: 10px 0 0; text-align: center; font-size: .9rem; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.pt-quem { margin: 12px 0; padding: 12px; border-radius: 10px; background: var(--borda); text-align: center; font-weight: 600; }
+.pt-nome { display: flex; justify-content: space-between; align-items: center; min-height: 64px; margin-top: 10px; text-align: left; }
+.pt-nome small { color: var(--fraco); font-size: .9rem; }

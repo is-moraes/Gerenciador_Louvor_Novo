@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(RedeMesaPlugin.class);
         registerPlugin(AtualizadorPlugin.class);
+        registerPlugin(PontePlugin.class);
         super.onCreate(savedInstanceState);
     }
 

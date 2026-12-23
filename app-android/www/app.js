@@ -183,6 +183,7 @@ async function carregarPerfil(irParaConectar) {
     return false;
   }
   mostrarQuem();
+  Ponte.acompanhar();
   if (irParaConectar) abrirConectar();
   // Se a tela do retorno está aberta e o responsável mudou algo, redesenha.
   if (mesa && !mesa.treino && $('tela-mix').classList.contains('ativa') && !modoTeste && perfil.musico) abrirMix(perfil.musico);
@@ -259,6 +260,7 @@ function nomeMesa(m) {
 }
 
 function abrirConectar() {
+  if (Ponte.visitante) { Ponte.escolher(); return; }   // iPhone pela ponte: volta para a lista de nomes
   montarMesasSalvas();
   mostrarTela('tela-conectar');
 }
@@ -387,6 +389,8 @@ function abrirTecnico() {
   $('tec-meu').classList.toggle('escondido', !(perfil && perfil.musico && perfil.musico.aux));
   preencherMusicos();
   mostrarReverbTecnico();
+  Ponte.prepararTecnico();
+  Ponte.acompanhar();
   mostrarTela('tela-tecnico');
 }
 
@@ -444,6 +448,8 @@ $('tec-atualizar').onclick = async () => {
   preencherMusicos();
   mostrarReverbTecnico();
 };
+
+$('tec-ponte-abrir').onclick = Ponte.abrir;
 
 $('tec-abrir').onclick = () => {
   const m = ((perfil && perfil.musicos) || [])[Number($('tec-musico').value)];
@@ -594,7 +600,7 @@ function montarMix() {
   auxEstereo = !!par;
 
   $('mix-titulo').textContent = r.nome ? `Retorno de ${r.nome}` : 'Meu retorno';
-  $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par + ' (estéreo)' : ''} · ${mesa.nomeDoCanal('a', aux)} · ${(mesa.modelo || '').toUpperCase()} ${mesa.endereco}`;
+  $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par + ' (estéreo)' : ''} · ${mesa.nomeDoCanal('a', aux)} · ${(mesa.modelo || '').toUpperCase()} ${Ponte.visitante ? "pela ponte" : mesa.endereco}`;
   const area = $('mesa-area');
   area.dataset.tam = prefs.tam;
   area.classList.toggle('sem-medidor', !prefs.medidores);
@@ -1179,6 +1185,7 @@ function abrirOpcoes() {
     med.onclick = () => { prefs.medidores = !prefs.medidores; salvarPrefs(); $('mesa-area').classList.toggle('sem-medidor', !prefs.medidores); abrirOpcoes(); };
     c.append(med);
 
+    if (!Ponte.visitante) {
     const gir = mk('button', 'btn grande', preferenciaGiro() === 'landscape' ? '⟳ Tela deitada (toque para liberar)' : '⟳ Deitar a tela');
     gir.onclick = () => { alternarGiro(); abrirOpcoes(); };
     c.append(gir);
@@ -1186,6 +1193,7 @@ function abrirOpcoes() {
     const grav = mk('button', 'btn grande', '🎙️ Minhas gravações (' + Gravador.lista().length + ')');
     grav.onclick = abrirGravacoes;
     c.append(grav);
+    }
 
     if (local && (Object.keys(local.cores).length || local.fixos.length)) {
       const rest = mk('button', 'btn grande', 'Voltar cores e ordem ao padrão');
@@ -1197,7 +1205,7 @@ function abrirOpcoes() {
       tec.onclick = () => { fecharFolha(); abrirTecnico(); };
       c.append(tec);
     }
-    const troca = mk('button', 'btn grande', 'Trocar mesa');
+    const troca = mk('button', 'btn grande', Ponte.visitante ? 'Trocar de músico' : 'Trocar mesa');
     troca.onclick = () => { fecharFolha(); if (mesa) mesa.desconectar(); mesa = null; abrirConectar(); };
     c.append(troca);
   });
@@ -1526,6 +1534,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) tent
 /* ---------- Ao abrir o app ---------- */
 
 (function iniciar() {
+  if (Ponte.visitante) { Ponte.iniciarVisitante(); return; }
   salvarConfig();   // grava a conversão da versão antiga (ultimoIp -> mesas salvas)
   if (!Conta.logado()) { abrirLogin(); return; }
   mostrarQuem();

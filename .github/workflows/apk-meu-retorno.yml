@@ -45,6 +45,13 @@ jobs:
       - name: Instalar dependências
         run: npm install
 
+      # Ponte para iPhones (www/ponte.js): gerador de QR Code e o que segura a tela do iPhone acesa
+      - name: Bibliotecas da ponte para iPhones
+        run: |
+          npm install --no-save qrcode-generator@2.0.4 nosleep.js@0.12.0
+          cp node_modules/qrcode-generator/dist/qrcode.js www/qrcode.js
+          cp node_modules/nosleep.js/dist/NoSleep.min.js www/nosleep.js
+
       - name: Criar o projeto Android (se ainda não existir)
         run: if [ ! -d android ]; then npx cap add android; fi
 
@@ -108,6 +115,21 @@ jobs:
           console.log(x.includes('meuretorno')?'ok: meuretorno://':'FALHOU');
           console.log(x.includes('usesCleartextTraffic')?'ok: conexao local (ws://) liberada':'FALHOU cleartext');
           "
+
+      # Ponte para iPhones (nativo/PonteServico.java): continua ligada com a tela apagada
+      - name: Serviço da ponte para iPhones
+        run: |
+          cat > /tmp/ponte.js <<'JS'
+          const fs = require('fs'), p = 'android/app/src/main/AndroidManifest.xml';
+          let x = fs.readFileSync(p, 'utf8');
+          if (!x.includes('PonteServico')) x = x.replace('</application>', '    <service android:name="br.app.umsocorpo.retorno.PonteServico" android:exported="false" android:foregroundServiceType="connectedDevice" />\n    </application>');
+          for (const n of ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'POST_NOTIFICATIONS', 'WAKE_LOCK', 'ACCESS_WIFI_STATE'])
+            if (!x.includes('android.permission.' + n + '"')) x = x.replace('</manifest>', '    <uses-permission android:name="android.permission.' + n + '" />\n</manifest>');
+          fs.writeFileSync(p, x);
+          if (!x.includes('PonteServico') || !x.includes('FOREGROUND_SERVICE_CONNECTED_DEVICE')) { console.error('FALHOU ponte'); process.exit(1); }
+          console.log('ok: ponte para iPhones');
+          JS
+          node /tmp/ponte.js
 
       # Cada APK novo com número maior (o mesmo da release), para instalar por cima do anterior
       - name: Número da versão

@@ -106,6 +106,16 @@
     <p id="perfil-aviso" class="dica"></p>
   </section>
 
+  <!-- ============ IPHONE PELA PONTE: escolher o nome (ponte.js) ============ -->
+  <section id="tela-ponte" class="tela">
+    <header class="topo">
+      <h1>Quem é você?</h1>
+      <p class="sub">Toque no seu nome para abrir o seu retorno.</p>
+    </header>
+    <p id="ponte-msg" class="erro" role="status"></p>
+    <div id="ponte-lista"></div>
+  </section>
+
   <!-- ============ TELA 2: ÁREA DO TÉCNICO ============ -->
   <section id="tela-tecnico" class="tela">
     <header class="topo">
@@ -135,6 +145,13 @@
       <p id="tec-rv-fx" class="dica"></p>
       <button id="tec-reverb" class="btn grande">〰 Preparar reverb do retorno</button>
       <p id="tec-rv-msg" class="dica"></p>
+    </div>
+
+    <div id="tec-ponte" class="cartao escondido">
+      <h2 class="titulo-cartao">4. Músicos com iPhone</h2>
+      <p class="dica">Este celular vira a ponte: o iPhone abre o Meu Retorno pelo Safari, sem instalar nada. Cada músico só vê o retorno dele.</p>
+      <button id="tec-ponte-abrir" class="btn principal grande">Liberar para iPhones</button>
+      <p id="tec-ponte-msg" class="dica"></p>
     </div>
 
     <div class="linha botoes-rodape">
@@ -214,6 +231,9 @@
   <script src="ministerio.js"></script>
   <script src="gravador.js"></script>
   <script src="atualizar.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="nosleep.js"></script>
+  <script src="ponte.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
