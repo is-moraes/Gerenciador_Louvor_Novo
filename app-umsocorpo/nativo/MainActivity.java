@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 // Copiado pelo workflow do APK (app-umsocorpo/nativo/).
 // O app abre o PORTAL da igreja (front.html?id=...) dentro dele, como aplicativo.
@@ -31,6 +33,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     private static final java.util.regex.Pattern ID_OK = java.util.regex.Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
     private boolean pronto = false;
+    private Telinha telinha;   // vídeo na janelinha (picture-in-picture)
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -39,6 +42,13 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         pronto = true;
         aplicarTema();
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            telinha = new Telinha(this, getBridge().getWebView());
+            getBridge().addWebViewListener(new WebViewListener() {
+                @Override public void onPageStarted(WebView w) { telinha.paginaComecou(); }
+                @Override public void onPageLoaded(WebView w) { telinha.paginaAbriu(); }
+            });
+        }
     }
 
     @Override
@@ -59,6 +69,39 @@ public class MainActivity extends BridgeActivity {
         Atualizador.sumiu(this);
         super.onPause();
     }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (telinha != null) telinha.saindo();
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean dentro, Configuration c) {
+        super.onPictureInPictureModeChanged(dentro, c);
+        if (telinha != null) telinha.mudou(dentro);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (telinha != null) telinha.voltou();
+    }
+
+    @Override
+    public void onStop() {
+        if (telinha != null) telinha.parou();
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (telinha != null) telinha.fim();
+        super.onDestroy();
+    }
+
+    /** Links umsocorpo:// do próprio portal: resolve aqui dentro, sem sair do app e voltar. */
+    void tratarLink(Uri u) { tratar(new Intent(Intent.ACTION_VIEW, u), true); }
 
     private void tratar(Intent intent, boolean aberto) {
         if (intent == null) return;

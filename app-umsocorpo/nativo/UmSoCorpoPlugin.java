@@ -3,6 +3,7 @@ package br.app.umsocorpo.app;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.net.Uri;
 import android.os.Build;
 
 import com.getcapacitor.JSObject;
@@ -14,6 +15,14 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /* Ponte entre a tela inicial do app (www/index.html: escolher a igreja) e o widget. */
 @CapacitorPlugin(name = "UmSoCorpo")
 public class UmSoCorpoPlugin extends Plugin {
+
+    /* O portal fala com o app por links umsocorpo://. Tratar aqui evita o app "sair e voltar" a cada link. */
+    @Override
+    public Boolean shouldOverrideLoad(Uri url) {
+        if (!"umsocorpo".equals(url.getScheme()) || !(getActivity() instanceof MainActivity)) return null;
+        ((MainActivity) getActivity()).tratarLink(url);
+        return true;
+    }
 
     @PluginMethod
     public void estado(PluginCall call) {

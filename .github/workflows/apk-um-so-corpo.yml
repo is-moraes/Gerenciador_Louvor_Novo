@@ -104,6 +104,8 @@ jobs:
             const tarefa='<service android:name=\".TarefaWidget\" android:permission=\"android.permission.BIND_JOB_SERVICE\" android:exported=\"false\"/>';
             x=x.replace('</application>', tarefa+'</application>');
           }
+          // Telinha: o vídeo numa janelinha por cima dos outros apps (picture-in-picture)
+          if(!x.includes('supportsPictureInPicture')) x=x.replace('<activity', '<activity android:supportsPictureInPicture=\"true\"');
           // Atualizar sem desinstalar: o app baixa o APK novo e abre o instalador
           if(!x.includes('REQUEST_INSTALL_PACKAGES')){
             x=x.replace('<application', '<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>\n    <application');
@@ -114,6 +116,7 @@ jobs:
           fs.writeFileSync(p,x);
           console.log(x.includes('umsocorpo')?'ok: umsocorpo://':'FALHOU link');
           console.log(x.includes('WidgetMusicas')?'ok: widget registrado':'FALHOU widget');
+          console.log(x.includes('supportsPictureInPicture')?'ok: telinha':'FALHOU telinha');
           console.log(x.includes('TarefaWidget')?'ok: atualização a cada 15 min':'FALHOU tarefa');
           "
 
