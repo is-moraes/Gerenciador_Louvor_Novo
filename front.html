@@ -172,6 +172,7 @@ body.modo-avulso .c-nav{display:none}
 .ibtn.ci{background:#fbbf24;color:#2a1c00}
 .ibtn.tr{background:#7c5cff;color:#fff}
 .ibtn.ac{background:#ec4899;color:#fff}
+.ibtn.pad{background:#0d9488;color:#fff}
 .ibtn.mt{background:#8b5cf6;color:#fff}
 .ibtn.play{background:var(--play-bg);color:var(--play-fg)}
 .ibtn.sm{width:28px;height:28px;font-size:.75rem}
@@ -199,9 +200,10 @@ body.modo-avulso .c-nav{display:none}
   .links:has(> .ibtn:nth-child(6)){grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
   .links:has(> .ibtn:nth-child(7)){grid-template-columns:repeat(4,1fr)}
   .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important;border-left:0}
-  .links:has(> .ibtn:nth-child(7))::after{content:'';background:var(--chip-bg)}
+  .links:has(> .ibtn:nth-child(7):last-child)::after{content:'';background:var(--chip-bg)}
   .song-wrap.aberto .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important}
   .links .ibtn.ac{color:#ec4899}
+  .links .ibtn.pad{color:#14b8a6}
   .links .ibtn.mt{color:#8b5cf6}
   .links .lbl{display:block;font-size:.62rem;font-weight:600;line-height:1;color:var(--fg2)}
   .links .ibtn.yt{color:#ff5252}
@@ -752,10 +754,6 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .chip-seq i{font-size:.66rem}
 .chip-seq:hover{filter:brightness(1.12)}
 .chip-seq.soando{box-shadow:0 0 0 2px color-mix(in srgb,#ec4899 45%,transparent)}
-.pad-modos{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:.3rem 1.2rem .2rem;padding:4px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07)}
-.pad-modos[hidden]{display:none}
-.pad-modos button{height:36px;border:0;border-radius:10px;background:transparent;color:rgba(233,237,246,.62);font:700 .82rem var(--fd);display:flex;align-items:center;justify-content:center;gap:.45rem;cursor:pointer}
-.pad-modos button.on{background:linear-gradient(135deg,var(--c1),var(--c2));color:#0b0e16}
 .pad-box.modo-seq .pad-palco,.pad-box.modo-seq .pad-nota{display:none}
 .pad-box:not(.modo-seq) .seq-vista{display:none}
 .seq-palco{display:flex;flex-direction:column;align-items:center;padding:.9rem 1.2rem .3rem}
@@ -1681,7 +1679,7 @@ function renderConteudo(d,tituloVazio,msgVazio){
 
 /* ══ REPERTÓRIO ══ */
 function temYt(m){return !!(m.yt&&extrairYtId(m.yt));}
-var ROTULOS={yt:'YouTube',bpm:'Metrônomo',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Sequenciador',mt:'Multitrack'};
+var ROTULOS={yt:'YouTube',bpm:'Metrônomo',pad:'Pad',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Sequenciador',mt:'Multitrack'};
 function ibtn(cls,icone,acao,ativo,titulo,sm){
   var l=ROTULOS[cls]?'<span class="lbl">'+ROTULOS[cls]+'</span>':'';
   return '<button class="ibtn '+cls+(sm?' sm':'')+(ativo?'':' off')+'" title="'+esc(titulo)+'" aria-label="'+esc(titulo)+'" onclick="'+acao+'"><i class="'+icone+'"></i>'+l+'</button>';
@@ -1707,6 +1705,8 @@ function songHtml(m,i){
   var acts='<div class="links">'+
     ibtn('yt','fa-brands fa-youtube','acaoMusica('+i+',\'yt\')',!!m.yt,'YouTube')+
     ibtn('bpm','fa-solid fa-drum','acaoMusica('+i+',\'metro\')',!isNaN(bpm),'Metrônomo'+(m.seq?' ('+m.seq+' BPM)':''))+
+    /* o Pad vale para todas as igrejas e não depende do Sequenciador: basta a música ter tom */
+    ibtn('pad','fa-solid fa-wave-square','abrirPad('+i+')',!!padTom(m.tom),m.tom?'Pad no tom '+m.tom:'Pad (a música está sem tom)')+
     spBtn(m.sp)+
     ibtn('ci','fa-solid fa-music','acaoMusica('+i+',\'cifra\')',!!(m.cifra||cifraTxt(m)),'Cifra')+
     ibtn('tr','fa-solid fa-dumbbell','acaoMusica('+i+',\'treino\')',!!(m.yt&&(m.cifra||cifraTxt(m))),'Treinar (cifra com o vídeo)')+
@@ -2861,14 +2861,6 @@ function seqRender(){
     : 'Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.';
   seqInfo(); SEQ.vis = '';
 }
-/* troca entre "Pad no tom" e "Sequenciador" */
-function padModo(m){
-  if(m === PAD.modo) return;
-  if(m === 'seq' && !SEQ.ac) return;
-  if(SEQ.tocando || SEQ.carregando) seqParar(1.2);
-  PAD.modo = m; padTela(); seqRender();
-  if(m === 'seq'){ try{ padMontar(); seqCarregar(padSom()).catch(function(){}); }catch(e){} }
-}
 function seqTela(){
   var box = document.getElementById('padBox'); if(!box) return;
   var seq = PAD.modo === 'seq';
@@ -2880,8 +2872,11 @@ function seqTela(){
     mb.hidden = !seq || SEQ.tocando || SEQ.carregando; mb.classList.toggle('curto', mini);
     mb.innerHTML = mini ? '<i class="fa-solid fa-stop"></i><span>Parar</span>' : '<i class="fa-solid fa-hands-praying"></i><span>Ministração</span>';
   }
-  var ms = document.getElementById('padModos');
-  if(ms){ ms.hidden = !SEQ.ac; ms.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.m === PAD.modo); }); }
+  /* Pad e Sequenciador são funções separadas: cada botão da música abre a sua */
+  var ti = document.getElementById('padTitulo'), ic = document.getElementById('padIcone');
+  if(ti) ti.textContent = seq ? 'Sequenciador de Acordes' : 'Pad';
+  if(ic) ic.innerHTML = '<i class="fa-solid ' + (seq ? 'fa-table-cells' : 'fa-wave-square') + '"></i>';
+  box.setAttribute('aria-label', seq ? 'Sequenciador de Acordes' : 'Pad');
   if(!seq) return;
   var b = document.getElementById('padPlayBtn');
   if(b){
@@ -2903,7 +2898,8 @@ function seqPreparar(i, m, modo){
   if(!(SEQ.tocando && SEQ.idx === i)){
     SEQ.idx = i; SEQ.ac = ac; SEQ.bpm = Math.max(40, Math.min(220, parseInt(m.seq, 10) || 70)); SEQ.sel = seqPrimeiraLinha();
   }
-  PAD.modo = (ac && (modo === 'seq' || (SEQ.tocando && SEQ.idx === i))) ? 'seq' : 'pad';
+  PAD.modo = ac && modo === 'seq' ? 'seq' : 'pad';
+  if(PAD.modo === 'pad' && (SEQ.tocando || SEQ.carregando)) seqParar(1.2);
   seqRender(); padTela();
   if(SEQ.tocando) seqVisual();
   else if(PAD.modo === 'seq'){ try{ padMontar(); seqCarregar(padSom()).catch(function(){}); }catch(e){} }
@@ -4008,13 +4004,9 @@ function alternarOrdem(){
 <div class="metro-overlay" id="padOverlay" onclick="fecharPad(event)">
   <div class="metro-box pad-box" id="padBox" role="dialog" aria-modal="true" aria-label="Pad">
     <div class="mt-cab">
-      <span class="mt-cab-ic pad-ic"><i class="fa-solid fa-wave-square"></i></span>
-      <div class="mt-cab-t"><b>Pad</b><small id="padMusica">—</small></div>
+      <span class="mt-cab-ic pad-ic" id="padIcone"><i class="fa-solid fa-wave-square"></i></span>
+      <div class="mt-cab-t"><b id="padTitulo">Pad</b><small id="padMusica">—</small></div>
       <button class="mt-x" onclick="fecharPad()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <div class="pad-modos" id="padModos" hidden>
-      <button type="button" data-m="pad" class="on" onclick="padModo('pad')"><i class="fa-solid fa-wave-square"></i> Pad no tom</button>
-      <button type="button" data-m="seq" onclick="padModo('seq')"><i class="fa-solid fa-table-cells"></i> Sequenciador</button>
     </div>
     <div class="pad-palco">
       <div class="pad-halo"></div>
@@ -4311,7 +4303,7 @@ function alternarOrdem(){
      ]},
     {id:'pad', grupo:'Ouvir e estudar', ico:'fa-solid fa-wave-square', titulo:'Tocar o pad no tom da música', resumo:'Um fundo contínuo para ensaiar e ministrar', chaves:'pad fundo tom teclado ambiente',
      passos:[
-      {t:'Toque no <b>tom</b> da música (por exemplo <b>Tom A</b>). O pad abre já no tom que o líder cadastrou.', alvo:A('#repList .chip-pad'), antes:function(){ irPara('home',true); return 300; }},
+      {t:'Toque na música e depois em <b>Pad</b>. Ele abre já no tom que o líder cadastrou e fica apagado só nas músicas sem tom. A etiqueta do tom (por exemplo <b>Tom A</b>) também abre o pad.', alvo:botao('pad'), antes:abrirMusica('pad')},
       'Toque em <b>Tocar pad</b>: o som entra devagar e fica contínuo. Para parar, toque de novo ou feche a janela.',
       'Em <b>Trocar som</b> você escolhe outro timbre (Aurora, Santuário, Céu aberto…). Na primeira vez, cada som leva alguns segundos para carregar. A troca é suave, sem cortar o som. Use fone ou caixa de som: no alto-falante do celular o grave quase some.',
       'O tom não muda por aqui: quem altera é o líder, no gerenciador.'
