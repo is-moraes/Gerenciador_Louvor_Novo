@@ -772,7 +772,7 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .seq-linha:active{transform:scale(.985)}
 .sl-n{flex-shrink:0;width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:800 .82rem var(--fd);background:rgba(255,255,255,.08);color:rgba(233,237,246,.72)}
 .sl-corpo{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35rem}
-.sl-nome{font:700 .74rem var(--fd);color:rgba(233,237,246,.72);padding-right:3.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-nome{font:700 .74rem var(--fd);color:rgba(233,237,246,.72);padding-right:5.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-acordes{min-width:0;display:flex;gap:4px}
 .sl-acordes.muitos{flex-wrap:wrap}
 .sl-acordes.muitos .sl-a{flex-basis:40px;height:30px;font-size:.82rem;max-width:120px}
@@ -789,7 +789,25 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .sl-regra{font:800 .56rem var(--fd);color:#ffcf6e;white-space:nowrap;letter-spacing:.01em}
 .sl-regra:empty{display:none}
 .sl-tag{position:absolute;top:3px;right:9px;font:800 .56rem var(--fd);letter-spacing:.09em;text-transform:uppercase;color:#ffcf6e;display:none}
-.seq-linha.fila .sl-tag{display:block}
+.seq-linha.fila .sl-tag,.seq-linha.tocando .sl-tag{display:block}
+.seq-linha.tocando .sl-tag{color:rgba(233,237,246,.6)}
+.seq-linha.segura{border-color:#ffcf6e;box-shadow:0 0 0 2px rgba(255,207,110,.28)}
+.seq-linha.segura .sl-tag{top:4px;right:6px;padding:.16rem .42rem;border-radius:7px;background:#ffcf6e;color:#0b0e16}
+/* tom da música neste aparelho (25/12/2026) */
+.tom-aj{display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.35rem 1.2rem 0}
+.tom-aj[hidden],.tom-aj button[hidden]{display:none}
+.tom-aj button{flex:none;width:44px;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#e9edf6;font-size:.95rem;cursor:pointer}
+.tom-aj button:active{transform:scale(.94)}
+.tom-aj button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+.tom-aj div{min-width:112px;text-align:center;line-height:1.2}
+.tom-aj b{display:block;font:800 1.02rem var(--fd);color:#fff}
+.tom-aj small{display:block;font-size:.7rem;color:rgba(233,237,246,.6)}
+.tom-aj.mudou b,.tom-aj.mudou small{color:#ffcf6e}
+.chip-tom.mudou,.sl-tom.mudou{background:color-mix(in srgb,#f59e0b 18%,transparent)!important;color:var(--tom-mudou,#fbbf24)!important}
+body[data-theme="claro"]{--tom-mudou:#92500a}
+.chip-tom small{font-size:.92em;font-weight:600;opacity:.85;margin-left:.1rem}
+.cx-usar{height:40px;padding:0 .8rem;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);font:700 .78rem var(--fd);cursor:pointer}
+.cx-usar[hidden]{display:none}
 .sl-prog{position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0) * 100%);background:var(--c1);opacity:0}
 .seq-linha.tocando .sl-prog{opacity:.9}
 .seq-info{display:flex;align-items:center;justify-content:center;gap:.7rem;padding:.7rem 1.2rem 0;font:700 .8rem var(--fd);color:rgba(233,237,246,.62)}
@@ -1459,7 +1477,8 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
         <div><small>Tom</small><b id="cxTomAtual">—</b></div>
         <button onclick="cxTransp(1)" aria-label="Subir meio tom">+</button>
       </div>
-      <button class="cx-reset" id="cxReset" onclick="cxTransp(0,true)"><i class="fa-solid fa-rotate-left"></i> Original <span id="cxTomOrig"></span></button>
+      <button class="cx-reset" id="cxReset" onclick="cxTransp(0,true)"><i class="fa-solid fa-rotate-left"></i> <span id="cxTomRot">Original</span> <span id="cxTomOrig"></span></button>
+      <button class="cx-usar" id="cxUsar" onclick="cxUsarNaMusica()" hidden>Usar na música toda</button>
       <div class="cx-fs"><button onclick="cxFonte(-1)">A−</button><button onclick="cxFonte(1)">A+</button></div>
     </div>
     <div class="cx-body"><pre id="cxPre"></pre></div>
@@ -1482,6 +1501,7 @@ var semAtual=0;
 var ano=0;   /* ano (ISO) da semana mostrada; definido junto com semAtual */
 var modoAvulso=false;
 var avulsoAtual=null;
+var _tomCulto='';   /* culto aberto: a troca de tom vale só nele */
 var _avisosAtual=[];
 var _filtroAviso='todos';
 
@@ -1641,6 +1661,7 @@ window.navegarSemana=navSem;
 
 function renderSem(s,a){
   semAtual=s; if(a) ano=a;
+  _tomCulto='s'+chave(s);
   var dom=domingoISO(ano,s);
   aplicarContexto({avulso:false,label:'Culto de Domingo',icone:'fa-church',titulo:'Semana '+s,sub:MESES[dom.getMonth()]+' de '+dom.getFullYear(),data:fmtDataCurta(dom)});
   var d=progs[chave(s)]||null;
@@ -1652,6 +1673,7 @@ function selecionarSemana(s,a){renderSem(s,a);irPara('home');}
 
 /* ── Culto avulso (link isolado) ── */
 function renderAvulso(av){
+  _tomCulto='a'+(av.id||((av.data||'')+(av.nome||'')));
   var data=av.data?new Date(av.data+'T12:00'):null;
   aplicarContexto({avulso:true,label:'Culto Especial',icone:'fa-star',titulo:av.nome||'Culto Especial',sub:'',data:data?fmtDataCurta(data):''});
   renderConteudo(av.programacao||null,'Sem programação','O líder ainda não publicou o repertório deste culto.');
@@ -1691,12 +1713,75 @@ function spBtn(url,sm){
   return '<a class="ibtn sp'+(sm?' sm':'')+'" href="'+esc(u)+'" target="_blank" rel="noopener" title="Spotify" aria-label="Spotify"><i class="fa-brands fa-spotify"></i>'+l+'</a>';
 }
 function toggleCard(ev,song){if(!window.matchMedia('(max-width:620px)').matches)return;if(ev.target.closest('button,a'))return;var w=song.closest('.song-wrap');if(w)w.classList.toggle('aberto');}
+/* ══ TOM DA MÚSICA NESTE APARELHO (25/12/2026) ══
+   Mudou o tom no ensaio? Muda aqui: etiqueta, Pad, Sequenciador e cifra vão juntos. Vale só neste aparelho e neste culto
+   (o portal não tem login, então nada é gravado no banco). Se o líder publicar outro tom, a troca daqui deixa de valer. */
+function tomChaveLs(){ return 'usc_tons:'+(_idMin||''); }
+function tomLer(){ try{ return JSON.parse(localStorage.getItem(tomChaveLs()))||{}; }catch(e){ return {}; } }
+function tomChaveMus(m){ return _tomCulto+'|'+mtNorm(m.nome)+'|'+String(m.tom||'').trim(); }
+function tomSemis(m){ return m?(+tomLer()[tomChaveMus(m)]||0):0; }
+function tomGravar(m,n){
+  var o=tomLer(), k=tomChaveMus(m); delete o[k]; if(n) o[k]=n;
+  var ks=Object.keys(o); while(ks.length>80) delete o[ks.shift()];
+  try{ localStorage.setItem(tomChaveLs(),JSON.stringify(o)); }catch(e){}
+}
+/* nome do tom n semitons acima; escolhe # ou b como se escreve na prática (Bb, Eb, F#m…) */
+function tomTransp(t,n){
+  var m=/^\s*([A-Ga-g])([#b♯♭]?)(m(?!aj))?/.exec(t||''); if(!m||!n) return t||'';
+  var i=NOTA_IDX[m[1].toUpperCase()+(m[2]==='♯'?'#':m[2]==='♭'?'b':m[2])]+n, s=m[3]||'', b=nomeNota(i,true)+s;
+  return TONS_BEMOL[b]?b:nomeNota(i,false)+s;
+}
+function tomDaMusica(m){ return tomTransp(m.tom,tomSemis(m)); }
+function tomChip(m,i){
+  var t=tomDaMusica(m), mud=!!tomSemis(m);
+  return '<button type="button" class="chip chip-tom chip-pad'+(mud?' mudou':'')+'" data-i="'+i+'" onclick="abrirPad('+i+')" title="Tocar pad no tom '+esc(t)+'" aria-label="Tocar pad no tom '+esc(t)+(mud?', original '+esc(m.tom):'')+'"><i class="fa-solid fa-wave-square"></i> Tom '+esc(t)+(mud?' <small>era '+esc(m.tom)+'</small>':'')+'</button>';
+}
+/* os acordes do Sequenciador no tom escolhido (a barra do baixo também: D/F# → E/G#) */
+function tomAcordes(ac,m){
+  var n=tomSemis(m); if(!ac||!n) return ac;
+  var l0=ac.l.filter(function(l){ return l&&l.length; })[0], ref=m.tom||(l0?l0[0].a:''), bem=!!TONS_BEMOL[tomTransp(ref,n)];
+  function nota(x){ return nomeNota(NOTA_IDX[x]+n,bem); }
+  var o={}; Object.keys(ac).forEach(function(k){ o[k]=ac[k]; });
+  o.l=ac.l.map(function(l){ return (l||[]).map(function(x){ return {d:x.d, a:String(x.a).replace(/^[A-G][#b]?/,nota).replace(/\/([A-G][#b]?)$/,function(_,b){ return '/'+nota(b); })}; }); });
+  return o;
+}
+function tomPainel(){
+  var m=(_repertorioAtual||[])[PAD.idx], c=document.getElementById('tomAj'); if(!c) return;
+  var n=tomSemis(m), pode=!!m&&(!!padTom(m.tom)||(PAD.modo==='seq'&&!!SEQ.ac));
+  c.hidden=!pode; if(!pode) return;
+  c.classList.toggle('mudou',!!n);
+  document.getElementById('tomAjNome').textContent=m.tom?'Tom '+tomDaMusica(m):'Tom '+(n>0?'+'+n:n||'original');
+  document.getElementById('tomAjInfo').textContent=n?(m.tom?'era '+m.tom+' · ':'')+'só neste aparelho':'mudar o tom';
+  document.getElementById('tomAjVolta').hidden=!n;
+}
+/* d = semitons a somar; volta = tom do repertório */
+var _tomTimer=0;
+function tomMudar(d,volta){
+  var i=PAD.idx, m=(_repertorioAtual||[])[i]; if(!m) return;
+  tomAplicar(m,i,volta?0:tomSemis(m)+d);
+}
+function tomAplicar(m,i,n){
+  n=((n%12)+12)%12; if(n>6) n-=12;
+  tomGravar(m,n);
+  try{ localStorage.removeItem('mlTransp:'+(cifraKeyDe(m)||m.nome||'Cifra')); }catch(e){}   /* a cifra volta a seguir o tom da música */
+  var ch=document.querySelector('#repList .chip-pad[data-i="'+i+'"]'); if(ch) ch.outerHTML=tomChip(m,i);
+  renderSetlist();
+  if(PAD.idx!==i) return;
+  padMostrarTom(m); tomPainel(); padTela();
+  if(SEQ.ac&&SEQ.idx===i){
+    var ac=tomAcordes(acordesDe(m),m);
+    if(SEQ.tocando) SEQ.acNovo=ac; else { SEQ.ac=ac; SEQ.acNovo=null; seqRender(); }
+  }
+  /* vários toques seguidos: o som só troca depois do último */
+  clearTimeout(_tomTimer);
+  _tomTimer=setTimeout(function(){ if(PAD.tocando&&PAD.info) padTrocar(); if(SEQ.ac&&PAD.modo==='seq') seqSomMudou(); },280);
+}
 function toggleLinks(b){var w=b.closest('.song-wrap');if(w)w.classList.toggle('aberto');}
 function songHtml(m,i){
   var nome=m.nome||'—';
   var partes=m.partes||[];
   var tags='';
-  if(m.tom) tags+='<button type="button" class="chip chip-tom chip-pad" data-i="'+i+'" onclick="abrirPad('+i+')" title="Tocar pad no tom '+esc(m.tom)+'" aria-label="Tocar pad no tom '+esc(m.tom)+'"><i class="fa-solid fa-wave-square"></i> Tom '+esc(m.tom)+'</button>';
+  if(m.tom) tags+=tomChip(m,i);
   if(m.seq) tags+='<span class="chip"><i class="fa-solid fa-drum"></i> '+esc(m.seq)+' BPM</span>';
   if(partes.length) tags+='<button class="tag-medley" onclick="toggleMedleyMenu(this)"><i class="fa-solid fa-layer-group"></i> Medley ('+(partes.length+1)+') <i class="fa-solid fa-chevron-down"></i></button>';
 
@@ -1758,7 +1843,7 @@ function renderSetlist(){
   ul.innerHTML=rep.map(function(m,i){
     var n=String(m.nome||'—'), p=n.indexOf(' - '), t=p>0?n.slice(0,p):n, art=p>0?n.slice(p+3):'';
     var ps=(m.partes||[]).length?'<em>Medley · '+((m.partes||[]).length+1)+' músicas</em>':'';
-    return '<li onclick="irMusica('+i+')"><span class="sl-n">'+(i+1)+'</span><span class="sl-t"><b>'+esc(t)+'</b>'+(art?'<small>'+esc(art)+'</small>':'')+ps+'</span>'+(m.tom?'<span class="sl-tom">'+esc(m.tom)+'</span>':'')+'</li>';
+    return '<li onclick="irMusica('+i+')"><span class="sl-n">'+(i+1)+'</span><span class="sl-t"><b>'+esc(t)+'</b>'+(art?'<small>'+esc(art)+'</small>':'')+ps+'</span>'+(m.tom?'<span class="sl-tom'+(tomSemis(m)?' mudou':'')+'">'+esc(tomDaMusica(m))+'</span>':'')+'</li>';
   }).join('');
 }
 function irMusica(i){
@@ -1788,7 +1873,7 @@ function toggleMedleyMenu(btn){
 function acaoMusica(i,tipo){
   var m=_repertorioAtual[i]; if(!m) return;
   if(tipo==='yt'&&m.yt) abrirYtModal(m.yt,m.nome||'Música');
-  else if(tipo==='cifra'&&cifraTxt(m)) abrirCifraTexto(cifraTxt(m),m.nome||'Cifra',m.tom,m.cifra,cifraKeyDe(m));
+  else if(tipo==='cifra'&&cifraTxt(m)) abrirCifraTexto(cifraTxt(m),m.nome||'Cifra',m.tom,m.cifra,cifraKeyDe(m),m);
   else if(tipo==='cifra'&&m.cifra) abrirCifraModal(m.cifra,m.nome||'Cifra');
   else if(tipo==='metro') abrirMetronomo(m.nome||'Música',m.seq);
   else if(tipo==='treino'&&m.yt&&(m.cifra||cifraTxt(m))) abrirTreino(m.yt,m.cifra||'',m.nome||'Treino',m);
@@ -2010,8 +2095,10 @@ function primeiroAcorde(linhas){
   for(var i=0;i<linhas.length;i++){ if(ehLinhaAcordes(linhas[i])){ var ts=linhas[i].trim().split(/\s+/); for(var k=0;k<ts.length;k++){ if(ehAcordeTok(ts[k])) return sepTok(ts[k]).core; } } }
   return '';
 }
-var _cx={linhas:[],n:0,key:'',base:null,fs:14};
-function cxPreparar(texto,titulo,tom,url,key){
+var _cx={linhas:[],n:0,m:null,key:'',base:null,fs:14};
+/* m = música do repertório: a cifra abre no tom escolhido para ela, e o − / + daqui é um ajuste só da cifra (capotraste, por exemplo) */
+function cxPreparar(texto,titulo,tom,url,key,m){
+  _cx.m=m||null;
   url=linkOk(url);
   _cx.linhas=limparTextoCifra(texto).split('\n');
   _cx.key='mlTransp:'+(key||titulo);
@@ -2020,9 +2107,9 @@ function cxPreparar(texto,titulo,tom,url,key){
   _cx.n=n;
   try{var f=parseInt(localStorage.getItem('mlCxFs'));if(f)_cx.fs=f;}catch(e){}
 }
-function abrirCifraTexto(texto,titulo,tom,url,key){
+function abrirCifraTexto(texto,titulo,tom,url,key,m){
   url=linkOk(url);
-  cxPreparar(texto,titulo,tom,url,key);
+  cxPreparar(texto,titulo,tom,url,key,m);
   document.getElementById('cxTitulo').textContent=titulo||'Cifra';
   var a=document.getElementById('cxOrig');
   if(url){a.href=url;a.style.display='';}else a.style.display='none';
@@ -2041,6 +2128,11 @@ function cxTransp(d,reset){
   _cx.n=n; try{localStorage.setItem(_cx.key,String(n));}catch(e){}
   cxRender();
 }
+/* leva o tom escolhido na cifra para a música inteira (etiqueta, Pad e Sequenciador) */
+function cxUsarNaMusica(){
+  var m=_cx.m, i=(_repertorioAtual||[]).indexOf(m); if(!m||i<0||!_cx.n) return;
+  var n=tomSemis(m)+_cx.n; tomAplicar(m,i,n); _cx.n=0; cxRender();
+}
 function cxFonte(d){
   _cx.fs=Math.max(10,Math.min(26,_cx.fs+d*1.5)); try{localStorage.setItem('mlCxFs',String(_cx.fs));}catch(e){}
   cxRender();
@@ -2049,11 +2141,11 @@ function cxRender(){
   ['cx','tr'].forEach(function(p){ if(document.getElementById(p+'Pre')) cxRenderEm(p); });
 }
 function cxRenderEm(p){
-  var n=_cx.n,b=_cx.base,bemol=false,orig='',atual='';
+  var tm=_cx.m?tomSemis(_cx.m):0, n=_cx.n+tm,b=_cx.base,bemol=false,orig='',atual='';
   if(b){
-    var i0=NOTA_IDX[b.r], origNome=b.r+(b.menor?'m':'');
+    var i0=NOTA_IDX[b.r], origNome=b.r+(b.menor?'m':''); if(tm) origNome=tomTransp(origNome,tm);
     var alvoSus=nomeNota(i0+n,false)+(b.menor?'m':''), alvoBem=nomeNota(i0+n,true)+(b.menor?'m':'');
-    if(n===0){ bemol=/b/.test(b.r); atual=origNome; }
+    if(n===0){ bemol=/b/.test(b.r); atual=b.r+(b.menor?'m':''); }
     else { bemol=!!TONS_BEMOL[alvoBem]; atual=bemol?alvoBem:alvoSus; }
     orig=origNome;
   }
@@ -2076,8 +2168,10 @@ function cxRenderEm(p){
   document.getElementById(p+'Pre').innerHTML=h;
   document.getElementById(p+'Pre').style.setProperty('--cxfs',_cx.fs+'px');
   document.getElementById(p+'TomAtual').textContent=atual||(n>0?'+'+n:String(n));
+  document.getElementById(p+'TomRot').textContent=tm?'Tom da música':'Original';
   document.getElementById(p+'TomOrig').textContent=orig?'('+orig+')':'';
-  document.getElementById(p+'Reset').classList.toggle('off',n===0);
+  document.getElementById(p+'Reset').classList.toggle('off',_cx.n===0);
+  var us=document.getElementById(p+'Usar'); if(us) us.hidden=!(_cx.m&&_cx.n&&(_repertorioAtual||[]).indexOf(_cx.m)>=0);
 }
 document.addEventListener('keydown',function(e){
   var o=document.getElementById('cxOverlay');
@@ -2509,20 +2603,26 @@ function padAbrirLista(){
   document.getElementById('padLista').hidden = false;
 }
 function padFecharLista(){ var l = document.getElementById('padLista'); if(l) l.hidden = true; }
-function abrirPad(i, modo){
-  var m = (_repertorioAtual || [])[i]; if(!m) return;
-  var info = padTom(m.tom);
-  if(PAD.tocando && PAD.idx !== i) padParar(1.2);
-  PAD.idx = i; PAD.info = info;
-  document.getElementById('padMusica').textContent = m.nome || 'Música';
+/* tom do pad: o da música, já com a troca feita neste aparelho */
+function padMostrarTom(m){
+  var info = PAD.info = padTom(tomDaMusica(m));
+  if(!info && PAD.tocando && SEQ.ac) PAD.info = seqInfoTom(tomAcordes(acordesDe(m), m));
   document.getElementById('padTom').textContent = info ? info.rotulo : (m.tom || '?');
   document.getElementById('padTomNome').textContent = info ? info.nome : 'Tom não reconhecido';
+}
+function abrirPad(i, modo){
+  var m = (_repertorioAtual || [])[i]; if(!m) return;
+  if(PAD.tocando && PAD.idx !== i) padParar(1.2);
+  PAD.idx = i;
+  document.getElementById('padMusica').textContent = m.nome || 'Música';
+  padMostrarTom(m); var info = PAD.info;
   var v = document.getElementById('padVol'); if(v) v.value = Math.round(PAD.vol*100);
   padFecharLista(); padTela();
   document.getElementById('padOverlay').classList.add('aberto');
   document.body.style.overflow = 'hidden';
   if(PAD.tocando) padBrilho();
   if(typeof seqPreparar === 'function') seqPreparar(i, m, modo);
+  tomPainel();
   /* já vai buscando o som, para tocar na hora */
   if(info && PAD.modo !== 'seq'){ try{ padMontar(); padBuffer(padSom().arq, padBaseDe(info.pc)[0]).catch(function(){}); }catch(e){} }
 }
@@ -2543,7 +2643,7 @@ function fecharPad(e){
    Sem os arquivos, toca um acorde sintetizado de reserva. ══ */
 var SEQ_LACO = 16, SEQ_BATIDAS = {'2/4':2, '3/4':3, '4/4':4, '6/8':6};
 var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, inicio:-1, fimT:0, tocando:false, carregando:false, prox:null, ev:[], timer:0, raf:0,
-           voz:null, ultimo:'', bufs:null, somAtivo:null, cont:null, ciclo:0, cicloDur:0, k:0, vis:'', entrada:null,
+           voz:null, ultimo:'', bufs:null, somAtivo:null, cont:null, segura:-1, acNovo:null, carga:0, ciclo:0, cicloDur:0, k:0, vis:'', entrada:null,
            fade:(function(){ try{ var f = parseFloat(localStorage.getItem('usc_seq_fade')); return f > 0 && f <= 4 ? f : 0; }catch(e){ return 0; } })()};
 var _docPortal = null;
 function acTemSeq(ac){ return !!(ac && ac.l && ac.l.some(function(l){ return l && l.length; })); }
@@ -2593,13 +2693,13 @@ function seqDisponivel(m){ return !!(_recursos.acordes && acordesDe(m)); }
 function seqCompasso(){ return (SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4) * 60 / SEQ.bpm; }
 function seqBatidasPorCompasso(){ return SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4; }
 /* arquivos de que a sequência precisa, para o som escolhido (a receita de cada acorde está em acordes.js) */
-function seqChaves(){
-  var k = {};
-  (SEQ.ac ? SEQ.ac.l : []).forEach(function(l){ (l || []).forEach(function(x){ USCAcordes.chaves(x.a).forEach(function(c){ k[c] = 1; }); }); });
+function seqChaves(ac){
+  var k = {}; ac = ac || SEQ.ac;
+  (ac ? ac.l : []).forEach(function(l){ (l || []).forEach(function(x){ USCAcordes.chaves(x.a).forEach(function(c){ k[c] = 1; }); }); });
   return Object.keys(k);
 }
-function seqCarregar(som){
-  var ks = seqChaves();
+function seqCarregar(som, ac){
+  var ks = seqChaves(ac);
   return Promise.all(ks.map(function(k){ return padBuffer(som.arq, k); })).then(function(bs){
     var o = {}; ks.forEach(function(k, i){ o[som.arq + '_' + k] = bs[i]; }); return o;
   });
@@ -2630,7 +2730,8 @@ function seqAgendar(){
        durante o último acorde da linha ainda vale (antes a decisão era tomada quando o último acorde começava) */
     if(p.i >= SEQ.ac.l[p.l].length){
       var rg0 = seqRegra(p.l), l2 = p.l, v2 = p.v + 1;
-      if(SEQ.fila >= 0){ l2 = SEQ.fila; SEQ.fila = -1; v2 = 1; }
+      if(SEQ.fila >= 0){ l2 = SEQ.fila; SEQ.fila = -1; SEQ.segura = -1; v2 = 1; }
+      else if(SEQ.segura === p.l){ /* o músico segurou a linha: repete até soltar */ }
       else if(rg0.n && p.v >= rg0.n){
         var d = seqDestino(rg0);
         if(d < 0){ SEQ.prox = null; seqFimEm(p.t); break; }
@@ -2685,10 +2786,12 @@ function seqPrimeiraLinha(){ var l = SEQ.ac ? SEQ.ac.l : []; for(var i = 0; i < 
 /* MINISTRAÇÃO (22/12/2026): enquanto o ministro fala, o pad fica parado no tom da música (tônica e quinta).
    "Começar música" conta 3, 2, 1, Go! no BPM: são 4 tempos (em 4/4, um compasso inteiro) e a sequência entra no tempo 1
    logo depois do Go!. As bolinhas já mostram em que tempo do compasso a contagem está. Só na tela, sem som. */
+/* música sem tom cadastrado: usa o 1º acorde da linha */
+function seqInfoTom(ac){ var l = ac && ac.l[SEQ.sel], a = l && l.length ? USCAcordes.ler(l[0].a) : null; return a ? padTom(a.nome.replace(/^([A-G][#b]?m?(?!aj)).*$/, '$1')) : null; }
 function seqMinistrar(){
   if(SEQ.tocando || SEQ.carregando) return;
   if(PAD.tocando){ padParar(2.5); seqRender(); return; }
-  if(!PAD.info){ var a = USCAcordes.ler(SEQ.ac.l[SEQ.sel][0].a); if(a) PAD.info = padTom(a.nome.replace(/^([A-G][#b]?m?(?!aj)).*$/, '$1')); }
+  if(!PAD.info) PAD.info = seqInfoTom(SEQ.ac);
   padTocar(); seqRender();
 }
 /* no 6/8 o BPM conta 6 pulsos: a contagem anda de 3 em 3 */
@@ -2698,11 +2801,11 @@ function seqTocar(l, contar){
   var ctx = padMontar();
   if(PAD.tocando && !contar) padParar(1);
   SEQ.sel = l; SEQ.carregando = true; padTela();
-  var som = padSom();
+  var som = padSom(), ac0 = SEQ.ac;
   var inicia = function(bufs){
     if(!SEQ.carregando) return;                          /* pararam enquanto carregava */
     SEQ.carregando = false; SEQ.tocando = true; SEQ.bufs = bufs; SEQ.somAtivo = som;
-    SEQ.fila = -1; SEQ.ultimo = ''; SEQ.ev = []; SEQ.voz = null; SEQ.inicio = SEQ.sel; SEQ.fimT = 0;
+    SEQ.fila = -1; SEQ.segura = -1; SEQ.ultimo = ''; SEQ.ev = []; SEQ.voz = null; SEQ.inicio = SEQ.sel; SEQ.fimT = 0;
     SEQ.prox = {l:SEQ.sel, i:0, t:ctx.currentTime + .08, v:1}; SEQ.cont = null; SEQ.vis = '';
     if(contar){
       var ps = seqPassoContagem(); var ini = SEQ.prox.t + .15; SEQ.cont = {t:ini, passo:ps, pulso:60 / SEQ.bpm, go:ini + ps * 4}; SEQ.prox.t = SEQ.cont.go;
@@ -2712,6 +2815,7 @@ function seqTocar(l, contar){
     if(SEQ.fade && !contar){ e.gain.value = 0; e.gain.setValueCurveAtTime(seqCurva(0, 1), SEQ.prox.t - .03, SEQ.fade * seqCompasso()); }
     seqAgendar(); clearInterval(SEQ.timer); SEQ.timer = setInterval(seqAgendar, 40);
     uscManterTela('seq', true); seqVisual(); padTela();
+    if(SEQ.ac !== ac0) seqSomMudou();                    /* mudaram o tom enquanto carregava */
   };
   var vai = function(){ seqCarregar(som).then(inicia, function(){ inicia(null); }); };
   if(ctx.state !== 'running' && ctx.resume) ctx.resume().then(vai, vai); else vai();
@@ -2732,7 +2836,7 @@ function seqParar(seg, comFade, jaSolto){
     } else SEQ.voz.soltar(t, (seg || 2) / 4);
     SEQ.voz = null;
   }
-  SEQ.ultimo = ''; SEQ.fila = -1; SEQ.ev = []; SEQ.vis = '';
+  SEQ.ultimo = ''; SEQ.fila = -1; SEQ.segura = -1; SEQ.ev = []; SEQ.vis = '';
   if(estava){ uscManterTela('seq', false); padTela(); }
 }
 function seqAlternar(){
@@ -2749,7 +2853,11 @@ function seqLinha(l){
   if(!SEQ.tocando){ seqTocar(l); return; }
   if(!SEQ.prox) return;                                  /* a passagem automática já está terminando */
   var ev = seqEventoAgora(), atual = ev ? ev.l : SEQ.sel;
-  SEQ.fila = (SEQ.fila === l || l === atual) ? -1 : l;
+  if(l === atual && SEQ.prox.l === l){
+    /* tocar na linha que está soando: desiste da fila; sem fila, segura a linha repetindo (improviso) ou solta */
+    if(SEQ.fila >= 0) SEQ.fila = -1;
+    else if(seqRegra(l).n) SEQ.segura = SEQ.segura === l ? -1 : l;
+  } else SEQ.fila = SEQ.fila === l ? -1 : l;
   SEQ.sel = l; SEQ.vis = ''; seqVisualQuadro();
 }
 function seqBpm(d){
@@ -2759,13 +2867,16 @@ function seqBpm(d){
 }
 /* troca de som: entra no próximo acorde, depois que os arquivos do som novo chegam */
 function seqSomMudou(){
-  var som = padSom();
   if(!SEQ.ac) return;
   padMontar();
-  seqCarregar(som).then(function(bufs){
-    if(padSom() !== som) return;
+  /* o tom novo (SEQ.acNovo) também entra aqui, no próximo acorde, junto com os arquivos dele */
+  var som = padSom(), ac = SEQ.acNovo || SEQ.ac, vez = ++SEQ.carga;
+  var fim = function(bufs){
+    if(vez !== SEQ.carga) return;
     SEQ.bufs = bufs; SEQ.somAtivo = som; SEQ.ultimo = '';
-  }, function(){ if(padSom() === som){ SEQ.bufs = null; SEQ.somAtivo = som; SEQ.ultimo = ''; } });
+    if(ac === SEQ.acNovo){ SEQ.ac = ac; SEQ.acNovo = null; seqRender(); }
+  };
+  seqCarregar(som, ac).then(fim, function(){ fim(null); });
 }
 function seqEventoAgora(){
   if(!PAD.ctx) return null;
@@ -2794,10 +2905,10 @@ function seqVisualQuadro(){
   if(ev){
     var kb = Math.floor(ev.k0 + (agora - ev.t) / ev.b + 1e-6);   /* o acorde pode começar no meio de um tempo (1½ compasso em 3/4) */
     bat = ((kb % bpc) + bpc) % bpc;
-    if(fila < 0 && ev.dst >= 0 && ev.dst !== ev.l) fila = ev.dst;
+    if(fila < 0 && SEQ.segura !== ev.l && ev.dst >= 0 && ev.dst !== ev.l) fila = ev.dst;
     if(fila < 0 && prox && prox.l !== ev.l) fila = prox.l;
   }
-  var est = (ev ? ev.l + ':' + ev.i + ':' + bat + ':' + ev.v : 'x') + '|' + fila + '|' + (prox ? prox.a + prox.l : '');
+  var est = (ev ? ev.l + ':' + ev.i + ':' + bat + ':' + ev.v : 'x') + '|' + fila + '|' + SEQ.segura + '|' + (prox ? prox.a + prox.l : '');
   if(est !== SEQ.vis){
     SEQ.vis = est;
     if(ev && ev.l !== SEQ.visL){                          /* mudou de linha: traz para a tela se estiver escondida */
@@ -2808,7 +2919,7 @@ function seqVisualQuadro(){
     if(ac){ ac.textContent = ev ? ev.a : '–'; ac.classList.remove('conta'); ac.classList.toggle('longo', !!ev && ev.a.length > 3); }
     if(px){
       px.textContent = !ev ? '' : (fila >= 0 && fila !== ev.l) ? 'Depois: ' + seqNome(fila)
-        : (ev.dst === -1 && ev.i === SEQ.ac.l[ev.l].length - 1) ? 'Depois: fim' : (prox && prox.a !== ev.a ? 'Depois: ' + prox.a : '');
+        : SEQ.segura === ev.l ? 'Repetindo ' + seqNome(ev.l) : (ev.dst === -1 && ev.i === SEQ.ac.l[ev.l].length - 1) ? 'Depois: fim' : (prox && prox.a !== ev.a ? 'Depois: ' + prox.a : '');
     }
     var bs = document.querySelectorAll('#seqBatidas span');
     bs.forEach(function(s, i){ s.classList.toggle('on', i === bat); });
@@ -2817,8 +2928,11 @@ function seqVisualQuadro(){
       var l = +b.dataset.l, toc = !!ev && ev.l === l;
       b.classList.toggle('tocando', toc);
       b.classList.toggle('fila', fila === l && (!ev || ev.l !== l));
+      var seg = toc && SEQ.segura === l && SEQ.fila < 0, tg = b.querySelector('.sl-tag');
+      b.classList.toggle('segura', seg);
+      if(tg) tg.textContent = !toc ? 'Próxima' : seg ? '↻ Repetindo' : seqRegra(l).n ? '↻ Repetir' : '↻ Em loop';
       b.querySelectorAll('.sl-a').forEach(function(x, i){ x.classList.toggle('agora', toc && i === ev.i); });
-      var rg = b.querySelector('.sl-regra'); if(rg) rg.textContent = seqRegraTexto(l, toc && ev.n ? Math.min(ev.v, ev.n) : 0);
+      var rg = b.querySelector('.sl-regra'); if(rg) rg.textContent = seg ? '' : seqRegraTexto(l, toc && ev.n ? Math.min(ev.v, ev.n) : 0);
     });
   }
   if(ev){
@@ -2857,8 +2971,8 @@ function seqRender(){
   var px = document.getElementById('seqProx'); if(px && !SEQ.tocando) px.textContent = PAD.tocando ? 'Ministração: pad no tom da música' : 'Toque numa linha para começar';
   var dc = document.getElementById('seqDica');
   if(dc) dc.textContent = seqTemRegras()
-    ? 'As linhas passam sozinhas como o líder programou (ex.: 2× → 3 = toca 2 vezes e vai para a linha 3). Tocar em outra linha muda o caminho no fim da volta.'
-    : 'Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.';
+    ? 'As linhas passam sozinhas como o líder programou (ex.: 2× → 3 = toca 2 vezes e vai para a linha 3). Para o improviso, toque na linha que está soando: ela repete até você tocar de novo. Tocar em outra linha muda o caminho no fim da volta.'
+    : 'Toque em outra linha: ela entra quando a linha atual terminar. A linha atual fica em loop até lá.';
   seqInfo(); SEQ.vis = '';
 }
 function seqTela(){
@@ -2888,15 +3002,15 @@ function seqTela(){
       : '<i class="fa-solid fa-play"></i><span>Tocar ' + esc(seqNome(SEQ.sel)) + '</span>';
     b.disabled = !SEQ.ac;
   }
-  if(!SEQ.tocando){ document.querySelectorAll('.seq-linha').forEach(function(x){ x.classList.remove('tocando', 'fila'); x.classList.toggle('escolhida', +x.dataset.l === SEQ.sel); x.querySelectorAll('.sl-a').forEach(function(a){ a.classList.remove('agora'); }); }); }
+  if(!SEQ.tocando){ document.querySelectorAll('.seq-linha').forEach(function(x){ x.classList.remove('tocando', 'fila', 'segura'); x.classList.toggle('escolhida', +x.dataset.l === SEQ.sel); x.querySelectorAll('.sl-a').forEach(function(a){ a.classList.remove('agora'); }); }); }
   else document.querySelectorAll('.seq-linha.escolhida').forEach(function(x){ x.classList.remove('escolhida'); });
 }
 /* chamado ao abrir o pop-up de uma música */
 function seqPreparar(i, m, modo){
-  var ac = _recursos.acordes ? acordesDe(m) : null;
+  var ac = _recursos.acordes ? tomAcordes(acordesDe(m), m) : null;
   if((SEQ.tocando || SEQ.carregando) && SEQ.idx !== i) seqParar(1.2);
   if(!(SEQ.tocando && SEQ.idx === i)){
-    SEQ.idx = i; SEQ.ac = ac; SEQ.bpm = Math.max(40, Math.min(220, parseInt(m.seq, 10) || 70)); SEQ.sel = seqPrimeiraLinha();
+    SEQ.idx = i; SEQ.ac = ac; SEQ.acNovo = null; SEQ.carga++; SEQ.bpm = Math.max(40, Math.min(220, parseInt(m.seq, 10) || 70)); SEQ.sel = seqPrimeiraLinha();
   }
   PAD.modo = ac && modo === 'seq' ? 'seq' : 'pad';
   if(PAD.modo === 'pad' && (SEQ.tocando || SEQ.carregando)) seqParar(1.2);
@@ -2935,7 +3049,7 @@ function abrirTreino(ytUrl, cifraUrl, titulo, m){
   var _tp = document.getElementById('treinoTxt');
   if(_tp) _tp.style.display = _txtT ? 'flex' : 'none';
   if(_txtT){
-    cxPreparar(_txtT, titulo, m.tom, cifraUrl, cifraKeyDe(m));
+    cxPreparar(_txtT, titulo, m.tom, cifraUrl, cifraKeyDe(m), m);
     cxRender();
     var _cb = document.querySelector('#treinoTxt .cx-body'); if(_cb) _cb.scrollTop = 0;
     clearTimeout(_treinoCifraTimeout);
@@ -4008,6 +4122,12 @@ function alternarOrdem(){
       <div class="mt-cab-t"><b id="padTitulo">Pad</b><small id="padMusica">—</small></div>
       <button class="mt-x" onclick="fecharPad()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="tom-aj" id="tomAj" role="group" aria-label="Tom da música" hidden>
+      <button type="button" onclick="tomMudar(-1)" aria-label="Descer meio tom"><i class="fa-solid fa-minus"></i></button>
+      <div aria-live="polite"><b id="tomAjNome">Tom</b><small id="tomAjInfo"></small></div>
+      <button type="button" onclick="tomMudar(1)" aria-label="Subir meio tom"><i class="fa-solid fa-plus"></i></button>
+      <button type="button" id="tomAjVolta" onclick="tomMudar(0,true)" aria-label="Voltar ao tom original" hidden><i class="fa-solid fa-rotate-left"></i></button>
+    </div>
     <div class="pad-palco">
       <div class="pad-halo"></div>
       <div class="pad-orbe" id="padOrbe">
@@ -4033,7 +4153,7 @@ function alternarOrdem(){
       <button class="metro-play" id="padPlayBtn" onclick="padAlternar()"><i class="fa-solid fa-play"></i><span>Tocar pad</span></button>
     </div>
     <label class="mt-vol pad-vol"><i class="fa-solid fa-volume-high"></i><input type="range" id="padVol" min="0" max="100" value="80" oninput="padVolume(this.value)" aria-label="Volume do pad"></label>
-    <p class="pad-nota"><i class="fa-solid fa-circle-info"></i><span>O tom vem do repertório. Para mudar, o líder altera no gerenciador.</span></p>
+    <p class="pad-nota"><i class="fa-solid fa-circle-info"></i><span>Mudar o tom aqui vale só neste aparelho e neste culto. Para mudar para todos, o líder altera no gerenciador.</span></p>
     <div class="pad-lista" id="padLista" hidden>
       <div class="pad-lista-cab"><b>Escolha o som</b><button class="mt-x" onclick="padFecharLista()" aria-label="Voltar"><i class="fa-solid fa-chevron-down"></i></button></div>
       <div class="pad-grade" id="padGrade"></div>
@@ -4069,7 +4189,8 @@ function alternarOrdem(){
           <div><small>Tom</small><b id="trTomAtual">—</b></div>
           <button onclick="cxTransp(1)" aria-label="Subir meio tom">+</button>
         </div>
-        <button class="cx-reset" id="trReset" onclick="cxTransp(0,true)"><i class="fa-solid fa-rotate-left"></i> Original <span id="trTomOrig"></span></button>
+        <button class="cx-reset" id="trReset" onclick="cxTransp(0,true)"><i class="fa-solid fa-rotate-left"></i> <span id="trTomRot">Original</span> <span id="trTomOrig"></span></button>
+      <button class="cx-usar" id="trUsar" onclick="cxUsarNaMusica()" hidden>Usar na música toda</button>
         <div class="cx-fs"><button onclick="cxFonte(-1)">A−</button><button onclick="cxFonte(1)">A+</button></div>
       </div>
       <div class="cx-body"><pre id="trPre"></pre></div>
@@ -4306,7 +4427,7 @@ function alternarOrdem(){
       {t:'Toque na música e depois em <b>Pad</b>. Ele abre já no tom que o líder cadastrou e fica apagado só nas músicas sem tom. A etiqueta do tom (por exemplo <b>Tom A</b>) também abre o pad.', alvo:botao('pad'), antes:abrirMusica('pad')},
       'Toque em <b>Tocar pad</b>: o som entra devagar e fica contínuo. Para parar, toque de novo ou feche a janela.',
       'Em <b>Trocar som</b> você escolhe outro timbre (Aurora, Santuário, Céu aberto…). Na primeira vez, cada som leva alguns segundos para carregar. A troca é suave, sem cortar o som. Use fone ou caixa de som: no alto-falante do celular o grave quase some.',
-      'O tom não muda por aqui: quem altera é o líder, no gerenciador.'
+      'Mudou o tom no ensaio? Use o <b>−</b> e o <b>+</b> no alto da janela. O Pad, o Sequenciador e a cifra em texto vão juntos. Vale <b>só no seu aparelho</b> e só neste culto; para mudar para todos, o líder altera no gerenciador.'
      ]},
     {id:'seq', grupo:'Ouvir e estudar', ico:'fa-solid fa-table-cells', titulo:'Tocar o Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return !!(_recursos&&_recursos.acordes); },
      passos:[
@@ -4314,7 +4435,8 @@ function alternarOrdem(){
       'Antes da música, toque em <b>Ministração</b>: o pad fica no tom enquanto o ministro fala. Quando for a hora, toque em <b>Começar música</b>: a tela conta 3, 2, 1, Go! e a música entra no tempo 1, logo depois do Go!. Tocar numa linha antes escolhe por onde começar.',
       'Sem ministração, toque numa <b>linha</b> para começar. Os acordes seguem o BPM da música, e as bolinhas mostram o tempo.',
       'Toque em outra linha: ela fica <b>na fila</b> (amarela) e entra quando a linha atual terminar. Toque de novo nela para desistir.',
-      'Em <b>Trocar som</b> você escolhe o timbre. Os botões <b>− e +</b> ajustam o BPM só no seu celular.'
+      'Se o líder programou a passagem automática e o ministro quer improvisar, toque na linha que está <b>soando</b>: ela repete até você tocar de novo, e aí a música segue o caminho programado.',
+      'O <b>− e +</b> do alto mudam o <b>tom</b> e os de baixo mudam o <b>BPM</b>, só no seu aparelho. Em <b>Trocar som</b> você escolhe o timbre.'
      ]},
     {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
      passos:[
