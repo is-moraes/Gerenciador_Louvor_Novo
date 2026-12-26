@@ -100,6 +100,38 @@ body.modo-avulso .nav-cultos{display:none !important}
 .sec-h .sub{font-size:.76rem;color:var(--fg2);font-weight:500}
 .sec-h .grow{flex:1}
 .page-title{display:flex;align-items:center;gap:.7rem;margin:.6rem .2rem .2rem}
+
+/* ══ Em dia com o líder: "Atualizado às…", botão Atualizar, quadro "O que mudou" e aviso (26/12/2026) ══ */
+.atz{display:flex;align-items:center;gap:.55rem;min-height:40px;margin-bottom:.7rem;font-size:.8rem;color:var(--fg2)}
+.page-title + .atz{margin:.5rem .3rem 0}
+.page-title + .atz + .panel{margin-top:.5rem}
+.atz-p{width:8px;height:8px;border-radius:50%;background:var(--fg3);flex-shrink:0;transition:background .2s}
+.atz.ok .atz-p{background:#22b35e}
+.atz.off .atz-p{background:#e8920c}
+.atz-t{flex:1;min-width:0;line-height:1.3}
+.atz.off .atz-t{color:var(--fg)}
+.atz-b{display:inline-flex;align-items:center;gap:.45rem;min-height:40px;padding:0 .9rem;border-radius:12px;border:1px solid var(--line2);background:var(--surface2);color:var(--fg);font-size:.8rem;font-weight:700;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.atz-b:hover{border-color:var(--accent)}
+.atz-b:focus-visible,.mud button:focus-visible,.mud-av:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.atz-b i{color:var(--accent);font-size:.82rem}
+.atz.buscando .atz-b i{animation:spin .8s linear infinite}
+.mud{margin:0 0 .9rem;border-radius:16px;background:var(--accent-soft);padding:.25rem .35rem .35rem .9rem}
+.mud[hidden]{display:none}
+.mud-h{display:flex;align-items:center;gap:.6rem}
+.mud-h b{flex:1;font-size:.9rem;font-weight:800}
+.mud-ok{min-height:44px;padding:0 .8rem;border:none;background:none;color:var(--accent);font-size:.82rem;font-weight:800;cursor:pointer}
+.mud ul{list-style:none;margin:0;padding:0 .55rem .3rem 0}
+.mud li+li{border-top:1px solid var(--line2)}
+.mud-i{display:block;width:100%;padding:.55rem 0;border:none;background:none;color:var(--fg);text-align:left;cursor:pointer;line-height:1.35}
+.mud-i b{display:block;font-size:.86rem;font-weight:700}
+.mud-i span{font-size:.8rem;color:var(--fg2)}
+.mud-mais{padding:.55rem 0;font-size:.8rem;color:var(--fg2)}
+.mud-av{position:fixed;left:50%;top:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px);transform:translate(-50%,-140%);z-index:9990;width:calc(100% - 24px);max-width:460px;display:flex;align-items:center;gap:.75rem;padding:.75rem .95rem;border:none;border-radius:16px;background:var(--accent-bg,var(--accent));color:#fff;text-align:left;line-height:1.35;box-shadow:0 14px 40px rgba(0,0,0,.4);cursor:pointer;opacity:0;visibility:hidden;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s,visibility 0s .28s}
+.mud-av.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}
+.mud-av i{font-size:1rem}
+.mud-av b{display:block;font-size:.86rem;font-weight:800}
+.mud-av span{font-size:.82rem}
+@media (prefers-reduced-motion:reduce){.mud-av,.mud-av.on{transition:none}}
 .page-title .pt-ico{width:42px;height:42px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.05rem}
 .page-title h1{font-size:1.4rem;font-weight:800;line-height:1.15}
 .page-title p{font-size:.78rem;color:var(--fg2);margin-top:.1rem}
@@ -1357,6 +1389,8 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
         <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="buscaRep" placeholder="Buscar..." oninput="filtrarMusicas(this.value)" autocomplete="off"></div>
         <button class="btn-tocar-tudo" id="btnTocarTudo" onclick="tocarRepertorio()" style="display:none"><i class="fa-solid fa-play"></i> Tocar Tudo</button>
       </div>
+      <div class="atz"><span class="atz-p"></span><span class="atz-t" role="status">Conectando…</span><button type="button" class="atz-b" onclick="sincConferir(true)"><i class="fa-solid fa-rotate-right"></i>Atualizar</button></div>
+      <div class="mud" id="mudancas" hidden></div>
       <div id="repList"><div class="loading"><i class="fa-solid fa-spinner"></i>Carregando programação…</div></div>
       <div class="legenda">
         <span><i class="ibtn sm yt" style="pointer-events:none"><i class="fa-brands fa-youtube"></i></i> Vídeo</span>
@@ -1392,12 +1426,14 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
   <!-- ═════════ ESCALA ═════════ -->
   <section class="view" id="v-escala">
     <div class="page-title"><div class="pt-ico"><i class="fa-solid fa-users"></i></div><div><h1>Escala de Serviço</h1><p id="escalaSub">—</p></div></div>
+    <div class="atz"><span class="atz-p"></span><span class="atz-t">Conectando…</span><button type="button" class="atz-b" onclick="sincConferir(true)"><i class="fa-solid fa-rotate-right"></i>Atualizar</button></div>
     <div class="panel" id="escalaBody"></div>
   </section>
 
   <!-- ═════════ AVISOS ═════════ -->
   <section class="view" id="v-avisos">
     <div class="page-title"><div class="pt-ico"><i class="fa-solid fa-bullhorn"></i></div><div><h1>Quadro de Avisos</h1><p id="avisosSub">—</p></div></div>
+    <div class="atz"><span class="atz-p"></span><span class="atz-t">Conectando…</span><button type="button" class="atz-b" onclick="sincConferir(true)"><i class="fa-solid fa-rotate-right"></i>Atualizar</button></div>
     <div class="panel" id="avisosBody"></div>
   </section>
 
@@ -1687,6 +1723,7 @@ function renderErroGeral(icone,titulo,msg){
   el('avisosBody').innerHTML=html;
   el('cultosBody').innerHTML=html;
   el('btnTocarTudo').style.display='none';
+  el('mudancas').hidden=true; _mudTela=null; _sinc.ult='';
 }
 
 /* ── Conteúdo (repertório / escala / avisos) ── */
@@ -1694,6 +1731,7 @@ function renderConteudo(d,tituloVazio,msgVazio){
   _repertorioAtual=(d&&d.repertorio)||[];
   _avisosAtual=(d&&d.avisos)||[];
   _filtroAviso='todos';
+  mudMostrar(d);
   renderRepertorio(tituloVazio,msgVazio);
   renderEscala(d,tituloVazio,msgVazio);
   renderAvisos(tituloVazio,msgVazio);
@@ -1998,6 +2036,226 @@ function copiarLinkAtual(){
   else prompt('Copie o link:',url);
 }
 
+/* ══ EM DIA COM O LÍDER (26/12/2026) ══
+   O portal ouve o banco: o que o líder publica chega sozinho, em segundos. Aqui fica o que faltava para o ensaio:
+     • "Atualizado às 19:42" e o botão Atualizar, que refaz a conexão e pergunta ao servidor;
+     • a mesma conferência ao voltar para a tela, quando a internet volta e a cada 5 minutos;
+     • o quadro "O que mudou" (desde a última vez que a pessoa tocou em Entendi) e um aviso na hora da mudança.
+   Tudo só neste aparelho: nada é gravado no banco. */
+var _sinc={ref:null,aoDado:null,semDoc:null,parar:null,ult:'',ja:false,em:0,est:'',n:0,buscando:false,escondido:0};
+function sincHora(t){
+  var d=new Date(t), h=(d.getHours()===1?'à ':'às ')+pad2(d.getHours())+':'+pad2(d.getMinutes());
+  return d.toDateString()===new Date().toDateString()?h:'em '+pad2(d.getDate())+'/'+pad2(d.getMonth()+1)+' '+h;
+}
+function sincTela(est,txt){
+  if(est) _sinc.est=est; est=_sinc.est;
+  if(!txt) txt=est==='buscando'?'Buscando…':
+    est==='off'?(_sinc.em?'Sem conexão. Última atualização '+sincHora(_sinc.em):'Sem conexão com a internet'):
+    est==='ok'?'Atualizado '+sincHora(_sinc.em):'Conectando…';
+  document.querySelectorAll('.atz').forEach(function(a){
+    a.className='atz '+est;
+    var t=a.querySelector('.atz-t'); if(t.textContent!==txt) t.textContent=txt;
+    a.querySelector('.atz-b').disabled=est==='buscando';
+  });
+}
+function sincIniciar(ref,aoDado,semDoc){
+  _sinc.ref=ref; _sinc.aoDado=aoDado; _sinc.semDoc=semDoc; sincOuvir();
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState!=='visible'){ _sinc.escondido=Date.now(); return; }
+    if(_sinc.escondido&&Date.now()-_sinc.escondido>15000) sincConferir();
+  });
+  window.addEventListener('online',function(){ sincConferir(); });
+  window.addEventListener('offline',function(){ sincTela('off'); });
+  setInterval(function(){ if(document.visibilityState==='visible'&&Date.now()-_sinc.em>=300000) sincConferir(); },30000);
+}
+function sincOuvir(){
+  if(_sinc.parar) try{ _sinc.parar(); }catch(e){}
+  _sinc.parar=_sinc.ref.onSnapshot({includeMetadataChanges:true},sincChegou,function(err){
+    _sinc.parar=null;   /* o banco encerra a escuta quando dá erro; a próxima conferência abre outra */
+    if(_sinc.ja) sincTela('off');
+    else{ renderErroGeral('fa-triangle-exclamation','Erro de Conexão',err.message); sincTela('off'); }
+  });
+}
+function sincChegou(doc){
+  var local=!!(doc.metadata&&doc.metadata.fromCache);   /* veio da memória do aparelho: a conexão caiu */
+  if(!doc.exists){
+    if(local){
+      if(!_sinc.ja&&!_sinc.buscando) renderErroGeral('fa-wifi','Sem conexão','Quando a internet voltar, o repertório aparece aqui.');
+      if(!_sinc.buscando) sincTela('off');
+      return;
+    }
+    _sinc.em=Date.now(); _sinc.semDoc(); if(!_sinc.buscando) sincTela('ok'); return;
+  }
+  sincAplicar(doc.data());
+  if(!local) _sinc.em=Date.now();
+  if(!_sinc.buscando) sincTela(local?'off':'ok');
+}
+/* desenha só quando algo mudou de verdade, sem fechar o que a pessoa abriu nem apagar a busca */
+function sincAplicar(data){
+  var txt=JSON.stringify(data); if(txt===_sinc.ult) return;
+  var ab=[],md=[],busca=el('buscaRep').value,fa=_filtroAviso,antes=_mudTela;
+  document.querySelectorAll('#repList .song-wrap').forEach(function(w){
+    var n=w.getAttribute('data-nome'); if(w.classList.contains('aberto')) ab.push(n);
+    if(w.querySelector('.medley-box.aberto')) md.push(n);
+  });
+  var pm=(_repertorioAtual||[])[PAD.idx], sm=(_repertorioAtual||[])[SEQ.idx];
+  _sinc.ja=true; _sinc.ult=txt; _sinc.n++;
+  _sinc.aoDado(data);
+  if(_sinc.ult!==txt) return;   /* virou tela de erro (culto removido) */
+  document.querySelectorAll('#repList .song-wrap').forEach(function(w){
+    var n=w.getAttribute('data-nome'); if(ab.indexOf(n)>=0) w.classList.add('aberto');
+    if(md.indexOf(n)>=0){ var b=w.querySelector('.tag-medley'); if(b) toggleMedleyMenu(b); }
+  });
+  if(busca){ el('buscaRep').value=busca; filtrarMusicas(busca); }
+  if(fa!=='todos'&&_avisosAtual.some(function(a){ return (TIPOS_AVISO[a.tipo]?a.tipo:'geral')===fa; })) filtrarAvisos(fa);
+  sincJanelas(pm,sm);
+  if(antes&&_mudTela&&antes.k===_mudTela.k) mudAvisar(mudDif(antes.s,_mudTela.s));
+}
+function sincAchar(m){
+  if(!m) return -1; var k=mtNorm(m.nome), r=_repertorioAtual||[];
+  for(var i=0;i<r.length;i++) if(mtNorm(r[i].nome)===k) return i;
+  return -1;
+}
+/* Pad, Sequenciador e cifra abertos continuam na mesma música. O som que está tocando não muda sozinho. */
+function sincJanelas(pm,sm){
+  var i=sincAchar(pm), j=sincAchar(sm);
+  if(i>=0) PAD.idx=i;
+  if(j>=0) SEQ.idx=j;
+  if(i>=0&&!PAD.tocando&&!SEQ.tocando&&String(pm.tom||'')!==String(_repertorioAtual[i].tom||'')) tomAplicar(_repertorioAtual[i],i,tomSemis(_repertorioAtual[i]));
+  var c=sincAchar(_cx.m), m=c>=0?_repertorioAtual[c]:null;
+  if(m&&cifraTxt(m)&&el('cxOverlay').classList.contains('aberto')){
+    var b=document.querySelector('#cxOverlay .cx-body'), y=b.scrollTop;
+    cxPreparar(cifraTxt(m),m.nome||'Cifra',m.tom,m.cifra,cifraKeyDe(m),m); cxRender(); b.scrollTop=y;
+  } else if(m) _cx.m=m;
+}
+/* pergunta ao servidor. Desligar e ligar a rede do Firestore refaz a conexão, que pode ter morrido com o celular bloqueado
+   (sem isso, ele responderia com o que já tem na memória). */
+function sincConferir(manual){
+  if(!_sinc.ref||_sinc.buscando) return;
+  if(navigator.onLine===false){ sincTela('off'); return; }
+  var n0=_sinc.n, acabou=false;
+  _sinc.buscando=true; if(manual) sincTela('buscando');
+  function fim(ok,doc){
+    if(acabou) return; acabou=true; _sinc.buscando=false;
+    if(!ok){ sincTela('off'); return; }
+    if(doc&&doc.exists) sincAplicar(doc.data());
+    _sinc.em=Date.now(); sincTela('ok');
+    if(manual&&_sinc.n===n0){
+      sincTela('ok','Nada mudou, conferido '+sincHora(_sinc.em));
+      setTimeout(function(){ if(_sinc.est==='ok') sincTela('ok'); },4000);
+    }
+  }
+  setTimeout(function(){ fim(false); },12000);
+  db.disableNetwork().then(function(){ return db.enableNetwork(); }).then(function(){
+    if(!_sinc.parar) sincOuvir();
+    return _sinc.ref.get({source:'server'});
+  }).then(function(d){ fim(true,d); },function(){ fim(false); });
+}
+
+/* ── O que mudou ── */
+var _mudTela=null, _mudTimer=0;   /* {k: culto, s: resumo do que está na tela} */
+function mudEstavel(o){
+  if(!o||typeof o!=='object') return JSON.stringify(o===undefined?null:o);
+  if(Array.isArray(o)) return '['+o.map(mudEstavel).join()+']';
+  return '{'+Object.keys(o).sort().map(function(k){ return k+':'+mudEstavel(o[k]); }).join()+'}';
+}
+function mudHash(t){ var h=5381; for(var i=0;i<t.length;i++) h=(h*33^t.charCodeAt(i))|0; return h; }
+function mudResumo(d){
+  var vistos={}, tx=function(v){ return String(v==null?'':v).trim(); };
+  function chaveDup(k){ vistos[k]=(vistos[k]||0)+1; return vistos[k]>1?k+'~'+vistos[k]:k; }
+  var r={m:(d.repertorio||[]).map(function(m){
+    return {k:chaveDup(mtNorm(m.nome)||'?'),n:tx(m.nome)||'Música sem nome',t:tx(m.tom),b:tx(m.seq),y:tx(m.yt),s:tx(m.sp),f:tx(m.mt),
+      c:m.cifra||cifraTxt(m)?mudHash(tx(m.cifra)+'|'+cifraTxt(m)):0, a:m.acordes?mudHash(mudEstavel(m.acordes)):0, p:(m.partes||[]).length?mudHash(mudEstavel(m.partes)):0};
+  }),e:{},a:(d.avisos||[]).map(function(a){ return {t:tx(a.titulo)||'Aviso',h:mudHash(mudEstavel(a))}; })};
+  GRUPOS_ESCALA.forEach(function(g){
+    var fs=(d.funcoes&&d.funcoes[g.key])||[], l=[];
+    (d[g.key]||[]).forEach(function(n,i){ if(tx(n)) l.push([tx(n),tx(fs[i])]); });
+    r.e[g.key]=l;
+  });
+  return r;
+}
+/* lista do que mudou de a para b: {t: título, d: detalhe, i: música | v: tela} */
+function mudDif(a,b){
+  var o=[], ia={}, ib={};
+  a.m.forEach(function(m,i){ ia[m.k]=i; }); b.m.forEach(function(m,i){ ib[m.k]=i; });
+  var trocada={};
+  b.m.forEach(function(m,i){
+    var x=a.m[ia[m.k]], d=[];
+    if(!x){
+      var v=a.m.length===b.m.length?a.m[i]:null, tom=m.t?', tom '+m.t:'';
+      if(v&&ib[v.k]===undefined){ trocada[v.k]=1; o.push({t:m.n,d:'Entrou no lugar de '+v.n+tom,i:i}); }
+      else o.push({t:m.n,d:'Música nova'+tom,i:i});
+      return;
+    }
+    function link(c,nome){ if(x[c]!==m[c]) d.push(nome+(!x[c]?' novo':!m[c]?' retirado':' trocado')); }
+    if(x.t!==m.t) d.push(x.t&&m.t?'Tom de '+x.t+' para '+m.t:m.t?'Tom '+m.t:'Ficou sem tom');
+    if(x.b!==m.b) d.push(x.b&&m.b?'BPM de '+x.b+' para '+m.b:m.b?'BPM '+m.b:'Ficou sem BPM');
+    if(x.c!==m.c) d.push(!x.c?'Cifra nova':!m.c?'Cifra retirada':'Cifra alterada');
+    if(x.a!==m.a&&_recursos&&_recursos.acordes) d.push('Sequenciador alterado');
+    if(x.p!==m.p) d.push('Medley alterado');
+    link('y','Vídeo'); link('s','Spotify'); if(mtAtivo()) link('f','Multitrack');
+    if(d.length) o.push({t:m.n,d:d.map(function(z,q){ return q?z.replace(/^(Tom|Ficou|Cifra|Medley|Vídeo)/,function(w){ return w.toLowerCase(); }):z; }).join(', '),i:i});
+  });
+  a.m.forEach(function(m){ if(ib[m.k]===undefined&&!trocada[m.k]) o.push({t:m.n,d:'Saiu do repertório'}); });
+  var ca=a.m.filter(function(m){ return ib[m.k]!==undefined; }).map(function(m){ return m.k; }).join('|');
+  var cb=b.m.filter(function(m){ return ia[m.k]!==undefined; }).map(function(m){ return m.k; }).join('|');
+  if(ca!==cb) o.push({t:'Ordem das músicas',d:'A sequência do culto mudou',i:0});
+  GRUPOS_ESCALA.forEach(function(g){
+    var x=a.e[g.key]||[], y=b.e[g.key]||[], d=[];
+    function nomes(l){ return l.map(function(p){ return p[0]; }); }
+    var en=y.filter(function(p){ return nomes(x).indexOf(p[0])<0; }), sa=x.filter(function(p){ return nomes(y).indexOf(p[0])<0; });
+    if(en.length) d.push((en.length>1?'entraram ':'entrou ')+nomes(en).join(', '));
+    if(sa.length) d.push((sa.length>1?'saíram ':'saiu ')+nomes(sa).join(', '));
+    y.forEach(function(p){ var q=x.filter(function(z){ return z[0]===p[0]; })[0]; if(q&&q[1]!==p[1]&&p[1]) d.push(p[0]+' agora em '+p[1]); });
+    if(d.length) o.push({t:'Escala, '+g.label,d:d.join('; ').replace(/^e|^s/,function(c){ return c.toUpperCase(); }),v:'escala'});
+  });
+  function acha(l,t){ return l.filter(function(z){ return z.t===t; })[0]; }
+  b.a.forEach(function(w){ var x=acha(a.a,w.t); if(!x) o.push({t:'Aviso novo',d:w.t,v:'avisos'}); else if(x.h!==w.h) o.push({t:'Aviso alterado',d:w.t,v:'avisos'}); });
+  a.a.forEach(function(w){ if(!acha(b.a,w.t)) o.push({t:'Aviso retirado',d:w.t,v:'avisos'}); });
+  return o;
+}
+function mudLer(){ try{ return JSON.parse(localStorage.getItem('usc_visto:'+_idMin))||{}; }catch(e){ return {}; } }
+function mudVisto(){
+  if(!_mudTela) return;
+  var o=mudLer(); delete o[_mudTela.k]; o[_mudTela.k]=_mudTela.s;
+  var ks=Object.keys(o); while(ks.length>8) delete o[ks.shift()];
+  try{ localStorage.setItem('usc_visto:'+_idMin,JSON.stringify(o)); }catch(e){}
+}
+var _mudLista=[];
+function mudMostrar(d){
+  var box=el('mudancas'); _mudTela=null; _mudLista=[]; box.hidden=true;
+  if(!d) return;
+  _mudTela={k:_tomCulto,s:mudResumo(d)};
+  var v=mudLer()[_tomCulto];
+  if(!v||!v.m||!v.m.length){ mudVisto(); return; }   /* primeira vez neste culto: é daqui que se compara */
+  try{ _mudLista=mudDif(v,_mudTela.s); }catch(e){ mudVisto(); return; }
+  if(!_mudLista.length) return;
+  var MAX=6;
+  box.innerHTML='<div class="mud-h"><b>O que mudou</b><button type="button" class="mud-ok" onclick="mudEntendi()">Entendi</button></div><ul>'+
+    _mudLista.slice(0,MAX).map(function(x,i){ return '<li><button type="button" class="mud-i" onclick="mudIr('+i+')"><b>'+esc(x.t)+'</b><span>'+esc(x.d)+'</span></button></li>'; }).join('')+
+    (_mudLista.length>MAX?'<li class="mud-mais">E mais '+(_mudLista.length-MAX)+(_mudLista.length-MAX>1?' mudanças':' mudança')+' neste culto</li>':'')+'</ul>';
+  box.hidden=false;
+}
+function mudEntendi(){ mudVisto(); _mudLista=[]; el('mudancas').hidden=true; }
+function mudIr(i){ var x=_mudLista[i]; if(!x) return; if(x.v) irPara(x.v); else if(x.i!==undefined) irMusica(x.i); }
+/* aviso no alto da tela, na hora em que a mudança chega (aparece também por cima da cifra e do Pad) */
+function mudAvisar(l){
+  if(!l.length) return;
+  var a=el('mudAviso');
+  if(!a){
+    a=document.createElement('button'); a.type='button'; a.id='mudAviso'; a.className='mud-av';
+    a.innerHTML='<i class="fa-solid fa-rotate"></i><span role="status"></span>';
+    a.onclick=function(){
+      a.classList.remove('on');
+      if(document.body.style.overflow==='hidden') return;   /* com uma janela aberta, só fecha o aviso */
+      irPara('home',true); setTimeout(function(){ (el('mudancas').hidden?el('secRepertorio'):el('mudancas')).scrollIntoView({behavior:'smooth',block:'center'}); },60);
+    };
+    document.body.appendChild(a); void a.offsetWidth;
+  }
+  a.querySelector('span').innerHTML='<b>'+esc(l[0].t)+'</b>'+esc(l[0].d)+(l.length>1?' e mais '+(l.length-1)+(l.length>2?' mudanças':' mudança'):'');
+  a.classList.add('on'); clearTimeout(_mudTimer); _mudTimer=setTimeout(function(){ a.classList.remove('on'); },8000);
+}
+
 /* ══ CARREGAMENTO DOS DADOS ══ */
 (function(){
   var params=new URLSearchParams(window.location.search);
@@ -2011,25 +2269,17 @@ function copiarLinkAtual(){
   try{ var _bc=id&&localStorage.getItem('mlBanner:'+id); if(_bc){ _bannerCfg=JSON.parse(_bc); aplicarBanner(); } }catch(e){}
   if(!id){renderErroGeral('fa-link-slash','Link Inválido','Solicite o link correto ao seu líder.');return;}
 
-  /* MODO AVULSO: link isolado */
-  if(avulsoId){
-    modoAvulso=true;
-    col.doc(id).get().then(function(doc){
-      if(!doc.exists){renderErroGeral('fa-star','Culto não encontrado','Ministério não encontrado.');return;}
-      _cifras=doc.data().cifras||{}; setBannerCfg(bannerPermitido(doc.data())); setRecursos(doc.data());
-      var av=(doc.data().avulsos||{})[avulsoId];
-      if(!av){renderErroGeral('fa-star','Culto não encontrado','Culto não encontrado ou removido.');return;}
-      renderAvulso(av);
-      altSemanal();
-    }).catch(function(err){renderErroGeral('fa-triangle-exclamation','Erro de Conexão',err.message);});
-    return;
-  }
-
-  /* MODO NORMAL: semanas do domingo */
-  col.doc(id).onSnapshot(function(doc){
-    if(!doc.exists){renderErroGeral('fa-music','Sem Programação','Seu líder ainda não publicou o repertório.');return;}
-    var data=doc.data();
+  /* culto avulso (link isolado) ou semanas do domingo: os dois ficam ouvindo o banco e se atualizam sozinhos */
+  if(avulsoId) modoAvulso=true;
+  sincIniciar(col.doc(id), avulsoId?function(data){
     _cifras=data.cifras||{}; setBannerCfg(bannerPermitido(data)); setRecursos(data);
+    var av=(data.avulsos||{})[avulsoId];
+    if(!av){renderErroGeral('fa-star','Culto não encontrado','Culto não encontrado ou removido.');return;}
+    renderAvulso(av);
+    altSemanal();
+  }:function(data){
+    _cifras=data.cifras||{}; setBannerCfg(bannerPermitido(data)); setRecursos(data);
+    progs={};
     if(data.programacoes&&Object.keys(data.programacoes).length){
       progs=data.programacoes;
     }else if(data.programacao){
@@ -2043,7 +2293,10 @@ function copiarLinkAtual(){
     }
     _avsPortal=data.avulsos||{};
     renderSem(semAtual);
-  },function(err){renderErroGeral('fa-triangle-exclamation','Erro de Conexão',err.message);});
+  },function(){
+    if(avulsoId) renderErroGeral('fa-star','Culto não encontrado','Ministério não encontrado.');
+    else renderErroGeral('fa-music','Sem Programação','Seu líder ainda não publicou o repertório.');
+  });
 })();
 
 
@@ -4462,6 +4715,12 @@ function alternarOrdem(){
       {t:'O <b>sininho</b> mostra quantos avisos há. Toque nele ou em <b>Avisos</b> no menu.', alvo:A('.icon-btn .fa-bell'), antes:function(){ irPara('home'); return 300; }},
       'Os avisos podem ter vídeo ou playlist. Use os filtros no alto para ver só um tipo.'
      ]},
+    {id:'mudou', grupo:'Escala, avisos e cultos', ico:'fa-solid fa-rotate-right', titulo:'Saber o que mudou no ensaio', resumo:'Tom, música, cifra ou escala que o líder alterou', chaves:'atualizar refresh mudanca tom ensaio agora',
+     passos:[
+      {t:'O que o líder publica chega sozinho, em segundos. Aqui você vê a <b>hora da última atualização</b>.', alvo:'#secRepertorio .atz', antes:function(){ irPara('home'); return 300; }},
+      {t:'Ficou na dúvida? Toque em <b>Atualizar</b>: ele busca na hora o que há de mais novo.', alvo:'#secRepertorio .atz-b'},
+      'Quando algo muda, aparece um aviso no alto da tela e o quadro <b>O que mudou</b>, em cima das músicas. Toque num item para ir até ele e em <b>Entendi</b> para fechar o quadro.'
+     ], dica:'Se o Pad ou o Sequenciador estiver tocando, o som não muda sozinho: pare e toque de novo para usar o tom novo.'},
     {id:'semana', grupo:'Escala, avisos e cultos', ico:'fa-regular fa-calendar', titulo:'Ver outra semana ou um culto especial', resumo:'Programações anteriores e futuras',
      passos:[
       {t:'No cartão do culto, as <b>setas</b> passam de semana.', alvo:'#cultoRow .c-nav', antes:function(){ irPara('home'); return 300; }},
@@ -4483,7 +4742,7 @@ function alternarOrdem(){
      ]},
     {id:'problema', grupo:'Configurações', ico:'fa-solid fa-triangle-exclamation', titulo:'Não aparece a música ou a escala nova', resumo:'O que conferir', chaves:'erro problema atualizar sumiu',
      passos:[
-      'Feche e abra o portal de novo (ou puxe a tela para baixo para atualizar).',
+      {t:'Toque em <b>Atualizar</b>, em cima do repertório. Se aparecer <b>Sem conexão</b>, confira a internet do celular.', alvo:'#secRepertorio .atz', antes:function(){ irPara('home'); return 300; }},
       'Confira a <b>semana</b> no cartão do culto: talvez você esteja vendo outra.',
       'Se ainda não aparecer, o líder pode não ter <b>publicado</b> as mudanças: fale com ele.'
      ]},
@@ -4503,7 +4762,7 @@ function alternarOrdem(){
   }
   window.ajudaPortal=function(alvo){ if(!_ok) montar(); irPara('ajuda'); if(alvo) setTimeout(function(){ USCAjuda.focar(alvo); },150); };
   /* botão ?: pop-up só com a ajuda da tela atual */
-  var TUT_DA_TELA={home:['portal','ouvir','cifra','treinar','metro','pad','seq','medley','multitrack'], escala:['escala'], avisos:['avisos'], cultos:['semana'], config:['tema','instalar','retorno','dados'], ajuda:['portal']};
+  var TUT_DA_TELA={home:['portal','mudou','ouvir','cifra','treinar','metro','pad','seq','medley','multitrack'], escala:['escala'], avisos:['avisos'], cultos:['semana'], config:['tema','instalar','retorno','dados'], ajuda:['portal']};
   var NOME_TELA={home:'Início', escala:'Escala', avisos:'Avisos', cultos:'Cultos', config:'Configurações', ajuda:'Ajuda'};
   window.ajudaTela=function(){
     if(!_ok) montar();
