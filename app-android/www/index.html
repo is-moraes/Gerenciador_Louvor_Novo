@@ -188,11 +188,15 @@
       </button>
     </div>
 
-    <div id="aviso-reconectando" class="aviso escondido">Conexão caiu… tentando de novo</div>
+    <div id="aviso-reconectando" class="aviso-queda escondido">
+      <span id="queda-texto">Conexão caiu… reconectando</span>
+      <button id="btn-reconectar" class="queda-btn">↻ Reconectar</button>
+      <button id="btn-queda-trocar" class="queda-btn escondido">Trocar mesa</button>
+    </div>
     <div id="aviso-teste" class="aviso escondido">Modo teste do técnico</div>
     <div id="aviso-treino" class="aviso-treino escondido">
       <button id="tr-tocar" class="tr-btn" title="Pausar / tocar">❚❚</button>
-      <span class="tr-txt"><b>🎧 Mesa de treino</b><small id="tr-musica">Música de treino</small></span>
+      <span class="tr-txt"><b id="tr-titulo">🎧 Mesa de treino</b><small id="tr-musica">Música de treino</small></span>
       <button id="tr-musica-btn" class="tr-btn" title="Trocar a música">🎵</button>
       <button id="tr-sair" class="tr-btn" title="Sair do treino">Sair</button>
     </div>

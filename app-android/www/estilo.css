@@ -176,6 +176,20 @@ body:has(#tela-mix.ativa) { background: var(--mx-fundo, #05080c); }
 .mx-trava.segurando::after { width: 100%; transition: width .7s linear; }
 #tela-mix.travada .capa, #tela-mix.travada .mute, #tela-mix.travada .fx-dim { opacity: .55; }
 #tela-mix .aviso { flex-shrink: 0; padding: 6px; margin-bottom: 6px; font-size: .85rem; }
+/* Queda de conexão com a mesa: faixa grande com botão Reconectar */
+.aviso-queda {
+  flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--mute); color: #1a1000;
+  font-weight: 700; font-size: .88rem; animation: piscar-queda 1.6s ease-in-out infinite;
+}
+.aviso-queda.escondido { display: none; }
+.aviso-queda #queda-texto { flex: 1; }
+.queda-btn { flex-shrink: 0; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(0,0,0,.4); background: #1a1000; color: #ffcf6b; font-weight: 800; font-size: .9rem; }
+.queda-btn.escondido { display: none; }
+@keyframes piscar-queda { 50% { filter: brightness(1.18); } }
+/* Sem conexão: faders apagados, para ninguém achar que está mexendo no som */
+#tela-mix.sem-conexao .mesa-area { opacity: .45; filter: grayscale(.6); }
+.mx-info .bolinha { cursor: pointer; }
 
 /* Área das faixas */
 .mesa-area {

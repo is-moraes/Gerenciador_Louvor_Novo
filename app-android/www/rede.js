@@ -55,5 +55,12 @@ const Rede = (() => {
     finally { if (--emUso === 0 && presa) { try { await p.voltarWifi(); } catch (e) {} } }
   }
 
-  return { prender, soltar, comInternet, get presa() { return presa; }, get nativo() { return !!plugin(); } };
+  // Avisa quando o Wi-Fi volta (o plugin já prendeu o app nele): dá para reconectar na hora.
+  function aoVoltarWifi(fn) {
+    const p = plugin();
+    if (!p || !p.addListener) return;
+    try { p.addListener('wifi', (d) => { if (d && d.ok) fn(); }); } catch (e) {}
+  }
+
+  return { prender, soltar, comInternet, aoVoltarWifi, get presa() { return presa; }, get nativo() { return !!plugin(); } };
 })();

@@ -32,6 +32,10 @@ class MesaUi {
     this.auxTravado = null;     // trava de segurança (ver permitido())
     this.vu = null;             // últimos medidores de sinal (ver _lerVu)
     this.vuEm = 0;
+    this.ultimaMsg = 0;         // quando chegou a última mensagem da mesa
+    this.caiuEm = 0;            // quando a conexão caiu (0 = está conectada)
+    this.tentativas = 0;        // tentativas de reconectar desde que caiu
+    this.timerVolta = null;     // próxima tentativa agendada
   }
 
   /* ---------- Conexão ---------- */
@@ -56,7 +60,7 @@ class MesaUi {
       };
 
       this._abrir(aoReceberEstado, (erro) => {
-        if (!resolvido) { resolvido = true; reject(erro); }
+        if (!resolvido) { resolvido = true; this.desconectar(); reject(erro); }
       });
 
       // Se em 10 s não chegou nada, desiste — e explica o que aconteceu.
@@ -76,7 +80,8 @@ class MesaUi {
   }
 
   _abrir(aoReceberEstado, aoFalhar) {
-    this._mudarStatus('conectando');
+    clearTimeout(this.timerVolta); this.timerVolta = null;
+    this._mudarStatus(this.caiuEm ? 'reconectando' : 'conectando');
     this.diag = { abriu: false, msgs: 0, primeira: '', amostras: [] };
     let ws;
     try { ws = new WebSocket('ws://' + this.endereco); }
@@ -84,9 +89,16 @@ class MesaUi {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';   // se a mesa mandar em binário, convertemos para texto
 
+    // Reconectando: se em 4 s a conexão não abrir, desiste desta e tenta outra.
+    // (Quando o Wi-Fi oscila, a tentativa pode ficar "pendurada" por minutos.)
+    if (!aoFalhar) setTimeout(() => { if (this.ws === ws && !this.diag.abriu) this._caiu(ws); }, 4000);
+
     ws.onopen = () => {
       this.diag.abriu = true;
+      this.ultimaMsg = Date.now();
+      this.caiuEm = 0; this.tentativas = 0;
       this._mudarStatus('conectado');
+      this._vigiar();
       // Mantém a conexão viva: a tela oficial manda ALIVE a cada 1 segundo.
       this._enviarBruto('ALIVE');
       this.timerAlive = setInterval(() => this._enviarBruto('ALIVE'), 1000);
@@ -98,6 +110,7 @@ class MesaUi {
         try { dados = new TextDecoder().decode(dados); } catch (e) { dados = '[binário]'; }
       }
       this.diag.msgs++;
+      this.ultimaMsg = Date.now();
       if (!this.diag.primeira) this.diag.primeira = dados.slice(0, 40);
       const amostra = dados.slice(0, 30);
       if (this.diag.amostras.length < 4 && !this.diag.amostras.includes(amostra)) this.diag.amostras.push(amostra);
@@ -121,20 +134,54 @@ class MesaUi {
     };
 
     ws.onclose = () => {
-      clearInterval(this.timerAlive);
       if (this.ws !== ws) return;           // conexão antiga, ignora
-      this._mudarStatus('desconectado');
-      // Caiu sem a gente pedir? Tenta de novo em 2 s (Wi-Fi de igreja oscila!).
-      if (this.querConectado) {
-        this._mudarStatus('reconectando');
-        setTimeout(() => { if (this.querConectado) this._abrir(null, null); }, 2000);
-      }
+      this._caiu(ws);
     };
+  }
+
+  // A conexão caiu (ou parou de responder): fecha e agenda outra tentativa.
+  _caiu(ws) {
+    if (this.ws !== ws) return;
+    clearInterval(this.timerAlive);
+    this.ws = null;
+    try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) {}
+    if (!this.querConectado) { this._mudarStatus('desconectado'); return; }
+    if (!this.caiuEm) this.caiuEm = Date.now();
+    this._mudarStatus('reconectando');
+    // Primeiras tentativas rápidas (1 s, 2 s), depois a cada 3 s, sem desistir.
+    const espera = this.tentativas < 1 ? 1000 : this.tentativas < 2 ? 2000 : 3000;
+    this.tentativas++;
+    clearTimeout(this.timerVolta);
+    this.timerVolta = setTimeout(() => { if (this.querConectado && !this.ws) this._abrir(null, null); }, espera);
+  }
+
+  // Botão "Reconectar" (ou o Wi-Fi voltou): tenta agora, sem esperar.
+  reconectarAgora() {
+    if (!this.querConectado) return;
+    if (this.ws && this.status === 'conectado' && Date.now() - this.ultimaMsg < 2000) return;  // está tudo bem
+    const velho = this.ws;
+    if (velho) { this.ws = null; try { velho.onopen = velho.onmessage = velho.onerror = velho.onclose = null; velho.close(); } catch (e) {} }
+    clearInterval(this.timerAlive);
+    if (!this.caiuEm) this.caiuEm = Date.now();
+    this.tentativas = 0;
+    this._abrir(null, null);
+  }
+
+  // Vigia: a mesa manda medidores várias vezes por segundo. Se ficar 5 s calada,
+  // a conexão morreu sem avisar (comum quando o Wi-Fi oscila): reconecta.
+  _vigiar() {
+    if (this.timerVigia) return;
+    this.timerVigia = setInterval(() => {
+      if (!this.querConectado) { clearInterval(this.timerVigia); this.timerVigia = null; return; }
+      if (this.ws && this.status === 'conectado' && this.vuEm && Date.now() - this.ultimaMsg > 5000) this._caiu(this.ws);
+    }, 1000);
   }
 
   desconectar() {
     this.querConectado = false;
     clearInterval(this.timerAlive);
+    clearInterval(this.timerVigia); this.timerVigia = null;
+    clearTimeout(this.timerVolta); this.timerVolta = null;
     if (this.ws) { try { this.ws.close(); } catch (e) {} }
     this.ws = null;
     this._mudarStatus('desconectado');

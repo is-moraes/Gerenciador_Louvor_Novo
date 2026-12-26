@@ -23,6 +23,7 @@ let buscaCancelada = false;
 let perfil = Conta.perfil;       // { ministerioId, musico, tecnico, musicos }
 let retornoAtual = null;         // { nome, aux, canais, master } que está na tela
 let modoTeste = false;           // técnico testando o retorno de outro músico
+let modoDemo = false;            // demonstração: entrou com demo/demo, só a mesa de treino
 
 /* ---------- Atalhos ---------- */
 const $ = (id) => document.getElementById(id);
@@ -127,6 +128,7 @@ $('login-ok').onclick = async () => {
   const email = $('login-email').value.trim().toLowerCase();
   const senha = $('login-senha').value;
   if (!email || !senha) return msgLogin('Preencha o e-mail e a senha.');
+  if (!modoCriar && ehDemo(email, senha)) return entrarDemo();   // sem servidor (tem que ser já no toque: libera o áudio)
   if (modoCriar) {
     if (senha.length < 6) return msgLogin('A senha precisa ter pelo menos 6 caracteres.');
     if (senha !== $('login-senha2').value) return msgLogin('As duas senhas não são iguais.');
@@ -261,6 +263,7 @@ function nomeMesa(m) {
 
 function abrirConectar() {
   if (Ponte.visitante) { Ponte.escolher(); return; }   // iPhone pela ponte: volta para a lista de nomes
+  if (modoDemo) return sairDemo();   // na demonstração não existe mesa de verdade
   montarMesasSalvas();
   mostrarTela('tela-conectar');
 }
@@ -295,6 +298,7 @@ function mostrarConectando(ip) {
 }
 
 async function conectarEm(ip, modelo) {
+  if (modoDemo) return false;
   const minha = ++tentativa;
   $('erro-conexao').textContent = '';
   mostrarConectando(ip);
@@ -1205,7 +1209,7 @@ function abrirOpcoes() {
       tec.onclick = () => { fecharFolha(); abrirTecnico(); };
       c.append(tec);
     }
-    const troca = mk('button', 'btn grande', Ponte.visitante ? 'Trocar de músico' : 'Trocar mesa');
+    const troca = mk('button', 'btn grande', Ponte.visitante ? 'Trocar de músico' : modoDemo ? 'Sair da demonstração' : 'Trocar mesa');
     troca.onclick = () => { fecharFolha(); if (mesa) mesa.desconectar(); mesa = null; abrirConectar(); };
     c.append(troca);
   });
@@ -1398,10 +1402,46 @@ function aoMudarNaMesa(chave, valor) {
   }
 }
 
+/* ---------- Queda de conexão com a mesa ----------
+   O mesa.js já reconecta sozinho (e percebe quando a mesa para de responder).
+   Aqui: aviso grande com botão "Reconectar", contagem do tempo sem conexão e,
+   depois de 20 s, o atalho "Trocar mesa". */
+let timerQueda = null;
 function atualizarStatus(status) {
   $('status-bolinha').className = 'bolinha ' + status;
-  $('aviso-reconectando').classList.toggle('escondido', status !== 'reconectando');
+  const caiu = status === 'reconectando';
+  $('aviso-reconectando').classList.toggle('escondido', !caiu);
+  $('tela-mix').classList.toggle('sem-conexao', caiu);
+  clearInterval(timerQueda);
+  if (caiu) { mostrarQueda(); timerQueda = setInterval(mostrarQueda, 1000); }
+  else if (status === 'conectado' && $('tela-mix').classList.contains('ativa') && $('queda-texto').dataset.caiu) toast('Reconectado à mesa.');
+  if (!caiu) delete $('queda-texto').dataset.caiu;
 }
+function mostrarQueda() {
+  if (!mesa || !mesa.caiuEm) return;
+  const s = Math.round((Date.now() - mesa.caiuEm) / 1000);
+  $('queda-texto').dataset.caiu = '1';
+  $('queda-texto').textContent = s < 20
+    ? (s < 3 ? 'Conexão caiu… reconectando' : 'Reconectando… ' + s + ' s')
+    : 'Sem a mesa há ' + s + ' s. Confira o Wi-Fi da mesa.';
+  $('btn-queda-trocar').classList.toggle('escondido', s < 20);
+  $('btn-queda-trocar').textContent = Ponte.visitante ? 'Trocar de músico' : 'Trocar mesa';
+}
+function reconectar() {
+  if (!mesa || mesa.treino) return abrirConectar();
+  Rede.prender().then(() => { if (mesa && !mesa.treino) mesa.reconectarAgora(); });
+  toast('Reconectando…');
+}
+$('btn-reconectar').onclick = reconectar;
+$('btn-queda-trocar').onclick = () => { if (mesa) mesa.desconectar(); mesa = null; abrirConectar(); };
+// Tocar na bolinha de status também reconecta.
+$('status-bolinha').onclick = () => { if (mesa && !mesa.treino && mesa.status !== 'conectado') reconectar(); };
+// O Wi-Fi voltou? Reconecta na hora, sem esperar a próxima tentativa.
+Rede.aoVoltarWifi(() => { if (mesa && !mesa.treino && mesa.status === 'reconectando') setTimeout(() => mesa && mesa.reconectarAgora(), 300); });
+// Voltou para o app (tela ligou de novo)? Se a conexão caiu nesse meio-tempo, tenta já.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && mesa && !mesa.treino && mesa.status === 'reconectando') mesa.reconectarAgora();
+});
 
 /* ---------- Botões antigos (continuam funcionando pelo menu) ---------- */
 
@@ -1452,6 +1492,9 @@ function mostrarTreino() {
   const t = !!(mesa && mesa.treino);
   $('aviso-treino').classList.toggle('escondido', !t);
   if (!t) return;
+  $('tr-titulo').textContent = modoDemo ? '🎧 Demonstração' : '🎧 Mesa de treino';
+  $('tr-sair').textContent = 'Sair';
+  $('tr-sair').title = modoDemo ? 'Sair da demonstração' : 'Sair do treino';
   $('tr-musica').textContent = mesa.musica ? mesa.musica.nome : '';
   $('tr-tocar').textContent = mesa.tocando ? '❚❚' : '▶';
 }
@@ -1495,6 +1538,41 @@ $('tr-musica-btn').onclick = () => {
   });
 };
 
+
+/* =====================================================================
+   MODO DEMONSTRAÇÃO — para testar o app sem conta, sem igreja e sem mesa
+   (testadores e a revisão da Apple/TestFlight). Na tela de entrar:
+       e-mail  demo   (ou demo@umsocorpo.app.br)
+       senha   demo
+   Abre a mesa de treino (treino.js) com um retorno de exemplo no AUX 1.
+   Não fala com o servidor, não guarda sessão nem e-mail e não deixa
+   conectar em mesa de verdade. Fechar o app ou tocar em Sair volta ao login.
+   ===================================================================== */
+function ehDemo(email, senha) { return (email === 'demo' || email === 'demo@umsocorpo.app.br') && senha === 'demo'; }
+function entrarDemo() {
+  modoDemo = true;
+  perfil = {
+    ministerioId: '__demo', tecnico: false, musicos: [], reverbFx: 4,
+    musico: { nome: 'Demonstração', aux: 1, canais: [], master: true, reverb: true }
+  };
+  $('login-senha').value = '';
+  $('login-email').value = '';
+  msgLogin('Abrindo a demonstração…', true);
+  const p = abrirTreino();   // chamado direto no toque (o áudio precisa disso)
+  p.then(() => {
+    if (mesa && mesa.treino) { msgLogin(''); toast('Demonstração: uma mesa de mentira tocando uma música. Coloque o fone e mexa à vontade.'); return; }
+    const erro = $('erro-conexao').textContent;
+    sairDemo();
+    msgLogin('Não consegui abrir a demonstração. ' + erro);
+  });
+}
+function sairDemo() {
+  if (mesa) mesa.desconectar();
+  mesa = null;
+  modoDemo = false;
+  perfil = Conta.perfil;   // sem conta: null
+  abrirLogin();
+}
 
 /* ---------- Não deixar a tela apagar durante o culto ---------- */
 
