@@ -90,6 +90,10 @@
   details.info summary{cursor:pointer;font-weight:600;color:var(--fg)}
   details.info ul{margin:.5rem 0 0 1.1rem;display:flex;flex-direction:column;gap:.3rem}
   [hidden]{display:none!important}
+.lk{background:none;border:0;padding:6px 0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+.dig-fundo{position:fixed;inset:0;z-index:99;background:rgba(5,7,14,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+.dig-caixa{background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:18px;padding:24px;max-width:340px;width:100%;text-align:center;display:grid;gap:12px}
+.dig-caixa>i{font-size:44px;color:#d9a85c}.dig-caixa h3,.dig-caixa p{margin:0}
 </style>
 </head>
 <body>
@@ -365,7 +369,7 @@ var motorModelo = null, arquivo = null, duracao = 0, ocupado = false, resultado 
 (function(){
   var a = $('avisoConta');
   if (temDrive) {
-    a.className = 'aviso ok'; a.innerHTML = '<i class="fa-brands fa-google-drive"></i><div>As faixas vão para a pasta <b>Um Só Corpo › Multitracks</b>'+(ctx.ministerio?' de <b>'+esc(ctx.ministerio)+'</b>':'')+'. Quando pedir, entre com a <b>mesma conta Google</b> conectada no gerenciador.</div>';
+    a.className = 'aviso ok'; a.innerHTML = '<i class="fa-brands fa-google-drive"></i><div>As faixas vão para a pasta <b>Um Só Corpo › Multitracks</b>'+(ctx.ministerio?' de <b>'+esc(ctx.ministerio)+'</b>':'')+'. Quando pedir, entre com a <b>mesma conta Google</b> conectada no gerenciador.<span id="contaLembrada" hidden><br>Conta: <b id="contaEmail"></b> · <button type="button" class="lk" id="btnTrocarConta">Trocar conta</button></span></div>';;
   } else {
     a.className = 'aviso alerta'; a.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><div>O Google Drive não está conectado. Você ainda pode separar e <b>baixar os MP3</b>. Para enviar direto aos membros, abra esta página pelo <b>Gerenciador › Configuração › Multitrack</b> depois de conectar o Drive.</div>';
     $('btnSeparar').innerHTML = '<i class="fa-solid fa-scissors"></i> Separar';
@@ -493,24 +497,77 @@ function terminar(){
 }
 window.addEventListener('beforeunload', function(e){ if (ocupado) { e.preventDefault(); e.returnValue = ''; } });
 
-/* ── login Google (pedido no clique, para a janela não ser bloqueada) ── */
+/* ── login Google (pedido no clique, para a janela não ser bloqueada) ──
+   Na primeira vez a pessoa escolhe a conta e autoriza. Depois o Google já conhece a permissão e o separador
+   lembra o e-mail, então a janela abre e fecha sozinha; quem confirma cada separação é a digital
+   (a mesma ligada no gerenciador, neste aparelho). O acesso fica só na memória e é descartado no fim. */
+var CONTA_CHAVE = 'usc_sep_conta', DIG_CHAVE = 'usc_g_digital';
+function contaSalva(){ try { var c = JSON.parse(localStorage.getItem(CONTA_CHAVE)||'null'); return c && c.email && c.pasta === ctx.pastaId ? c.email : ''; } catch(e) { return ''; } }
+function esquecerConta(){ token = null; try { localStorage.removeItem(CONTA_CHAVE); } catch(e){} mostrarConta(); }
+/* só guarda a conta depois de ela enxergar a pasta Multitracks */
+function lembrarConta(){
+  if (contaSalva()) return;
+  api('GET', DRIVE+'about?fields=user(emailAddress)').then(function(d){
+    if (!(d.user && d.user.emailAddress)) return;
+    try { localStorage.setItem(CONTA_CHAVE, JSON.stringify({email:d.user.emailAddress, pasta:ctx.pastaId})); } catch(e){}
+    mostrarConta();
+  }).catch(function(){});
+}
+function mostrarConta(){
+  var c = contaSalva(), l = $('contaLembrada'); if (!l) return;
+  l.hidden = !c; $('contaEmail').textContent = c;
+}
 function pedirToken(){
+  var conta = contaSalva();
   return new Promise(function(ok, falha){
     if (!(window.google && google.accounts && google.accounts.oauth2)) return falha(new Error('o login do Google ainda está carregando. Tente de novo em alguns segundos.'));
-    google.accounts.oauth2.initTokenClient({
+    var op = {
       client_id: CLIENT_ID, scope: SCOPE, include_granted_scopes: false,
-      callback: function(r){ if (r && r.access_token) { token = r.access_token; tokenEm = Date.now(); ok(token); } else falha(new Error((r && (r.error_description||r.error)) || 'login cancelado')); },
+      callback: function(r){ if (r && r.access_token) ok(r.access_token); else falha(new Error((r && (r.error_description||r.error)) || 'login cancelado')); },
       error_callback: function(e){ falha(new Error(e && e.type==='popup_closed' ? 'janela do Google fechada' : (e && e.message) || 'não foi possível abrir o login do Google')); }
-    }).requestAccessToken({prompt: 'select_account'});
+    };
+    if (conta) op.login_hint = conta;
+    google.accounts.oauth2.initTokenClient(op).requestAccessToken({prompt: conta ? '' : 'select_account'});
+  }).then(function(t){
+    /* na primeira vez a própria escolha da conta já confirma */
+    return (conta ? confirmarDigital() : Promise.resolve()).then(function(){ token = t; tokenEm = Date.now(); return t; });
   });
 }
+
+/* ── digital: confirma cada separação quando está ligada neste aparelho ── */
+function digitalDados(){ try { return JSON.parse(localStorage.getItem(DIG_CHAVE)||'null'); } catch(e) { return null; } }
+function confirmarDigital(){
+  var d = digitalDados();
+  if (!d || !d.id || !(navigator.credentials && navigator.credentials.get)) return Promise.resolve();
+  return new Promise(function(ok, falha){
+    var ov = document.createElement('div'); ov.className = 'dig-fundo';
+    ov.innerHTML = '<div class="dig-caixa" role="dialog" aria-modal="true" aria-labelledby="digTit"><i class="fa-solid fa-fingerprint"></i><h3 id="digTit">Confirme com a digital</h3><p id="digMsg">Para enviar as faixas ao Drive da igreja.</p><button type="button" class="btn" id="digOk">Usar a digital</button><button type="button" class="btn sec" id="digSair">Cancelar</button></div>';
+    document.body.appendChild(ov);
+    var ocupadoDig = false;
+    function tentar(){
+      if (ocupadoDig) return; ocupadoDig = true;
+      var bin = atob(String(d.id).replace(/-/g,'+').replace(/_/g,'/')), id = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) id[i] = bin.charCodeAt(i);
+      navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials:[{type:'public-key', id:id}], userVerification:'required', timeout:60000}})
+        .then(function(){ ov.remove(); ok(); }, function(){ ocupadoDig = false; if (ov.isConnected) $('digMsg').textContent = 'Não confirmou. Toque em “Usar a digital” para tentar de novo.'; });
+    }
+    $('digOk').onclick = tentar;
+    $('digSair').onclick = function(){ ov.remove(); falha(new Error('a digital não foi confirmada')); };
+    $('digOk').focus();
+    /* o navegador só mostra a digital com esta página na frente: espera a janela do Google sumir */
+    if (document.hasFocus()) tentar(); else window.addEventListener('focus', tentar, {once:true});
+  });
+}
+if ($('btnTrocarConta')) $('btnTrocarConta').onclick = function(){ if (!ocupado) esquecerConta(); };
+mostrarConta();
 function tokenValido(){ return token && (Date.now()-tokenEm) < 50*60*1000; }
 
 /* ── separar ── */
 $('btnSeparar').onclick = function(){
   if (ocupado || !arquivo || !nomeLimpo()) return;
   $('nomeMusica').value = nomeLimpo();
-  ocupado = true; resultado = null; atualizarBotao();
+  ocupado = true; resultado = null; token = null; atualizarBotao();   /* cada separação pede a confirmação de novo */
   document.querySelectorAll('input[name=modo],input[name=onde]').forEach(function(i){ i.disabled = true; }); $('nomeMusica').disabled = true;
   $('avisoFim').hidden = true; $('cardResultado').hidden = true; $('cardProgresso').hidden = false;
   ['ler','modelo','separar','mp3','drive'].forEach(function(id){ etapa(id,'',''); });
@@ -637,8 +694,10 @@ function enviar(){
   etapa('drive','ativa','procurando a pasta…');
   var musica = resultado.musica, pastaMusica = null, existentes = {};
   return api('GET', DRIVE+'files/'+ctx.pastaId+'?fields=id,trashed').catch(function(e){
+    if (e.status===404) esquecerConta();
     throw new Error(e.status===404 ? 'esta conta Google não enxerga a pasta Multitracks. Entre com a mesma conta conectada no gerenciador.' : e.message);
   }).then(function(){
+    lembrarConta();
     /* procura a pasta da música na pasta principal e também nas duplicadas (se houver) */
     var raizes = [ctx.pastaId].concat((ctx.pastasExtras||[]).filter(function(x){ return x && x !== ctx.pastaId; }));
     var pais = '(' + raizes.map(function(r){ return "'"+r+"' in parents"; }).join(' or ') + ')';
@@ -668,7 +727,7 @@ function enviar(){
   }).then(function(){
     etapa('drive','feita',''); barra(1); terminar();
     aviso('ok','<i class="fa-solid fa-circle-check"></i><div><b>Pronto!</b> As faixas de <b>'+esc(musica)+'</b> já estão no Drive e aparecem para os membros no portal.'+(ctx.pastaId?' <a href="https://drive.google.com/drive/folders/'+esc(pastaMusica||ctx.pastaId)+'" target="_blank" rel="noopener" style="color:var(--accent)">Abrir a pasta</a>':'')+'</div>');
-    try { google.accounts.oauth2.revoke(token, function(){}); } catch(e){} token = null;
+    token = null;   /* descarta o acesso, mas mantém a permissão no Google: a próxima vez é só confirmar */
   }).catch(function(e){
     etapa('drive','falhou',''); terminar(); $('btnReenviar').hidden = false;
     aviso('erro','<i class="fa-solid fa-circle-xmark"></i><div><b>As faixas estão prontas, mas o envio falhou:</b> '+esc(e.message||e)+'. Clique em <b>Enviar para o Drive</b> para tentar de novo, ou baixe os MP3.</div>');
@@ -775,7 +834,7 @@ function separarNaNuvem(){
   tok.then(function(){
     /* confere se esta conta Google enxerga a pasta Multitracks (precisa ser a mesma conectada no gerenciador) */
     return api('GET', DRIVE+'files/'+ctx.pastaId+'?fields=id').catch(function(e){
-      token = null;   /* na próxima tentativa o Google pergunta a conta de novo */
+      if (e.status===404||e.status===403) esquecerConta(); else token = null;   /* conta errada: na próxima o Google pergunta de novo */
       throw new Error(e.status===404||e.status===403 ? 'esta conta Google não é a que foi conectada no Multitrack do gerenciador. Tente de novo e, na janela do Google, escolha a conta que conectou o Drive.' : e.message);
     });
   }).then(function(){
