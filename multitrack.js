@@ -611,6 +611,9 @@
   .mte-bt.on{border-color:var(--acc);color:var(--acc);background:#10304a}
   .mte-bt.perigo{color:#ff8a8a}
   .mte-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+  .mte-vozes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .mte-vozes .mte-bt{justify-content:center;min-height:48px}
+  .mte-vozes small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
   .mte-sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;font-weight:600}
   .mte-sw small{display:block;color:var(--sub);font-weight:400;font-size:12px}
   .mte-sw input{width:44px;height:24px;accent-color:var(--acc);flex:0 0 auto}
@@ -649,7 +652,15 @@
     document.head.appendChild(s);
   }
 
-  const CFG_PADRAO = { contagem: true, autoPan: false, subdiv: 1, pular: 'agora', ajusteClickMs: 0, ajusteGravMs: 0, seguir: true };
+  const CFG_PADRAO = { contagem: true, autoPan: false, subdiv: 1, pular: 'agora', ajusteClickMs: 0, ajusteGravMs: 0, seguir: true, vozGuia: 'f1' };
+  // Voz guia: palavras gravadas em vozes-guia/<id>.json ({ chave: mp3 em base64 }). Nome fora da lista usa a voz do aparelho.
+  const VOZES_GUIA = [
+    { id: 'f1', nome: 'Feminina 1', sub: 'mais aguda' }, { id: 'f2', nome: 'Feminina 2', sub: 'mais suave' },
+    { id: 'm1', nome: 'Masculina 1', sub: 'mais aguda' }, { id: 'm2', nome: 'Masculina 2', sub: 'mais encorpada' }
+  ];
+  const VOZES_VERSAO = 1;
+  const FALA_IGUAL = { introducao: 'intro', 'pre-coro': 'pre-refrao', chorus: 'refrao', verse: 'verso', bridge: 'ponte', fim: 'final', 'so-vocal': 'so-vozes', 'so-vocais': 'so-vozes', acapella: 'so-vozes' };
+  const chaveFala = (t) => { const k = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); return FALA_IGUAL[k] || k; };
   const DICAS = {
     cursor: '',
     repetir: 'Arraste na música para marcar o trecho, ou toque numa parte.',
@@ -713,7 +724,8 @@
       this.trilhas.forEach((f) => {
         if (f.audio) { f.audio.pause(); f.audio.removeAttribute('src'); try { f.audio.load(); } catch (e) {} }
         if (f.url) URL.revokeObjectURL(f.url);
-        [f.src, f.gain, f.panNo].forEach((n) => { try { n && n.disconnect(); } catch (e) {} });
+        // click e guia usam nós fixos do estúdio: se desligar aqui, ficam mudos na próxima música
+        if (f.audio) [f.src, f.gain, f.panNo].forEach((n) => { try { n && n.disconnect(); } catch (e) {} });
       });
       this.trilhas = []; this.mestre = null; this.dur = 0; this.pos = 0;
       this.grade = null; this.partes = []; this.fontePartes = ''; this.loop = { a: 0, b: 0, on: false };
@@ -769,6 +781,10 @@
       this.clickTrilhaGain = c.createGain(); this.clickTrilhaGain.connect(this.clickPan);
       this.contagemGain = c.createGain(); this.contagemGain.gain.value = 0.9; this.contagemGain.connect(this.clickPan);
       this._oscs = [];
+      // voz guia gravada: passa pelo mesmo atraso do click, para continuar alinhada quando o tom muda
+      this.guiaPan = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); this.guiaPan.connect(this.clickAtraso);
+      this.guiaGain = c.createGain(); this.guiaGain.connect(this.guiaPan);
+      this._carregarVoz(this.cfg.vozGuia).catch(() => {});
     }
 
     async _preparar(itens) {
@@ -820,10 +836,10 @@
       };
     }
     _novaTrilhaVirtual(tipo, nome) {
-      const pan = tipo === 'click' ? this.clickPan : null;
+      const pan = tipo === 'click' ? this.clickPan : this.guiaPan;
       return {
         tipo, cat: tipo, nome, chaveMix: tipo, cor: TIPO[tipo].cor, icone: TIPO[tipo].ic,
-        gain: tipo === 'click' ? this.clickTrilhaGain : null, panNo: pan, inicio: 0, dur: 0,
+        gain: tipo === 'click' ? this.clickTrilhaGain : this.guiaGain, panNo: pan, inicio: 0, dur: 0,
         vol: tipo === 'click' ? 0.8 : 1, panV: 0, panPadrao: 0, mudo: tipo === 'guia', solo: false
       };
     }
@@ -1010,7 +1026,7 @@
       clearInterval(this._agenda);
       this._cancelarBips();
       this.trilhas.forEach((f) => { if (f.audio) f.audio.pause(); });
-      try { if (global.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      this._calarGuia();
       this._pulo = null;
       if (this._grav && estava) this._gravarParar();
       if (fim === true) this.pos = 0;
@@ -1023,8 +1039,7 @@
       seg = limitar(seg, 0, this.dur || 0);
       if (this._grav) return;
       if (!this.tocando || this._contando) { this.pos = seg; this._sujo = true; this._seguir(true); return; }
-      this._cancelarBips();
-      try { if (global.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+      this._cancelarBips(); this._calarGuia();
       this.trilhas.forEach((f) => {
         if (!f.audio) return;
         const alvo = this._alvoDe(f, seg);
@@ -1096,10 +1111,10 @@
       this._clickAte = Math.max(this._clickAte, ate);
       // guia falada: anuncia a próxima parte um compasso antes
       const guia = this.trilhas.find((f) => f.tipo === 'guia');
-      if (guia && this._audivel(guia) && global.speechSynthesis) {
+      if (guia && this._audivel(guia)) {
         const fala = 0.45 * this.rate;
         for (const cue of this._cues()) {
-          if (cue.t > this._guiaAte && cue.t <= p0 + fala && cue.t > p0 - 0.3) this._falar(cue.nome, guia.vol);
+          if (cue.t > this._guiaAte && cue.t <= p0 + fala && cue.t > p0 - 0.3) this._falar(cue.nome, guia.vol, Math.max(agora, agora + (cue.t - p0) / this.rate));
         }
         this._guiaAte = Math.max(this._guiaAte, p0 + fala);
       }
@@ -1108,14 +1123,74 @@
       const barra = this.grade ? this.grade.comp * 60 / this.grade.bpm : 2;
       return this.partes.filter((p) => p.t > 0.5).map((p) => ({ t: p.t - barra, nome: p.nome.replace(/\s+\d+$/, '') }));
     }
-    _falar(texto, vol) {
+    // baixa as palavras de uma voz (uma vez) e deixa prontas para tocar
+    _carregarVoz(id) {
+      this._vozes = this._vozes || {};
+      if (!this._vozes[id]) {
+        this._vozes[id] = (async () => {
+          const r = await fetch('vozes-guia/' + id + '.json?v=' + VOZES_VERSAO);
+          if (!r.ok) throw new Error('voz ' + r.status);
+          const dados = await r.json(), falas = {};
+          await Promise.all(Object.keys(dados).map(async (k) => {
+            const bin = atob(dados[k]), u = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+            falas[k] = await new Promise((ok, erro) => this.ctx.decodeAudioData(u.buffer, ok, erro));
+          }));
+          return (this._vozes[id].falas = falas);
+        })();
+        this._vozes[id].catch(() => { delete this._vozes[id]; });   // sem internet: tenta de novo depois
+      }
+      return this._vozes[id];
+    }
+    _falar(texto, vol, quando) {
+      const voz = this._vozes && this._vozes[this.cfg.vozGuia];
+      const buf = voz && voz.falas && voz.falas[chaveFala(texto)];
+      if (buf) return this._tocarFala(buf, quando, this.guiaGain);
+      if (!voz && this.ctx) this._carregarVoz(this.cfg.vozGuia).catch(() => {});
+      this._falarAparelho(texto, vol);
+    }
+    _tocarFala(buf, quando, saida) {
+      const o = this.ctx.createBufferSource(), g = this.ctx.createGain();
+      o.buffer = buf; o.connect(g); g.connect(saida); o.start(quando || 0);
+      const fala = { o, g }; (this._falas = this._falas || []).push(fala);
+      o.onended = () => { this._falas = this._falas.filter((x) => x !== fala); };
+    }
+    _calarGuia() {
+      (this._falas || []).forEach((x) => { try { x.o.stop(); x.g.disconnect(); } catch (e) {} });
+      this._falas = [];
+      try { if (global.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    }
+    // reserva para nomes livres: voz do próprio aparelho, no gênero escolhido quando ele tiver
+    _falarAparelho(texto, vol) {
       try {
-        const u = new SpeechSynthesisUtterance(texto);
-        u.lang = 'pt-BR'; u.rate = 1.12; u.volume = limitar(vol, 0, 1);
-        const v = (speechSynthesis.getVoices() || []).find((x) => /^pt(-|_)BR/i.test(x.lang)) || (speechSynthesis.getVoices() || []).find((x) => /^pt/i.test(x.lang));
+        const u = new SpeechSynthesisUtterance(texto), fem = this.cfg.vozGuia[0] === 'f';
+        u.lang = 'pt-BR'; u.rate = 1.05; u.volume = limitar(vol, 0, 1); u.pitch = { f1: 1.35, f2: 1.15, m1: 1.2, m2: 1 }[this.cfg.vozGuia] || 1;
+        const todas = speechSynthesis.getVoices() || [], br = todas.filter((x) => /^pt(-|_)BR/i.test(x.lang));
+        const lista = br.length ? br : todas.filter((x) => /^pt/i.test(x.lang));
+        const genero = fem ? /maria|francisca|luciana|fernanda|leticia|thalita|female|feminin/i : /daniel|antonio|felipe|ricardo|\bmale|masculin/i;
+        const v = lista.find((x) => genero.test(x.name)) || lista[0];
         if (v) u.voice = v;
         speechSynthesis.cancel(); speechSynthesis.speak(u);
       } catch (e) {}
+    }
+    // escolher a voz já toca uma amostra
+    _escolhaVoz() {
+      const caixa = el('div', { class: 'mte-vozes', role: 'group', 'aria-label': 'Voz da guia' });
+      VOZES_GUIA.forEach((v) => {
+        const b = el('button', { class: 'mte-bt' + (this.cfg.vozGuia === v.id ? ' on' : ''), 'aria-pressed': String(this.cfg.vozGuia === v.id), onclick: async () => {
+          this.cfg.vozGuia = v.id; this._salvarCfg();
+          caixa.querySelectorAll('.mte-bt').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+          this._garantirContexto();
+          if (this.ctx.state === 'suspended') { try { await this.ctx.resume(); } catch (e) {} }
+          try {
+            const falas = await this._carregarVoz(v.id);
+            if (this.cfg.vozGuia !== v.id) return;
+            this._calarGuia(); this._tocarFala(falas.refrao, 0, this.master);
+          } catch (e) { this._estado('Não consegui baixar essa voz. Confira a internet e toque de novo.'); }
+        } }, el('span', {}, v.nome, el('small', {}, v.sub)));
+        caixa.append(b);
+      });
+      return el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Voz da guia'), el('p', { class: 'sub' }, 'Toque para ouvir e escolher. Vale para todas as músicas neste aparelho.'), caixa);
     }
 
     // ---------- velocidade e tom
@@ -1829,7 +1904,7 @@
       pn.onchange = () => this._mudou();
       pn.ondblclick = () => { f.panV = 0; pn.value = 0; pb.textContent = lado(0); this._aplicarGanhos(); this._mudou(); };
       const linhas = [el('div', { class: 'fd' }, 'Volume', v, vb)];
-      if (f.tipo !== 'guia' && (f.panNo || f.tipo === 'click')) linhas.push(el('div', { class: 'fd lado' }, 'Lado', pn, pb));
+      if (f.panNo || f.tipo === 'click') linhas.push(el('div', { class: 'fd lado' }, 'Lado', pn, pb));
       return el('div', { class: 'mte-canal', style: { '--c': f.cor } }, el('div', { class: 'nm' }, ic(f.icone), f.nome), m, s, el('div', { class: 'fds' }, ...linhas), completo || null);
     }
     _abrirMixer() {
@@ -1856,7 +1931,7 @@
           el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => this._enviarGravacao(f) }, ic('fa-share-nodes'), 'Enviar / baixar'), el('button', { class: 'mte-bt perigo', onclick: () => this._apagarGravacao(f) }, ic('fa-trash'), 'Apagar')));
       }
       if (f.tipo === 'click') extra = el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => this._abrirClick() }, ic('fa-stopwatch'), 'Ajustes do click'));
-      if (f.tipo === 'guia') extra = el('p', { class: 'sub' }, 'A guia fala o nome da próxima parte um compasso antes (voz do próprio celular). Ligue tirando o M.');
+      if (f.tipo === 'guia') extra = el('div', {}, el('p', { class: 'sub' }, 'A guia fala o nome da próxima parte um compasso antes. Ligue tirando o M.'), this._escolhaVoz());
       this._folha('faixa', f.nome, f.icone, this._canal(f), extra);
     }
     _abrirVelocidade() {
@@ -1905,6 +1980,7 @@
         this._interruptor('Click ligado', null, click && !click.mudo, (v) => { if (click) { click.mudo = !v; this._aplicarGanhos(); this._renderCabecas(); this._mudou(); } }),
         this._interruptor('Contagem antes de tocar', 'Um compasso de click antes de começar (1-2-3-4).', this.cfg.contagem, (v) => { this.cfg.contagem = v; this._salvarCfg(); this._estadoPadrao(); }),
         this._interruptor('Guia falada', 'Fala “Refrão”, “Ponte”… um compasso antes de cada parte.', guia && !guia.mudo, (v) => { if (guia) { guia.mudo = !v; this._aplicarGanhos(); this._renderCabecas(); this._mudou(); } }),
+        this._escolhaVoz(),
         this._interruptor('Modo fone (click e guia à esquerda)', 'Como nos apps de palco: click no ouvido esquerdo, música no direito.', this.cfg.autoPan, (v) => { this.cfg.autoPan = v; this._salvarCfg(); this._aplicarGanhos(); }),
         el('div', { class: 'bloco' }, el('div', { class: 'rot' }, 'Andamento'),
           el('div', { class: 'mte-lin' }, el('button', { class: 'mte-bt', onclick: () => aplicarBpm((Number(bpmIn.value) || 0) - 1) }, '−1'), bpmIn, el('button', { class: 'mte-bt', onclick: () => aplicarBpm((Number(bpmIn.value) || 0) + 1) }, '+1'), el('span', {}, 'BPM'), tap)),
@@ -1975,8 +2051,9 @@
     }
     async _salvarParaEquipe() {
       if (!this.op.aoSalvarPartes) return;
-      const dados = { p: this.partes.map((p) => [Math.round(p.t * 1000) / 1000, p.nome]), em: Date.now() };
-      if (this.grade) Object.assign(dados, { bpm: this.grade.bpm, ini: this.grade.ini, comp: this.grade.comp });
+      // cada parte vai como { t, nome }: o Firestore não aceita lista dentro de lista
+      const dados = { p: this.partes.map((p) => ({ t: Math.round(p.t * 1000) / 1000, nome: p.nome })), em: Date.now() };
+      if (this.grade) Object.assign(dados, { bpm: this.grade.bpm, ini: this.grade.ini || 0, comp: this.grade.comp || 4 });
       this._estado('Salvando para a equipe…');
       try { await this.op.aoSalvarPartes(dados); this.musica.equipe = dados; this._estado('Partes salvas para a equipe ✓'); this._fecharFolha(); }
       catch (e) { this._estado('Não foi possível salvar: ' + (e && e.message || e)); }

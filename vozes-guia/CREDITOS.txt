@@ -1,0 +1,10 @@
+Vozes da guia falada do Multitrack
+
+Palavras geradas por computador com o Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M),
+licença Apache 2.0, e tratadas para ficarem claras por cima da música (menos grave, mais presença, volume igual).
+
+f1 = Feminina 1 (mais aguda)   f2 = Feminina 2 (mais suave)
+m1 = Masculina 1 (mais aguda)  m2 = Masculina 2 (mais encorpada)
+
+Cada .json é { chave da palavra: MP3 em base64 }. Nome de parte fora da lista é falado pela voz do aparelho.
+Ao trocar os arquivos, subir VOZES_VERSAO no multitrack.js.
