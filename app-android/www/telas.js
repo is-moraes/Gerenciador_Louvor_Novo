@@ -2,7 +2,7 @@
    telas.js — as telas do retorno (abas embaixo)
    ---------------------------------------------------------------------
    Todo músico:   CANAIS (app.js) · SOM · EFEITOS
-   Só o técnico:  PROTEÇÃO · SAÍDA  (só o AUX que está aberto)
+   Só o técnico:  PROTEÇÃO  (só o AUX que está aberto)
    Quem deixa ou não mexer é o mesa.js (permitido / this.tecnico): aqui é só a tela.
    O volume GERAL, a cena, o REC e o cadeado continuam visíveis em todas.
    ===================================================================== */
@@ -16,7 +16,6 @@ const Telas = (() => {
     { id: 'som', nome: 'Som', montar: telaSom },
     { id: 'efeitos', nome: 'Efeitos', montar: telaEfeitos },
     { id: 'protecao', nome: 'Proteção', montar: telaProtecao, tecnico: true },
-    { id: 'saida', nome: 'Saída', montar: telaSaida, tecnico: true },
   ];
 
   const est = (k, padrao) => { const v = mesa.estado[k]; return v == null ? padrao : v; };
@@ -57,6 +56,24 @@ const Telas = (() => {
     p.classList.toggle('escondido', !a.montar);
     p.replaceChildren();
     if (a.montar) { a.montar(p); p.scrollTop = rolagem; }
+    avisarMais(p); avisarMais($('mix-canais'));
+  }
+  /* Sinal "Mais abaixo": aparece enquanto ainda houver coisa para rolar naquela tela. */
+  const olhos = new WeakMap();
+  function avisarMais(caixa) {
+    let o = olhos.get(caixa);
+    if (!o) {
+      o = { el: mk('div', 'mais') };
+      const b = mk('button', '', 'Mais abaixo'); b.insertAdjacentHTML('beforeend', icone('abaixo'));
+      b.onclick = () => caixa.scrollBy({ top: caixa.clientHeight * 0.7, behavior: 'smooth' });
+      o.el.append(b);
+      o.ver = () => o.el.classList.toggle('vis', caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight > 16);
+      caixa.addEventListener('scroll', o.ver, { passive: true });
+      if (window.ResizeObserver) new ResizeObserver(o.ver).observe(caixa);
+      olhos.set(caixa, o);
+    }
+    caixa.append(o.el);
+    requestAnimationFrame(o.ver);
   }
   let timerTom = null;
   function mudou(chave) {
@@ -139,10 +156,6 @@ const Telas = (() => {
     pintar();
     return b;
   }
-  const chaveDaMesa = (nome, chaves, inverso) => chaveLiga(nome, {
-    chaves, ligado: () => !!Number(est(chaves[0], 0)) !== !!inverso,
-    mudar: (l) => chaves.forEach((k) => mesa.enfileirar(k, l !== !!inverso ? 1 : 0)),
-  });
   function botoes(lista) {
     const d = mk('div', 'tl-botoes');
     d.append(...lista.map(([nome, fn]) => { const b = mk('button', 'tl-bt', nome); b.onclick = livre(fn); return b; }));
@@ -209,7 +222,7 @@ const Telas = (() => {
     const rodape = mk('p', 'tl-nota');
     const pintarRodape = () => {
       rodape.classList.toggle('alerta', !!Number(ler('eq.bypass', 0)));
-      rodape.textContent = Number(ler('eq.bypass', 0)) ? 'O equalizador deste retorno está desligado na mesa: os faders não fazem efeito. Peça ao técnico para ligar (tela Saída).'
+      rodape.textContent = Number(ler('eq.bypass', 0)) ? 'O equalizador deste retorno está desligado na mesa: os faders não fazem efeito. Peça ao técnico para ligar na mesa.'
         : protecaoLigada() ? 'Proteção de ouvido ligada pelo técnico.' : 'Dois toques na capa voltam o fader para o zero.';
     };
     for (const c of ['eq.bypass', 'dyn.bypass', 'dyn.ratio']) porChave[doAux(c)[0]] = pintarRodape;
@@ -330,33 +343,6 @@ const Telas = (() => {
       if (r != null && document.contains(seg)) laco = requestAnimationFrame(passo);
     };
     passo();
-  }
-
-  /* =====================================================================
-     SAÍDA — o que sai para o fone ou a caixa deste músico (só o técnico)
-     ===================================================================== */
-  function telaSaida(p) {
-    p.append(titulo('Saída do retorno', 'Só o AUX ' + mesa.idsDoAux(Number(retornoAtual.aux)).map((a) => a + 1).join('+') + '.'));
-    const T = Escala.linear(-90, -20), S = Escala.log(5, 2000), D = Escala.linear(0, 100);
-    const seg = { ler: (v) => v * 1000, pos: (x) => x / 1000 };   // a mesa guarda o atraso em segundos
-    p.append(grupo([
-      faderDaMesa('Gate', doAux('gate.thresh'), Escala.limiar, T, (x) => (x <= -89.5 ? 'desl.' : x.toFixed(0) + ' dB'), marcasDe(T, [-20, -40, -60, -80]), { dica: 'corta o ruído', cor: CAPA.laranja, padrao: 0 }),
-      faderDaMesa('Fecha em', doAux('gate.release'), Escala.solturaGate, S, ms, marcasDe(S, [2000, 500, 100, 20, 5], String), { dica: 'tempo do gate', cor: CAPA.laranja }),
-      faderDaMesa('Atraso', doAux('delay'), seg, D, ms, marcasDe(D, [100, 75, 50, 25, 0], String), { dica: 'delay da saída', cor: CAPA.azul, padrao: 0 }),
-    ], 'tres'));
-    const cs = mk('div', 'tl-chaves');
-    cs.append(chaveDaMesa('Equalizador', doAux('eq.bypass'), true), chaveDaMesa('Antimicrofonia', doAux('afs.enabled')), chaveDaMesa('Inverter fase', doAux('invert')));
-    p.append(cs);
-    if (mesa.treino) p.append(mk('p', 'tl-nota', 'Na mesa de treino, o gate, a antimicrofonia e a fase aparecem na tela, mas não mudam o som.'));
-
-    p.append(titulo('De onde vem cada canal', 'Fader PA: se ligado, o volume do canal na igreja também muda este retorno. EQ do canal: ouvir com ou sem os ajustes do canal.'));
-    const lista = mk('div', 'tl-lista'), aux = Number(retornoAtual.aux);
-    for (const f of faixas) {
-      const li = mk('div', 'tl-item');
-      li.append(mk('b', '', f.titulo), chaveDaMesa('Fader PA', mesa.chavesDoEnvio(f.tipo, f.numero, aux, 'post')), chaveDaMesa('EQ do canal', mesa.chavesDoEnvio(f.tipo, f.numero, aux, 'postproc')));
-      lista.append(li);
-    }
-    p.append(lista);
   }
 
   return { montar, abrir, mudou, lerTom, definirTom };

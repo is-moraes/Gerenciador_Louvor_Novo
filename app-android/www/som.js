@@ -22,7 +22,7 @@ const Escala = (() => {
     limiar: linear(-90, 6),          // compressor e gate
     saida: linear(-24, 48),          // ganho de saída do compressor
     razao: { ler: (v) => (v > 0 ? 1 / v : Infinity), pos: (n) => 1 / Math.max(1, n) },
-    ataque: tempo(1, 400), soltura: tempo(10, 200), solturaGate: tempo(5, 400),
+    ataque: tempo(1, 400), soltura: tempo(10, 200),
     banda: linear(-15, 15),          // equalizador de 31 bandas do AUX
   };
 })();

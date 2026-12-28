@@ -5,7 +5,7 @@
 .mx-abas button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 3px; border: 0; border-radius: 4px; background: var(--escura); box-shadow: var(--relevo); color: var(--texto-1); font-size: 1rem; text-transform: uppercase; text-shadow: 0 -1px 0 #000; }
 /* cada tela acende numa cor, como as teclas da mesa */
 .mx-abas button.sel { background: linear-gradient(color-mix(in srgb, var(--on) 80%, #fff), var(--on) 48%, color-mix(in srgb, var(--on) 82%, #000)); color: #fff; box-shadow: var(--relevo), 0 0 0 2px #e6e7e9; }
-#aba-canais { --on: var(--verde); } #aba-som { --on: var(--roxo); } #aba-efeitos { --on: var(--azul); } #aba-protecao { --on: #b8691f; } #aba-saida { --on: var(--vermelho); }
+#aba-canais { --on: var(--verde); } #aba-som { --on: var(--roxo); } #aba-efeitos { --on: var(--azul); } #aba-protecao { --on: #b8691f; }
 .mx-abas button:not(.tec) + .tec { margin-left: 8px; }
 
 .mix-painel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 10px; background: var(--chao); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #55575d transparent; }
@@ -19,7 +19,7 @@
 .tl-aviso { margin-top: 0; }
 
 /* Curvas */
-.tl-curva { display: block; height: 84px; background: linear-gradient(90deg, #2a2b30 1px, transparent 1px) 0 0 / 10% 100%, linear-gradient(#2a2b30 1px, transparent 1px) 0 0 / 100% 25%, #0f1013; border: 1px solid #46484e; }
+.tl-curva { display: block; height: 64px; background: linear-gradient(90deg, #2a2b30 1px, transparent 1px) 0 0 / 10% 100%, linear-gradient(#2a2b30 1px, transparent 1px) 0 0 / 100% 25%, #0f1013; border: 1px solid #46484e; }
 .tl-curva path { fill: none; vector-effect: non-scaling-stroke; }
 .tl-curva .zero { stroke: #7d7f85; stroke-width: 1; }
 .tl-curva .grade { display: none; }
@@ -31,23 +31,24 @@
 .tl-curva.apagada .limite { opacity: .4; }
 
 /* ---------- Fader na vertical ---------- */
-.fv-grupo { flex: 1 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid #000; }
-.fv-grupo.tres { max-width: 420px; }
-.fv { --cor: #fff; --p: 0; --capa: 64px; display: flex; flex-direction: column; min-width: 0; background: linear-gradient(90deg, #303136, #26272b 12%, #202125 88%, #1a1b1e); box-shadow: inset 1px 1px 0 rgba(255,255,255,.07); }
+.fv-grupo { max-width: 336px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid #000; }
+.fv-grupo.tres { max-width: 252px; }
+.fv-grupo.cinco { max-width: 390px; }
+.fv { --cor: #fff; --p: 0; --capa: 50px; display: flex; flex-direction: column; min-width: 0; background: linear-gradient(90deg, #303136, #26272b 12%, #202125 88%, #1a1b1e); box-shadow: inset 1px 1px 0 rgba(255,255,255,.07); }
 .fv + .fv { border-left: 1px solid #000; }
 .fv-visor { display: block; margin: 5px 5px 0; font-size: 1rem; line-height: 32px; overflow: hidden; }
-.fv-corpo { position: relative; flex: 1; min-height: 210px; margin: 10px 0 8px; }
+.fv-corpo { position: relative; height: clamp(136px, 24vh, 230px); margin: 8px 0 6px; }
 /* o curso vai de meia capa acima do fundo até meia capa abaixo do topo */
 .fv-trilho { position: absolute; left: 50%; top: calc(var(--capa) / 2); bottom: calc(var(--capa) / 2); width: 6px; margin-left: -3px; }
-.fv-trilho::before { content: ""; position: absolute; inset: calc(var(--capa) / -2) -14px; border-radius: 3px; background: linear-gradient(#17181b, #1c1d20); box-shadow: inset 0 0 6px rgba(0,0,0,.8); }
+.fv-trilho::before { content: ""; position: absolute; inset: calc(var(--capa) / -2) -11px; border-radius: 3px; background: linear-gradient(#17181b, #1c1d20); box-shadow: inset 0 0 6px rgba(0,0,0,.8); }
 .fv-trilho::after { content: ""; position: absolute; inset: -14px 0; border-radius: 3px; background: #050506; box-shadow: 1px 0 0 rgba(255,255,255,.12); }
 .fv-trilho i { display: none; }
 .fv-escala { position: absolute; inset: calc(var(--capa) / 2) 0; pointer-events: none; }
-.fv-escala span { position: absolute; right: calc(50% + 21px); bottom: calc(var(--p) * 100%); transform: translateY(50%); font-size: .8rem; line-height: 1; white-space: nowrap; color: var(--texto-2); }
-.fv-escala span::before { content: ""; position: absolute; left: calc(100% + 38px); top: 50%; width: 8px; height: 1px; background: #7d7f85; }
+.fv-escala span { position: absolute; right: calc(50% + 18px); bottom: calc(var(--p) * 100%); transform: translateY(50%); font-size: .8rem; line-height: 1; white-space: nowrap; color: var(--texto-2); }
+.fv-escala span::before { content: ""; position: absolute; left: calc(100% + 32px); top: 50%; width: 8px; height: 1px; background: #7d7f85; }
 .fv-escala span.zero { color: #fff; }
 .fv-escala span.zero::before { width: 13px; height: 2px; margin-top: -1px; background: #e4e5e7; }
-.fv-capa { --t: var(--cor); position: absolute; left: 50%; bottom: calc(var(--p) * (100% - var(--capa))); width: 32px; height: var(--capa); margin-left: -16px; }
+.fv-capa { --t: var(--cor); position: absolute; left: 50%; bottom: calc(var(--p) * (100% - var(--capa))); width: 26px; height: var(--capa); margin-left: -13px; }
 .fv-capa::before { content: ""; position: absolute; inset: -6px -14px; }
 .fv-pe { padding: 3px 2px 5px; border-top: 3px solid color-mix(in srgb, var(--cor) 75%, #55575d); background: linear-gradient(#2d2e32, #18191c); text-align: center; line-height: 1.2; }
 .fv-pe b, .fv-pe small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -56,12 +57,22 @@
 .fv .tl-chave { order: 1; margin: 8px 6px 0; min-height: 36px; }
 .fv .fv-visor { order: 0; } .fv .fv-corpo { order: 2; } .fv .fv-pe { order: 3; }
 .fv-grupo.quatro .fv-visor, .fv-grupo.cinco .fv-visor { margin: 4px 3px 0; font-size: .82rem; letter-spacing: -.04em; }
-.fv-grupo.quatro .fv-capa, .fv-grupo.cinco .fv-capa { width: 26px; margin-left: -9px; }
+.fv-grupo.quatro .fv-capa, .fv-grupo.cinco .fv-capa { width: 22px; margin-left: -7px; }
 .fv-grupo.quatro .fv-trilho, .fv-grupo.cinco .fv-trilho { margin-left: 1px; }
-.fv-grupo.quatro .fv-trilho::before, .fv-grupo.cinco .fv-trilho::before { left: -11px; right: -11px; }
-.fv-grupo.quatro .fv-escala span, .fv-grupo.cinco .fv-escala span { right: calc(50% + 13px); font-size: .72rem; }
+.fv-grupo.quatro .fv-trilho::before, .fv-grupo.cinco .fv-trilho::before { left: -9px; right: -9px; }
+.fv-grupo.quatro .fv-escala span, .fv-grupo.cinco .fv-escala span { right: calc(50% + 11px); font-size: .72rem; }
 .fv-grupo.quatro .fv-escala span::before, .fv-grupo.cinco .fv-escala span::before { display: none; }
 .fv-grupo.cinco .fv-pe b { font-size: .95rem; }
+
+/* Sinal de que a tela continua para baixo */
+.mais { position: sticky; bottom: 0; z-index: 4; grid-column: 1 / -1; height: 0; max-width: none; visibility: hidden; pointer-events: none; }
+.mix-painel > .mais { margin-top: -12px; }
+.mais.vis { visibility: visible; }
+.mais::before { content: ""; position: absolute; left: -10px; right: -10px; bottom: 0; height: 40px; background: linear-gradient(transparent, rgba(8,8,10,.9)); }
+.mais button { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: linear-gradient(#2fb3ac, #1f8f8a 50%, #187570); box-shadow: var(--relevo); color: #fff; font-size: .9rem; line-height: 1; white-space: nowrap; pointer-events: auto; }
+.mais button::after { content: ""; position: absolute; inset: -6px -8px; }
+.mais .ic { width: 15px; height: 15px; }
+[data-pos="pe"] .mesa-canais .mais { display: none; }
 
 /* Botões e chaves */
 .tl-botoes, .tl-chaves { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -94,6 +105,13 @@
   .mx-abas button { min-width: 68px; min-height: 42px; }
   .mx-topo { min-height: 58px; justify-content: flex-end; padding: 7px 14px 7px 440px; }
   .mx-cena { order: 5; flex: 0 1 240px; }
+  /* deitados: os canais se dividem em colunas, em vez de um fader da largura do monitor */
+  [data-pos="deitado"] .mesa-canais { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); align-content: start; }
+  [data-pos="deitado"] .mesa-canais.escondido { display: none; }
+  [data-pos="deitado"] .mesa-canais .faixa { border-right: 1px solid #000; }
+  [data-pos="deitado"] .mesa-master { justify-content: center; background: linear-gradient(#3a3b40, #26272b); }
+  [data-pos="deitado"] .faixa.master { grid-template: "nome fader cab" auto / 90px minmax(0, 1fr) auto; max-width: 620px; background: none; border: 0; }
+  [data-pos="deitado"] .faixa.master .fader { margin: 0; }
 }
 /* Celular deitado: sobra pouca altura, então ela vai toda para os faders */
 @media (max-height: 480px) and (min-width: 600px) {

@@ -30,7 +30,7 @@ class MesaUi {
     this.status = 'desconectado';
     this.querConectado = false;
     this.auxTravado = null;     // trava de segurança (ver permitido())
-    this.tecnico = false;       // quem está usando pode mexer na proteção e na saída? (o app decide)
+    this.tecnico = false;       // quem está usando pode mexer na proteção? (o app decide)
     this.fila = new Map();      // comandos esperando a vez (ver enfileirar)
     this.vu = null;             // últimos medidores de sinal (ver _lerVu)
     this.vuEm = 0;
@@ -279,16 +279,14 @@ class MesaUi {
     if (m2) return auxes.includes(m2[1]);
     const m3 = chave.match(/^a\.(\d+)\.eq\.peak\.([0-9]|[12][0-9]|30)$/); // "Som do meu fone": as 31 bandas do aux
     if (m3) return auxes.includes(m3[1]);
-    return this.tecnico && (this.permitidoSaida(chave, auxes) || this.permitidoAndamento(chave));
+    return this.tecnico && (this.permitidoProtecao(chave, auxes) || this.permitidoAndamento(chave));
   }
 
-  /* ---------- Telas do técnico (Proteção e Saída) ----------
-     Só passam quando o app marcou this.tecnico. Saída: só o AUX que está na tela. */
-  permitidoSaida(chave, auxes) {
-    const m1 = chave.match(/^a\.(\d+)\.(dyn\.(threshold|ratio|attack|release|outgain|softknee|bypass)|gate\.(thresh|release|bypass)|eq\.bypass|afs\.enabled|delay|invert)$/);
-    if (m1) return auxes.includes(m1[1]);
-    const m2 = chave.match(/^[ilpf]\.\d+\.aux\.(\d+)\.(post|postproc)$/);
-    return !!m2 && auxes.includes(m2[1]);
+  /* ---------- Tela do técnico (Proteção) ----------
+     Só passam quando o app marcou this.tecnico, e só no AUX que está na tela. */
+  permitidoProtecao(chave, auxes) {
+    const m1 = chave.match(/^a\.(\d+)\.dyn\.(threshold|ratio|attack|release|outgain|softknee|bypass)$/);
+    return !!m1 && auxes.includes(m1[1]);
   }
   // O andamento do delay é um só para a mesa inteira (tela Efeitos).
   permitidoAndamento(chave) { return /^f\.[0-3]\.bpm$/.test(chave); }

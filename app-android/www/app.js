@@ -534,8 +534,8 @@ mostrarTela = function (id) {
 const CHAVE_PREFS = 'meuRetorno.prefs';
 function lerJson(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function gravarJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-// pos: faders em pé, como na Ui24R, ou deitados (um canal embaixo do outro)
-let prefs = Object.assign({ tam: 'M', pos: 'pe', medidores: true, entrada: null }, lerJson(CHAVE_PREFS) || {});
+// pos: faders deitados (um canal embaixo do outro) ou em pé, como na Ui24R
+let prefs = Object.assign({ tam: 'M', pos: 'deitado', medidores: true, entrada: null }, lerJson(CHAVE_PREFS) || {});
 function salvarPrefs() { gravarJson(CHAVE_PREFS, prefs); }
 
 function chaveLocal() {
@@ -1206,7 +1206,7 @@ function abrirOpcoes() {
   abrirFolha('Opções', (c) => {
     c.append(mk('h3', 'aj-tit', 'Faders'));
     const pos = mk('div', 'seg');
-    for (const [v, rot] of [['pe', 'Em pé, como na mesa'], ['deitado', 'Deitados']]) {
+    for (const [v, rot] of [['deitado', 'Deitados'], ['pe', 'Em pé, como na mesa']]) {
       const b = mk('button', prefs.pos === v ? 'sel' : '', rot);
       b.onclick = () => { prefs.pos = v; salvarPrefs(); montarMix(); abrirOpcoes(); };
       pos.append(b);

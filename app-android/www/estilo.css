@@ -177,8 +177,8 @@ details summary { margin-top: 10px; padding: 6px 0; color: var(--texto-2); curso
 #mix-canais > .dica { padding: 12px; }
 .mesa-master { flex-shrink: 0; display: flex; box-shadow: -4px 0 10px rgba(0,0,0,.7); z-index: 3; }
 
-.faixa { --cor: var(--laranja); flex: 1 0 80px; max-width: 112px; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: linear-gradient(90deg, #303136, #26272b 12%, #202125 88%, #1a1b1e); border-right: 1px solid #000; box-shadow: inset 1px 1px 0 rgba(255,255,255,.07); }
-.fx-cab { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; padding: 5px 5px 0; }
+.faixa { --cor: var(--laranja); flex: 1 0 72px; max-width: 88px; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: linear-gradient(90deg, #303136, #26272b 12%, #202125 88%, #1a1b1e); border-right: 1px solid #000; box-shadow: inset 1px 1px 0 rgba(255,255,255,.07); }
+.fx-cab { display: grid; grid-template-columns: 4fr 3fr; gap: 8px 5px; padding: 5px 5px 0; }
 .faixa .db { grid-column: 1 / -1; order: -2; font-size: .98rem; line-height: 32px; }
 .faixa .fx-pan { grid-column: 1 / -1; order: -1; }
 /* pan: a régua com o cursor preto, embaixo do visor */
@@ -219,7 +219,7 @@ details summary { margin-top: 10px; padding: 6px 0; color: var(--texto-2); curso
     linear-gradient(var(--d), #4c4d50 0, #f2f2f3 6%, #a3a4a8 13%, #77787c 24%, #808185 40%, #5c5d61 49%, #fff 51%, #e6e7e9 60%, #d0d1d4 82%, #f3f3f4 92%, #6a6b6f 100%);
   box-shadow: 0 0 0 1px rgba(0,0,0,.75), 0 8px 8px rgba(0,0,0,.6);
 }
-.fader .capa { position: absolute; left: calc(60% + (40% - 8px) / 2 - 16px); bottom: 0; width: 32px; height: 72px; }
+.fader .capa { position: absolute; left: calc(60% + (40% - 8px) / 2 - 13px); bottom: 0; width: 26px; height: 60px; }
 .fader .capa i, .fv-capa i { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -2px; background: linear-gradient(#0c0d0f 50%, #fff 50%); }
 .fader .capa::before { content: ""; position: absolute; inset: -4px -12px; }
 .faixa.mexendo .capa, .fv.mexendo .fv-capa { box-shadow: 0 0 0 2px var(--ciano), 0 8px 8px rgba(0,0,0,.6); cursor: grabbing; }
@@ -233,47 +233,49 @@ details summary { margin-top: 10px; padding: 6px 0; color: var(--texto-2); curso
 .faixa.fixa .pe-nome::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; vertical-align: 2px; border-radius: 50%; background: #fff; }
 
 /* Volume geral: é um AUX, então é amarelo como na mesa */
-.faixa.master { --cor: #b5a02c; flex: 0 0 94px; background: linear-gradient(90deg, #3a3b40, #2d2e32 12%, #26272b); border-left: 1px solid #000; }
+.faixa.master { --cor: #b5a02c; flex: 0 0 86px; background: linear-gradient(90deg, #3a3b40, #2d2e32 12%, #26272b); border-left: 1px solid #000; }
 .faixa.master .db { --ciano: var(--amarelo); color: var(--amarelo); background: repeating-linear-gradient(90deg, rgba(0,0,0,.34) 0 1px, transparent 1px 3px), repeating-linear-gradient(rgba(0,0,0,.34) 0 1px, transparent 1px 3px), linear-gradient(#131206, #45400f); }
 .faixa.master .pe-nome { color: var(--amarelo); text-transform: uppercase; }
 .faixa.master .medidor.r { left: 18px; }
 .faixa.master .med-num { left: 29px; }
+.mesa-area:not([data-tam="P"]) .faixa.master .fx-cab { grid-template-columns: 3fr 4fr; }
 .faixa.master .capa { --t: #dcd66a; }
 
 /* Tamanhos: em pé muda a largura da faixa */
-.mesa-area[data-pos="pe"][data-tam="P"] .faixa:not(.master) { flex-basis: 66px; }
+.mesa-area[data-pos="pe"][data-tam="P"] .faixa:not(.master) { flex-basis: 60px; max-width: 72px; }
 .mesa-area[data-tam="P"] .fx-cab { grid-template-columns: 1fr; gap: 6px; }
 .mesa-area[data-pos="pe"][data-tam="P"] .faixa:not(.master) .med-num { display: none; }
-.mesa-area[data-pos="pe"][data-tam="P"] .faixa .db { font-size: .85rem; }
-.mesa-area[data-pos="pe"][data-tam="G"] .faixa:not(.master) { flex-basis: 116px; max-width: 140px; }
-.mesa-area[data-pos="pe"][data-tam="G"] .capa { width: 42px; height: 88px; margin-left: -5px; }
+.mesa-area[data-pos="pe"][data-tam="P"] .faixa:not(.master) .db { font-size: .74rem; }
+.mesa-area[data-pos="pe"][data-tam="M"] .faixa .db { font-size: .9rem; }
+.mesa-area[data-pos="pe"][data-tam="G"] .faixa:not(.master) { flex-basis: 96px; max-width: 112px; }
+.mesa-area[data-pos="pe"][data-tam="G"] .capa { width: 34px; height: 74px; margin-left: -4px; }
 .mesa-area[data-pos="pe"] .rv-presets { display: none; }
 
 /* ---------- Faders deitados: um canal embaixo do outro ---------- */
 [data-pos="deitado"] .mesa-canais { display: block; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; }
 [data-pos="deitado"] .mesa-master { box-shadow: 0 -4px 10px rgba(0,0,0,.7); }
-[data-pos="deitado"] .faixa { flex: 1 1 100%; width: 100%; max-width: none; display: grid; grid-template: "nome cab" auto "fader fader" auto / minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 10px 4px; background: linear-gradient(#303136, #232428); border-right: 0; border-bottom: 1px solid #000; }
+[data-pos="deitado"] .faixa { flex: 1 1 100%; width: 100%; max-width: none; display: grid; grid-template: "nome cab" auto "fader fader" auto / minmax(0, 1fr) auto; align-content: start; gap: 0 8px; padding: 5px 10px 3px; background: linear-gradient(#303136, #232428); border-right: 0; border-bottom: 1px solid #000; }
 [data-pos="deitado"] .fx-cab { grid-area: cab; display: flex; align-items: center; gap: 8px; padding: 0; }
 [data-pos="deitado"] .faixa .db { order: 5; width: 70px; line-height: 30px; }
 [data-pos="deitado"] .faixa .fx-pan { order: 0; width: 60px; }
 [data-pos="deitado"] .faixa .mute, [data-pos="deitado"] .fx-aj, [data-pos="deitado"] .fx-dim { width: 48px; }
 [data-pos="deitado"] .faixa .pe-nome { grid-area: nome; height: 34px; padding: 0 8px; border-top: 0; border-left: 4px solid var(--cor); text-align: left; }
-[data-pos="deitado"] .fader { grid-area: fader; min-height: 0; height: 40px; margin: 6px 0 0; touch-action: pan-y; }
+[data-pos="deitado"] .fader { grid-area: fader; min-height: 0; height: 32px; margin: 5px 0 0; touch-action: pan-y; }
 [data-pos="deitado"] .medidor { left: var(--meia); right: var(--meia); width: auto; top: 0; bottom: auto; height: 5px; background: linear-gradient(90deg, #35c93f 0 70%, #e8c53a 70% 90%, #e5443a 90%); }
 [data-pos="deitado"] .medidor::after { background: repeating-linear-gradient(90deg, transparent 0 7px, #101114 7px 9px); }
 [data-pos="deitado"] .medidor .med-capa { transform-origin: right center; }
 [data-pos="deitado"] .faixa.master .medidor.r { left: var(--meia); top: 6px; }
 [data-pos="deitado"] .faixa.master .medidor { height: 4px; }
 [data-pos="deitado"] .med-num { display: none; }
-[data-pos="deitado"] .trilho { left: 0; right: 0; top: 12px; bottom: 2px; }
+[data-pos="deitado"] .trilho { left: 0; right: 0; top: 11px; bottom: 5px; }
 [data-pos="deitado"] .trilho::after { left: 14px; right: 14px; width: auto; margin: -3px 0 0; top: 50%; bottom: auto; height: 6px; }
 [data-pos="deitado"] .fader .escala span { right: auto; bottom: 0; width: 1px; height: 6px; margin: 0; }
 [data-pos="deitado"] .fader .escala span.zero { width: 2px; height: 9px; }
-[data-pos="deitado"] .capa { --d: 270deg; left: 0; bottom: 3px; width: 56px; height: 26px; }
+[data-pos="deitado"] .capa { --d: 270deg; left: 0; bottom: 2px; width: 40px; height: 22px; }
 [data-pos="deitado"] .capa i { left: 50%; right: auto; top: 0; bottom: 0; width: 3px; height: auto; margin: 0 0 0 -2px; background: linear-gradient(90deg, #0c0d0f 50%, #fff 50%); }
-[data-pos="deitado"] .fader .capa::before { inset: -8px -6px; }
-[data-pos="deitado"][data-tam="G"] .fader { height: 54px; }
-[data-pos="deitado"][data-tam="G"] .capa { width: 68px; height: 38px; }
+[data-pos="deitado"] .fader .capa::before { inset: -10px -8px -6px; }
+[data-pos="deitado"][data-tam="G"] .fader { height: 44px; }
+[data-pos="deitado"][data-tam="G"] .capa { width: 50px; height: 32px; }
 [data-pos="deitado"][data-tam="P"] .faixa:not(.master) { grid-template: "nome fader cab" auto / 78px minmax(0, 1fr) auto; }
 [data-pos="deitado"][data-tam="P"] .faixa:not(.master) .fader { margin: 0; }
 [data-pos="deitado"][data-tam="P"] .faixa:not(.master) .fx-aj, [data-pos="deitado"][data-tam="P"] .faixa:not(.master) .fx-pan { display: none; }
