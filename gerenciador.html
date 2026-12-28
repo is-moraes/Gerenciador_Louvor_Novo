@@ -866,14 +866,35 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .us-fone .us-usa{ display:block; font-size:.72rem; color:var(--c-warn); margin-top:2px; }
   .us-fone[aria-checked=true]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 9%, var(--surface)); }
   .us-fone[aria-checked=true]::after{ content:"\f058"; font:900 1rem "Font Awesome 6 Free"; color:var(--accent); position:absolute; top:9px; right:10px; }
-  .us-can-t{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:.8rem; color:var(--fg2); }
-  .us-can-t b{ color:var(--fg); }
-  .us-mini{ border:1px solid var(--border); background:var(--surface); color:var(--fg); border-radius:99px; padding:5px 12px; font:inherit; font-size:.8rem; cursor:pointer; margin-left:4px; }
-  .us-canais{ display:flex; flex-wrap:wrap; gap:7px; }
-  .us-can{ border:1.5px solid var(--border); background:var(--surface); color:var(--fg); border-radius:99px; padding:8px 13px; font:inherit; font-size:.86rem; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
-  .us-can i{ display:none; }
-  .us-can[aria-pressed=true]{ background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-  .us-can[aria-pressed=true] i{ display:inline; }
+  .us-insts{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .us-inst{ border:1.5px solid var(--border); background:var(--surface); color:var(--fg); border-radius:14px; padding:11px 12px; min-height:68px; text-align:left; font:inherit; cursor:pointer; }
+  .us-inst b{ display:block; font-size:.9rem; font-weight:600; }
+  .us-inst small{ display:block; font-size:.78rem; line-height:1.3; color:var(--fg2); margin-top:2px; }
+  .us-inst[aria-pressed=true]{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  .us-res{ margin-top:12px; padding:13px 14px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+  .us-res > b{ font-size:.92rem; }
+  .us-res p{ margin:3px 0 0; font-size:.84rem; color:var(--fg2); overflow-wrap:anywhere; }
+  .us-res p.av{ color:var(--c-warn); margin-top:8px; }
+  .us-res .us-mais{ display:block; min-height:40px; }
+  .us-grs{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+  .us-gr{ border:1px solid var(--border); border-radius:14px; background:var(--surface); overflow:hidden; }
+  .us-gr button{ border:0; background:none; color:var(--fg); font:inherit; text-align:left; cursor:pointer; }
+  .us-gr button:focus-visible{ outline:2px solid var(--accent); outline-offset:-3px; border-radius:12px; }
+  .us-gr-c{ display:flex; align-items:center; }
+  .us-gr .us-gr-n{ flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:10px 14px; min-height:58px; }
+  .us-gr-n i{ font-size:.72rem; color:var(--fg2); width:12px; transition:transform .2s; }
+  .us-gr-n[aria-expanded=true] i{ transform:rotate(90deg); }
+  .us-gr-n b{ display:block; font-size:.9rem; font-weight:600; }
+  .us-gr-n small{ font-size:.76rem; color:var(--fg2); }
+  .us-gr .us-gr-s{ padding:10px 14px; }
+  .us-gr .us-gr-i{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; padding:0 14px 0 38px; border-top:1px solid var(--border); font-size:.88rem; }
+  .us-gr-i span{ min-width:0; overflow-wrap:anywhere; }
+  .us-chv{ display:block; flex:none; width:44px; height:26px; border-radius:99px; position:relative; background:color-mix(in srgb, var(--fg2) 45%, var(--surface)); transition:background .2s; }
+  .us-chv::after{ content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; }
+  [aria-checked=true] > .us-chv{ background:var(--accent); }
+  [aria-checked=true] > .us-chv::after{ transform:translateX(18px); }
+  [aria-checked=mixed] > .us-chv{ background:color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+  [aria-checked=mixed] > .us-chv::after{ transform:translateX(9px); }
   .us-mais{ border:0; background:none; color:var(--accent); font:inherit; font-weight:600; padding:10px 0 0; cursor:pointer; font-size:.86rem; }
   .us-sw{ display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--border); cursor:pointer; }
   .us-bloco > b + .us-sw{ border-top:0; }
@@ -897,7 +918,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .us-ok > b{ display:block; font-size:1.1rem; margin:10px 0 4px; }
   .us-ok p{ color:var(--fg2); margin:0 auto 16px; max-width:380px; font-size:.9rem; }
   .us-ok .us-bt{ width:100%; margin-bottom:8px; }
-  @media (prefers-reduced-motion:reduce){ .us-ed, .us-ov, .us-sw input, .us-sw input::after{ transition:none; } }
+  @media (prefers-reduced-motion:reduce){ .us-ed, .us-ov, .us-sw input, .us-sw input::after, .us-chv, .us-chv::after, .us-gr-n i{ transition:none; } }
   .eq-msg.erro{ color:#ef4444; } .eq-msg.ok{ color:#22c55e; }
   .eq-vazio{ color:var(--fg2); font-size:.85rem; padding:.4rem 0; }
   @media (max-width:560px){ .eq-form{ grid-template-columns:1fr; } }
@@ -6335,7 +6356,85 @@ function rmTecRender(){
 function rmIrEquipe(){ var c=document.getElementById('equipeCard'); if(c && typeof cfgAlternar==='function') cfgAlternar(c); }
 function rmAbrir(i){
   var m=i==null?null:_rmLista[i];
-  usEdAbrir({tipo:'rm', i:i, email0:m?m.email:null, nome:m?(m.nome||''):'', email:m?m.email:'', aux:m?m.aux:null, canais:(m?m.canais||[]:[]).slice(), master:m?m.master!==false:true, reverb:m?m.reverb!==false:true, verSem:false}, m?(m.nome||m.email):'Novo músico');
+  usEdAbrir({tipo:'rm', i:i, email0:m?m.email:null, nome:m?(m.nome||''):'', email:m?m.email:'', aux:m?m.aux:null, canais:(m?m.canais||[]:[]).slice(), master:m?m.master!==false:true, reverb:m?m.reverb!==false:true}, m?(m.nome||m.email):'Novo músico');
+}
+/* ── Canais do músico: começa pelo instrumento e ajusta por grupos (28/12/2026) ──
+   O grupo de cada canal sai do nome que veio da mesa. O que é salvo não mudou: canais:["i.1",...] */
+var RM_TIPOS=[ /* a ordem importa: "Voz guia" é guia, "Perc FX" é percussão */
+  ['guia',/\b(click|clique|clik|metronomo|cues?|guia)\b/],
+  ['bat',/bater|\bbat\b|bumbo|kick|\bcaixa|snare|\btom ?\d|\btons\b|surdo|\bhi ?-?hat|chimbal|prato|\bover|\boh\b|drum|perc|cajon|conga|bongo|pandeiro|shaker/],
+  ['voz',/\bvoz|voca[li]|\bback|\bbv|cantor|\bmic|pastor|ministr|coral|soprano|contralto|tenor/],
+  ['guit',/guit|\bgtr|violao|violoes|cavaq|ukul/],
+  ['baixo',/baixo|\bbass|\bbx\b/],
+  ['orq',/orquest|violino|\bviola\b|cello|\bsax|trompet|trombon|flauta|clarin|metais|cordas|sopro|string|brass/],
+  ['tec',/piano|tecla|synth|\bsint|\bkeys?\b|\bpads?\b|organ|orgao|sanfon|acordeo|rhodes/],
+  ['fx',/reverb|delay|chorus|\broom\b|\bhall\b|\bplate\b|\bfx\b/],
+  ['ext',/\bline\b|\bplayer\b|\busb\b|playback|\bvs\b|notebook|\bpc\b/]
+];
+var RM_GRUPOS=[['voz','Vozes',['voz']],['tec','Teclas',['tec']],['cor','Guitarras e baixo',['guit','baixo']],['bat','Bateria e percussão',['bat']],['orq','Orquestra e sopros',['orq']],['guia','Guia',['guia']],['ext','Som externo',['ext']],['fx','Efeitos',['fx']],['out','Outros canais',['out']],['sem','Sem nome na mesa',['sem']]];
+var RM_INST=[['voz','Voz','Vozes, piano e guia'],['tec','Teclado','Teclas, voz, base e guia'],['guit','Guitarra ou violão','Guitarras, voz, base e guia'],['baixo','Baixo','Baixo, bateria, voz e guia'],['bat','Bateria','Bateria, baixo, voz e guia'],['todos','Todos os canais','Libera a mesa inteira']];
+function rmSimples(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function rmTipo(c){
+  if(rmSemNome(c)) return 'sem';
+  var id=String(c.id), n=rmSimples(c.nome);
+  if(id.charAt(0)==='f') return 'fx';
+  for(var i=0;i<RM_TIPOS.length;i++) if(RM_TIPOS[i][1].test(n)) return RM_TIPOS[i][0];
+  return /^[lp]\./.test(id)?'ext':'out';
+}
+function rmGrupos(){
+  var l=rmListaCanais();
+  return RM_GRUPOS.map(function(g){ return {k:g[0], nome:g[1], canais:l.filter(function(c){ return g[2].indexOf(rmTipo(c))>=0; })}; }).filter(function(g){ return g.canais.length; });
+}
+function rmTemNomes(){ return rmListaCanais().some(function(c){ return !rmSemNome(c); }); }
+/* canais que o instrumento costuma precisar; os sem nome nunca entram sozinhos */
+function rmSugestao(k){
+  var l=rmListaCanais(), nomeados=l.filter(function(c){ return !rmSemNome(c); });
+  if(k==='todos') return (nomeados.length?nomeados:l).map(function(c){ return c.id; });
+  var tipo=function(t){ return nomeados.filter(function(c){ return rmTipo(c)===t; }); };
+  var prefere=function(lista,ok){ var p=lista.filter(function(c){ return ok(rmSimples(c.nome)); }); return p.length?p:lista; };
+  var voz=prefere(tipo('voz'),function(n){ return !/back|\bbv|coral/.test(n); }),
+      piano=prefere(tipo('tec'),function(n){ return /piano|tecla|\bkeys?\b/.test(n); }),
+      bateria=prefere(tipo('bat'),function(n){ return !/perc|cajon|conga|bongo|pandeiro|shaker/.test(n); }),
+      batToda=prefere(tipo('bat'),function(n){ return !/orquest/.test(n); }),
+      guia=tipo('guia'), baixo=tipo('baixo');
+  var q={voz:[tipo('voz'),piano,guia], tec:[voz,tipo('tec'),baixo,bateria,guia], guit:[voz,piano,tipo('guit'),baixo,bateria,guia], baixo:[voz,piano,baixo,bateria,guia], bat:[voz,piano,baixo,batToda,guia]}[k]||[];
+  var m={}; q.forEach(function(x){ x.forEach(function(c){ m[c.id]=1; }); });
+  return l.filter(function(c){ return m[c.id]; }).map(function(c){ return c.id; });
+}
+function rmFaltaInst(k){ return k!=='todos' && !rmListaCanais().some(function(c){ return rmTipo(c)===k; }); }
+function rmMesmos(a,b){ return a.length===b.length && a.every(function(x){ return b.indexOf(x)>=0; }); }
+/* o app mostra os canais na ordem salva: mantém a ordem da mesa */
+function rmNaOrdem(ids){ var l=rmListaCanais().map(function(c){ return c.id; }), p=function(x){ var i=l.indexOf(x); return i<0?l.length:i; }; return ids.slice().sort(function(a,b){ return p(a)-p(b); }); }
+/* o instrumento não é salvo: aparece marcado quando os canais são exatamente os dele */
+function rmInstAtual(){
+  var e=_usEd; if(!e.canais.length) return null;
+  if(e.inst && rmMesmos(rmSugestao(e.inst),e.canais)) return e.inst;
+  var x=RM_INST.filter(function(i){ return !rmFaltaInst(i[0]) && rmMesmos(rmSugestao(i[0]),e.canais); })[0];
+  return x?x[0]:null;
+}
+function rmCanaisHtml(){
+  var e=_usEd, lst=rmListaCanais(), nomes=rmTemNomes(), marc={}; e.canais.forEach(function(id){ marc[id]=1; });
+  var sel=lst.filter(function(c){ return marc[c.id]; }), atual=rmInstAtual(), aberto=e.ajuste||!nomes;
+  var h='<b>O que ele toca?</b><small>'+(nomes?'Escolha e os canais que ele costuma precisar já vêm marcados. Depois dá para ajustar.':'Os nomes dos canais ainda não vieram da mesa. Por enquanto, marque pelo número.')+'</small>';
+  h+='<div class="us-insts">'+RM_INST.filter(function(i){ return nomes||i[0]==='todos'; }).map(function(i){ return '<button type="button" class="us-inst" aria-pressed="'+(atual===i[0])+'" data-ac="inst" data-k="'+i[0]+'"><b>'+i[1]+'</b><small>'+i[2]+'</small></button>'; }).join('')+'</div>';
+  h+='<div class="us-res"><b>'+(sel.length?'Ele vai mexer em '+sel.length+(sel.length===1?' canal':' canais'):'Nenhum canal liberado')+'</b>'+
+    '<p>'+(sel.length?(sel.length===lst.length?'Todos os canais da mesa.':eqEsc(sel.map(function(c){ return c.nome; }).join(', '))):'Sem canais, o app dele abre vazio.')+'</p>'+
+    (e.inst && atual===e.inst && rmFaltaInst(e.inst)?'<p class="av">Não achei o canal desse instrumento pelo nome. Confira na lista abaixo.</p>':'')+
+    (e.antes?'<button type="button" class="us-mais" data-ac="voltar">Voltar aos canais de antes</button>':'')+
+    (nomes?'<button type="button" class="us-mais" data-ac="ajustar" aria-expanded="'+!!aberto+'">'+(aberto?'Fechar o ajuste':'Ajustar canal por canal')+'</button>':'')+'</div>';
+  if(aberto) h+='<div class="us-grs">'+rmGrupos().map(function(g){
+    var n=g.canais.filter(function(c){ return marc[c.id]; }).length, t=g.canais.length, ab=!nomes||!!(e.abertos&&e.abertos[g.k]);
+    return '<div class="us-gr"><div class="us-gr-c"><button type="button" class="us-gr-n" data-ac="abre" data-k="'+g.k+'" aria-expanded="'+ab+'"><i class="fa-solid fa-chevron-right"></i><span><b>'+g.nome+'</b><small>'+(n===0?'Nenhum liberado':n===t?(t===1?'Liberado':'Todos liberados'):n+' de '+t+' liberados')+'</small></span></button>'+
+      '<button type="button" class="us-gr-s" role="checkbox" aria-checked="'+(n===t?'true':n?'mixed':'false')+'" aria-label="Liberar '+g.nome+'" data-ac="grupo" data-k="'+g.k+'"><i class="us-chv"></i></button></div>'+
+      (ab?g.canais.map(function(c){ return '<button type="button" class="us-gr-i" role="checkbox" aria-checked="'+(!!marc[c.id])+'" data-ac="can" data-id="'+eqEsc(c.id)+'"><span>'+eqEsc(c.nome)+'</span><i class="us-chv"></i></button>'; }).join(''):'')+'</div>';
+  }).join('')+'</div>';
+  return h;
+}
+function rmCanaisDesenhar(b){
+  var c=document.getElementById('usBCan'); if(!c) return;
+  var at=function(x){ return ['data-ac','data-k','data-id'].map(function(a){ return x.getAttribute(a)||''; }).join('|'); }, q=b?at(b):'';
+  c.innerHTML=rmCanaisHtml();
+  if(b){ var f=[].filter.call(c.querySelectorAll('button'),function(x){ return at(x)===q; })[0]||c.querySelector('[data-ac="ajustar"]'); if(f) f.focus({preventScroll:true}); }
 }
 function rmEdDesenhar(){
   var e=_usEd, c=document.getElementById('usEdCorpo'), pe=document.getElementById('usEdPe');
@@ -6344,20 +6443,13 @@ function rmEdDesenhar(){
       (e.novo?'<button type="button" class="us-bt wa" data-ac="conv"><i class="fa-brands fa-whatsapp"></i> Enviar convite pelo WhatsApp</button><button type="button" class="us-bt sec" data-ac="copiar"><i class="fa-regular fa-copy"></i> Copiar o convite</button>':'')+'</div>';
     pe.innerHTML='<button type="button" class="us-bt sec" data-ac="ok">Concluir</button>'; return;
   }
-  var lst=rmListaCanais(), marc={}; e.canais.forEach(function(id){ marc[id]=1; });
-  var esconde=!!_rmCanais && !e.verSem;
-  var mostra=lst.filter(function(c){ return !esconde || !rmSemNome(c) || marc[c.id]; });
-  var ocultos=lst.length-mostra.length;
   var usado=function(n){ return _rmLista.filter(function(m){ return Number(m.aux)===Number(n) && m.email!==e.email0; }).map(function(m){ return String(m.nome||m.email).split(' ')[0]; }); };
   c.innerHTML='<div class="us-bloco"><b>Quem é</b><small>O e-mail é o que ele vai usar para entrar no app.</small>'+
     usCampo('usNome','Nome',e.nome,'Ex.: João (bateria)','text',false,e.erro.nome)+
     usCampo('usEmail','E-mail',e.email,'nome@gmail.com','email',e.i!=null,e.erro.email,e.i!=null?'Para trocar o e-mail, tire o músico e adicione de novo.':'')+'</div>'+
     '<div class="us-bloco" id="usBFone"><b>Qual é o fone dele?</b><small class="'+(e.erro.aux?'err':'')+'">'+(e.erro.aux||'O retorno (AUX) que sai no fone ou no monitor dele.')+'</small><div class="us-fones" role="radiogroup" aria-label="Fone do músico">'+
     rmAuxes().map(function(a){ var u=usado(a.n); return '<button type="button" class="us-fone" role="radio" aria-checked="'+(Number(e.aux)===Number(a.n))+'" data-ac="aux" data-n="'+a.n+'"><b>'+eqEsc(rmFoneNome(a))+'</b><small>'+(a.nome&&a.nome!=='AUX '+a.n?rmFoneSub(a):'sem nome na mesa')+'</small>'+(u.length?'<span class="us-usa">Também: '+eqEsc(u.join(', '))+'</span>':'')+'</button>'; }).join('')+'</div></div>'+
-    '<div class="us-bloco"><b>O que ele pode mexer</b><small>Os canais que aparecem no app dele, cada um com o próprio volume.</small>'+
-    '<div class="us-can-t"><span><b id="usNCan">'+e.canais.length+'</b> de '+lst.length+' marcados</span><span><button type="button" class="us-mini" data-ac="todos">Todos</button><button type="button" class="us-mini" data-ac="nenhum">Nenhum</button></span></div>'+
-    '<div class="us-canais">'+mostra.map(function(c){ return '<button type="button" class="us-can" aria-pressed="'+(!!marc[c.id])+'" data-ac="can" data-id="'+eqEsc(c.id)+'"><i class="fa-solid fa-check"></i>'+eqEsc(c.nome)+'</button>'; }).join('')+'</div>'+
-    (ocultos?'<button type="button" class="us-mais" data-ac="verSem">Mostrar '+ocultos+' canais sem nome na mesa</button>':'')+'</div>'+
+    '<div class="us-bloco" id="usBCan">'+rmCanaisHtml()+'</div>'+
     '<div class="us-bloco"><b>Também pode</b>'+
     '<label class="us-sw"><span class="us-ltx"><b>Volume geral do fone</b><small>O controle principal, que sobe ou desce tudo de uma vez.</small></span><input type="checkbox" id="usMaster"'+(e.master?' checked':'')+'></label>'+
     '<label class="us-sw"><span class="us-ltx"><b>Reverb no fone</b><small>'+(_rmReverbFx?'Usa o '+eqEsc(rmNomeFx(_rmReverbFx))+' só nos retornos.':'Primeiro escolha o reverb dos fones em <b>Mesa</b>, nesta tela.')+'</small></span><input type="checkbox" id="usRev"'+(e.reverb&&_rmReverbFx?' checked':'')+(_rmReverbFx?'':' disabled')+'></label></div>'+
@@ -6367,10 +6459,17 @@ function rmEdDesenhar(){
 function rmEdAcao(ac,b){
   var e=_usEd;
   if(ac==='aux'){ e.aux=Number(b.getAttribute('data-n')); document.querySelectorAll('#usEd .us-fone').forEach(function(f){ f.setAttribute('aria-checked', f===b); }); if(e.erro.aux){ delete e.erro.aux; var s=document.querySelector('#usBFone > small'); s.className=''; s.textContent='O retorno (AUX) que sai no fone ou no monitor dele.'; } return; }
-  if(ac==='can'){ var id=b.getAttribute('data-id'), k=e.canais.indexOf(id); if(k>=0) e.canais.splice(k,1); else e.canais.push(id); b.setAttribute('aria-pressed', k<0); document.getElementById('usNCan').textContent=e.canais.length; return; }
-  if(ac==='todos'){ e.canais=rmListaCanais().map(function(c){ return c.id; }); e.verSem=true; rmEdDesenhar(); return; }
-  if(ac==='nenhum'){ e.canais=[]; rmEdDesenhar(); return; }
-  if(ac==='verSem'){ e.verSem=true; rmEdDesenhar(); return; }
+  if(ac==='can'){ var id=b.getAttribute('data-id'), k=e.canais.indexOf(id); if(k>=0) e.canais.splice(k,1); else e.canais=rmNaOrdem(e.canais.concat(id)); e.antes=null; rmCanaisDesenhar(b); return; }
+  if(ac==='grupo'){ var g=rmGrupos().filter(function(x){ return x.k===b.getAttribute('data-k'); })[0]; if(!g) return;
+    var ids=g.canais.map(function(c){ return c.id; }), todos=ids.every(function(x){ return e.canais.indexOf(x)>=0; });
+    e.canais=e.canais.filter(function(x){ return ids.indexOf(x)<0; }); if(!todos) e.canais=rmNaOrdem(e.canais.concat(ids));
+    e.antes=null; rmCanaisDesenhar(b); return; }
+  if(ac==='abre'){ var kg=b.getAttribute('data-k'); e.abertos=e.abertos||{}; e.abertos[kg]=!e.abertos[kg]; rmCanaisDesenhar(b); return; }
+  if(ac==='ajustar'){ e.ajuste=!e.ajuste; rmCanaisDesenhar(b); return; }
+  if(ac==='inst'){ var q=b.getAttribute('data-k'), novos=rmSugestao(q);
+    if(!rmMesmos(novos,e.canais)) e.antes=(e.canais.length && !rmInstAtual())?e.canais.slice():(e.antes||null);
+    e.inst=q; e.canais=novos; if(rmFaltaInst(q)) e.ajuste=true; rmCanaisDesenhar(b); return; }
+  if(ac==='voltar'){ e.canais=e.antes||[]; e.antes=null; e.inst=null; rmCanaisDesenhar(b); return; }
   if(ac==='conv'||ac==='copiar'){ rmConviteEmail(e.email, ac==='copiar'); return; }
   if(ac==='salvar') return rmEdSalvar();
   if(ac==='simTirar'){
@@ -7339,7 +7438,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
      passos:[
       {t:'Abra <b>Ajustes</b> e toque em <b>Mesa de som</b>.', alvo:'#retornoCfgCard', antes:abrirCfg('integ','retornoCfgCard')},
       'O <b>técnico</b> precisa, uma vez, entrar no app, conectar na mesa e tocar em <b>⚙️ Técnico → Enviar canais e retornos</b>. Assim os nomes reais dos canais aparecem aqui.',
-      {t:'Toque em <b>Adicionar</b>: nome, <b>e-mail</b>, o <b>fone</b> dele e os <b>canais</b> que ele pode mexer. Depois mande o convite pelo WhatsApp.', alvo:A('#rmAddBt','#rmAddVazio')},
+      {t:'Toque em <b>Adicionar</b>: nome, <b>e-mail</b>, o <b>fone</b> dele e <b>o que ele toca</b>. Os canais já vêm marcados, e <b>Ajustar canal por canal</b> muda um por um. Depois mande o convite pelo WhatsApp.', alvo:A('#rmAddBt','#rmAddVazio')},
       'O músico instala o app pelo botão <b>Meu Retorno</b> do portal, toca em <b>Primeiro acesso</b> e cria a senha com o e-mail cadastrado.'
      ]},
 
