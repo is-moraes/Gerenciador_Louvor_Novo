@@ -474,6 +474,7 @@ function abrirMix(retorno) {
   retornoAtual = retorno;
   // A TRAVA: a partir daqui, esta conexão só consegue mexer neste AUX.
   mesa.travarNoAux(Number(retorno.aux));
+  mesa.tecnico = modoDemo || !!(!Ponte.visitante && perfil && perfil.tecnico);
   travar(false, true);
   montarMix();
   atualizarStatus(mesa.status);
@@ -653,6 +654,7 @@ function montarMix() {
     });
   }
   atualizarCena();
+  Telas.montar();
 }
 
 /* ---------- Reverb do retorno ----------
@@ -1013,6 +1015,8 @@ function lerMixAtual() {
   const v = {};
   for (const f of faixas) v[f.id] = { v: f.valor, m: f.mutado ? 1 : 0, p: f.chavesPan ? f.pan : null };
   if (faixaMaster) v.master = { v: dimDe != null ? dimDe : faixaMaster.valor, m: faixaMaster.mutado ? 1 : 0 };
+  const tom = Telas.lerTom();
+  if (tom) v.tom = tom;                 // grave, médio e agudo do fone
   return v;
 }
 function aplicarCena(c) {
@@ -1029,6 +1033,7 @@ function aplicarCena(c) {
       if (f.chavesPan && x.p != null) f.definirPan(x.p);
     }, 25 * k++);
   }
+  if (c.valores.tom) setTimeout(() => Telas.definirTom(c.valores.tom), 25 * k);
   local.cenaAtiva = c.nome; local.cenaAlterada = false; salvarLocal();
   atualizarCena();
   toast('Cena "' + c.nome + '" aplicada.');
@@ -1395,6 +1400,7 @@ function aoMudarNaMesa(chave, valor) {
   if (chave === '__status') return atualizarStatus(valor);
   const atualizar = faixasPorChave[chave];
   if (atualizar) atualizar(valor);
+  Telas.mudou(chave);
   // Técnico renomeou um canal ou ligou/desligou estéreo? Redesenha a tela.
   if ((chave.endsWith('.name') || chave.endsWith('.stereoIndex')) && $('tela-mix').classList.contains('ativa')) {
     clearTimeout(timerReconstruir);
@@ -1514,6 +1520,11 @@ $('tr-musica-btn').onclick = () => {
   abrirFolha('Música do treino', (c) => {
     const b1 = mk('button', 'btn grande', '🎶 Música de treino (gerada no app)');
     b1.onclick = () => { fecharFolha(); mesa.trocarMusica(gerarMusicaTreino()); };
+    if (musicaIncluida) {
+      const b0 = mk('button', 'btn grande', '🎵 ' + musicaIncluida.nome);
+      b0.onclick = () => { fecharFolha(); mesa.trocarMusica(musicaIncluida); };
+      c.append(b0);
+    }
     c.append(b1);
     c.append(mk('p', 'dica', 'Bateria, baixo, violão, guitarra, teclado (estéreo), voz, back e click. Tom G, 90 BPM, verso e refrão.'));
     const inp = document.createElement('input');

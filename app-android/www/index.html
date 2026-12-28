@@ -8,6 +8,7 @@
   <title>Meu Retorno</title>
   <link rel="stylesheet" href="estilo.css">
   <link rel="stylesheet" href="salvos.css">
+  <link rel="stylesheet" href="telas.css">
 </head>
 <body>
   <!-- Abertura animada do Um Só Corpo (19/12/2026), cada vez que o app abre -->
@@ -204,8 +205,11 @@
     <!-- Canais um embaixo do outro (rola para cima/baixo) e o volume geral fixo embaixo -->
     <div id="mesa-area" class="mesa-area">
       <div id="mix-canais" class="mesa-canais"></div>
+      <div id="mix-painel" class="mix-painel escondido"></div>
       <div id="mix-master" class="mesa-master"></div>
     </div>
+    <!-- Telas do retorno (telas.js): Canais, Som, Efeitos e, para o técnico, Proteção, Saída, Mesa e Culto -->
+    <nav id="mx-abas" class="mx-abas" role="tablist" aria-label="Telas do retorno"></nav>
     <div id="mx-toast" class="mx-toast"></div>
   </section>
 
@@ -227,8 +231,9 @@
     <button id="btn-trocar-mesa"></button>
   </div>
 
-  <!-- A ordem importa: primeiro o motor, depois a busca, a conta e por último a tela -->
+  <!-- A ordem importa: primeiro o motor, depois a busca, a conta, as telas do retorno e por último o app -->
   <script src="mesa.js"></script>
+  <script src="som.js"></script>
   <script src="treino.js"></script>
   <script src="descoberta.js"></script>
   <script src="rede.js"></script>
@@ -238,6 +243,7 @@
   <script src="qrcode.js"></script>
   <script src="nosleep.js"></script>
   <script src="ponte.js"></script>
+  <script src="telas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
