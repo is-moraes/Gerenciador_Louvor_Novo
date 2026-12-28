@@ -1,37 +1,28 @@
 /* Mesas e e-mails salvos (último acesso vira botão) */
 .salvos { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
 .chip-salvo {
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 10px 14px; border-radius: 999px; border: 1px solid var(--borda);
-  background: #0d0f12; color: var(--texto); font-size: .95rem; -webkit-user-select: none; user-select: none;
+  max-width: 100%; min-height: 44px; padding: 8px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 0; border-radius: 4px; background: var(--tecla); color: var(--tinta); font-size: .95rem; -webkit-user-select: none; user-select: none;
 }
-.chip-salvo.ativo { border-color: var(--destaque); color: var(--destaque); }
-.salvos-mesas { display: flex; flex-direction: column; gap: 8px; }
+.chip-salvo.ativo { background: var(--fita); color: var(--caneta); font-weight: 600; }
 .mesa-salva {
-  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
-  padding: 14px; border-radius: 12px; border: 1px solid var(--borda);
-  background: #0d0f12; color: var(--texto); font-size: 1rem; -webkit-user-select: none; user-select: none;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; margin-top: 8px; text-align: left;
+  border: 0; border-radius: 4px; background: var(--tecla); color: var(--tinta); -webkit-user-select: none; user-select: none;
 }
-.mesa-salva.ultima { border-color: var(--destaque); background: rgba(61, 220, 151, .08); }
+.mesa-salva.ultima { background: var(--fita); color: var(--caneta); }
 .mesa-salva:disabled { opacity: .5; }
-.mesa-salva .ms-ico { font-size: 1.4rem; }
-.mesa-salva .ms-txt { flex: 1; display: flex; flex-direction: column; }
-.mesa-salva small { color: var(--fraco); font-size: .8rem; margin-top: 2px; }
-.mesa-salva.ultima small { color: var(--destaque); }
-.mesa-salva .ms-seta { color: var(--fraco); font-size: 1.5rem; }
-.auto-conexao {
-  display: flex; align-items: center; gap: 10px; margin: 0 0 12px;
-  padding: 12px 14px; border-radius: var(--raio); border: 1px solid var(--destaque); background: rgba(61, 220, 151, .08);
-}
+.mesa-salva .ms-txt { flex: 1; min-width: 0; line-height: 1.3; }
+.mesa-salva b, .mesa-salva small { display: block; }
+.mesa-salva small { font-size: .85rem; opacity: .8; }
+.auto-conexao { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 4px 14px; border-radius: 4px; background: var(--poco); }
 .auto-conexao #auto-texto { flex: 1; }
-.auto-conexao .btn.link { padding: 4px; }
-.giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--borda); border-top-color: var(--destaque); animation: girar .8s linear infinite; }
+.giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #56676f; border-top-color: var(--ambar); animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
 /* ---------- Ponte para iPhones (ponte.js) ---------- */
 .pt-qr { max-width: 280px; margin: 0 auto; }
-.pt-qr svg { display: block; width: 100%; height: auto; border-radius: 12px; }
-.pt-end { margin: 10px 0 0; text-align: center; font-size: .9rem; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.pt-quem { margin: 12px 0; padding: 12px; border-radius: 10px; background: var(--borda); text-align: center; font-weight: 600; }
-.pt-nome { display: flex; justify-content: space-between; align-items: center; min-height: 64px; margin-top: 10px; text-align: left; }
-.pt-nome small { color: var(--fraco); font-size: .9rem; }
+.pt-qr svg { display: block; width: 100%; height: auto; }
+.pt-end { margin: 10px 0 0; text-align: center; font-size: .95rem; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.pt-quem { margin: 12px 0; padding: 12px; border-radius: 4px; background: var(--poco); text-align: center; font-weight: 600; }
+.pt-nome { display: flex; justify-content: space-between; align-items: center; min-height: 60px; margin-top: 8px; text-align: left; }
+.pt-nome small { color: var(--tinta-2); font-size: .9rem; font-weight: 500; }

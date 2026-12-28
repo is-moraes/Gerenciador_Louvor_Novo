@@ -275,8 +275,8 @@ function montarMesasSalvas() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mesa-salva' + (m.ip === config.ultimoIp ? ' ultima' : '');
-    b.innerHTML = '<span class="ms-ico">🎛</span><span class="ms-txt"><b></b><small></small></span><span class="ms-seta">›</span>';
-    b.querySelector('b').textContent = nomeMesa(m) + ' · ' + m.ip;
+    b.innerHTML = '<span class="ms-txt"><b></b><small></small></span>' + icone('seta');
+    b.querySelector('b').textContent = nomeMesa(m) + ' (' + m.ip + ')';
     b.querySelector('small').textContent = m.ip === config.ultimoIp ? 'Último acesso' : 'Usada antes';
     tocarOuSegurar(b,
       () => { buscaCancelada = true; conectarEm(m.ip, m.modelo); },
@@ -542,13 +542,21 @@ function chaveLocal() {
   return 'meuRetorno.local.' + ((perfil && perfil.ministerioId) || '') + '|' + (r.email || r.nome || 'eu') + '|' + r.aux;
 }
 let local = null;
-function carregarLocal() { local = Object.assign({ cores: {}, fixos: [], cenas: [], cenaAtiva: null, cenaAlterada: false }, lerJson(chaveLocal()) || {}); }
+function carregarLocal() {
+  local = Object.assign({ cores: {}, fixos: [], cenas: [], cenaAtiva: null, cenaAlterada: false }, lerJson(chaveLocal()) || {});
+  for (const id in local.cores) local.cores[id] = CORES_ANTIGAS[local.cores[id]] || local.cores[id];
+}
 function salvarLocal() { gravarJson(chaveLocal(), local); }
 
-const CORES = ['#29d9ec', '#3ddc97', '#ffd166', '#ff9f43', '#ff5d5d', '#b48cff', '#ff7ac6', '#e9ecf1'];
-const COR_PADRAO = { i: '#29d9ec', l: '#3ddc97', p: '#3ddc97', f: '#b48cff' };
+// Cor da fita com o nome do canal. As fitas coloridas são as que se usa no palco.
+const CORES = ['#ddd3ba', '#f4f2ec', '#e6bd45', '#e08a45', '#dc6a58', '#dc93a8', '#7fb0d2', '#86b574'];
+// Quem já tinha escolhido uma cor na versão anterior fica com a fita mais parecida.
+const CORES_ANTIGAS = { '#29d9ec': '#7fb0d2', '#3ddc97': '#86b574', '#ffd166': '#e6bd45', '#ff9f43': '#e08a45', '#ff5d5d': '#dc6a58', '#b48cff': '#a9bcc6', '#ff7ac6': '#dc93a8', '#e9ecf1': '#f4f2ec' };
+const COR_PADRAO = { i: '#ddd3ba', l: '#ddd3ba', p: '#ddd3ba', f: '#a9bcc6' };
 
 /* ---------- Atalhos de tela ---------- */
+// Desenhos no começo do index.html (<symbol id="ic-...">)
+function icone(nome) { return '<svg class="ic" aria-hidden="true"><use href="#ic-' + nome + '"/></svg>'; }
 function mk(tag, cls, texto) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -604,8 +612,8 @@ function montarMix() {
   const par = mesa.parEstereo('a', aux);
   auxEstereo = !!par;
 
-  $('mix-titulo').textContent = r.nome ? `Retorno de ${r.nome}` : 'Meu retorno';
-  $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par + ' (estéreo)' : ''} · ${mesa.nomeDoCanal('a', aux)} · ${(mesa.modelo || '').toUpperCase()} ${Ponte.visitante ? "pela ponte" : mesa.endereco}`;
+  $('mix-titulo').textContent = r.nome || 'Meu retorno';
+  $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par + ' (estéreo)' : ''} ${mesa.nomeDoCanal('a', aux)}, ${mesa.treino ? 'mesa simulada' : (mesa.modelo || '').toUpperCase() + ' ' + (Ponte.visitante ? 'pela ponte' : mesa.endereco)}`;
   const area = $('mesa-area');
   area.dataset.tam = prefs.tam;
   area.classList.toggle('sem-medidor', !prefs.medidores);
@@ -649,7 +657,7 @@ function montarMix() {
     const div = mk('div');
     master.appendChild(div);
     faixaMaster = criarFaixa(div, {
-      id: 'master', master: true, titulo: 'GERAL',
+      id: 'master', master: true, titulo: 'Geral',
       chavesValor: mesa.chavesDoMasterAux(aux, 'mix'), chavesMute: mesa.chavesDoMasterAux(aux, 'mute'),
     });
   }
@@ -678,7 +686,7 @@ function criarFaixaReverb(lista, fx, aux) {
   };
   const f = criarFaixa(div, {
     id: 'f.' + fx, tipo: 'f', numero: fx, reverb: true,
-    titulo: 'REVERB', cor: local.cores['f.' + fx] || '#b48cff', colorida: !!local.cores['f.' + fx],
+    titulo: 'Reverb', cor: local.cores['f.' + fx] || COR_PADRAO.f, colorida: !!local.cores['f.' + fx],
     chavesValor: mesa.chavesDoEnvio('f', fx, aux, 'value'),
     chavesMute: mesa.chavesDoEnvio('f', fx, aux, 'mute'),
     aoMostrar: marcar,
@@ -706,7 +714,7 @@ function abrirAjudaReverb(fx) {
   abrirFolha('Reverb no meu retorno', (c) => {
     c.append(mk('p', 'dica', 'Deixa o som do seu retorno menos "seco". O reverb vem do efeito FX ' + fx + ' da mesa e você escolhe quanto dele entra no SEU ouvido: Seco, Pouco, Médio, Muito, ou ajuste no fader.'));
     c.append(mk('p', 'dica', 'O som da igreja não muda. O quanto de cada voz e instrumento vai para o reverb é o mesmo para todos os músicos e fica com o técnico.'));
-    c.append(mk('p', 'dica', 'Subiu e não ouviu nada? Peça ao técnico: no app, ⚙ → Área do técnico → "Preparar reverb do retorno".'));
+    c.append(mk('p', 'dica', 'Subiu e não ouviu nada? Peça ao técnico: no app, em Opções, Área do técnico, "Preparar reverb do retorno".'));
   });
 }
 
@@ -728,7 +736,7 @@ function abrirPrepararReverb() {
     const tipo = mesa.tipoDoEfeito(fx);
     corpo.append(mk('p', 'dica', 'Usa o efeito FX ' + fx + ' (' + mesa.nomeDoCanal('f', fx) + ') como reverb só dos retornos. Cada músico escolhe quanto ouve no app dele. Isto muda a mesa para todos os retornos.'));
     if (tipo != null && tipo !== 0 && tipo !== 3) {
-      const av = mk('p', 'aviso-rv', '⚠️ O FX ' + fx + ' está como ' + (NOMES_EFEITO[tipo] || 'outro efeito') + '. Para soar como reverb, mude o tipo dele para Reverb (ou Room) no painel da mesa.');
+      const av = mk('p', 'aviso-rv', 'O FX ' + fx + ' está como ' + (NOMES_EFEITO[tipo] || 'outro efeito') + '. Para soar como reverb, mude o tipo dele para Reverb (ou Room) no painel da mesa.');
       corpo.append(av);
     }
     const mixPa = Number(mesa.estado[`f.${fx - 1}.mix`]) || 0;
@@ -756,7 +764,7 @@ function abrirPrepararReverb() {
       const lb = mk('label', 'rv-check');
       const cb = document.createElement('input'); cb.type = 'checkbox';
       cb.checked = atual > 0.02 || sugereReverb(c.nome);
-      lb.append(cb, mk('span', '', c.nome + (atual > 0.02 ? ' · hoje ' + textoDb(atual) + ' dB' : '')));
+      lb.append(cb, mk('span', '', c.nome + (atual > 0.02 ? ' (hoje ' + textoDb(atual) + ' dB)' : '')));
       lista.append(lb);
       marcados.push({ c, cb, atual });
     }
@@ -804,8 +812,6 @@ function textoPan(p) {
   return (c < 0 ? 'E' : 'D') + Math.abs(c);
 }
 
-const SVG_AJUSTE = '<svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M3 17h6v2H3v-2zm0-12h10v2H3V5zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>';
-
 // Cria uma faixa (nome, M, ajustes, dB e o fader deitado na largura toda) e liga à mesa.
 //
 // O fader SÓ se mexe quando você pega a "capa" (o botão do fader) e arrasta — e ele anda
@@ -824,14 +830,15 @@ function criarFaixa(div, o) {
 
   const cab = mk('div', 'fx-cab');
   const nome = mk('button', 'nome');
-  nome.append(mk('span', 'fx-cor'), mk('span', 'fx-nome-txt', o.titulo));
+  nome.append(mk('span', 'fx-nome-txt', o.titulo));
+  if (o.fixo) nome.insertAdjacentHTML('beforeend', icone('alfinete'));
   cab.append(nome);
   let panBtn = null, dimBtn = null;
   if (f.chavesPan) { panBtn = mk('button', 'fx-pan'); cab.append(panBtn); }
-  if (f.master) { dimBtn = mk('button', 'fx-dim', 'DIM'); cab.append(dimBtn); }
-  const mute = mk('button', 'mute', f.master ? 'MUTE' : 'M');
+  if (f.master) { dimBtn = mk('button', 'fx-dim', 'Dim'); cab.append(dimBtn); }
+  const mute = mk('button', 'mute', f.master ? 'Mudo' : 'M');
   cab.append(mute);
-  if (!f.master) { const aj = mk('button', 'fx-aj'); aj.innerHTML = SVG_AJUSTE; aj.title = 'Ajustes do canal'; aj.onclick = () => abrirAjuste(f); cab.append(aj); }
+  if (!f.master) { const aj = mk('button', 'fx-aj'); aj.innerHTML = icone('mais'); aj.title = 'Ajustes do canal'; aj.setAttribute('aria-label', 'Ajustes de ' + o.titulo); aj.onclick = () => abrirAjuste(f); cab.append(aj); }
   const db = mk('div', 'db');
   cab.append(db);
 
@@ -841,7 +848,7 @@ function criarFaixa(div, o) {
   if (f.master) { const medR = mk('div', 'medidor r'); f.medCapaR = mk('i', 'med-capa'); medR.append(f.medCapaR); fader.append(medR); }
   const escala = mk('div', 'escala');
   const trilho = mk('div', 'trilho'); const luz = mk('i', 'trilho-luz'); trilho.append(luz);
-  const capa = mk('div', 'capa'); capa.innerHTML = '<i></i><b></b><i></i>';
+  const capa = mk('div', 'capa'); capa.append(mk('i'));
   fader.append(escala, trilho, capa);
   div.append(cab, fader);
   f.medCapa = medCapa;
@@ -865,7 +872,7 @@ function criarFaixa(div, o) {
   };
   const mostrarValor = (v) => { f.valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(f.valor); posicionar(); if (o.aoMostrar) o.aoMostrar(f); };
   const mostrarMute = (m) => { f.mutado = !!m; div.classList.toggle('mutado', f.mutado); if (o.aoMostrar) o.aoMostrar(f); };
-  const mostrarPan = (p) => { f.pan = Math.min(1, Math.max(0, Number(p))); if (!isFinite(f.pan)) f.pan = 0.5; if (panBtn) panBtn.textContent = 'PAN ' + textoPan(f.pan); };
+  const mostrarPan = (p) => { f.pan = Math.min(1, Math.max(0, Number(p))); if (!isFinite(f.pan)) f.pan = 0.5; if (panBtn) panBtn.textContent = 'Pan ' + textoPan(f.pan); };
   f.mostrarValor = mostrarValor;
 
   mostrarValor(mesa.estado[f.chavesValor[0]] ?? 0);
@@ -1044,14 +1051,14 @@ function marcarAlterada() {
 }
 function atualizarCena() {
   const el = $('mx-cena-nome');
-  if (!local || !local.cenaAtiva) { el.textContent = local && local.cenas.length ? 'ESCOLHER CENA' : 'SEM CENA'; $('mx-cena').classList.remove('alterada'); return; }
-  el.textContent = local.cenaAtiva.toUpperCase() + (local.cenaAlterada ? ' *' : '');
+  if (!local || !local.cenaAtiva) { el.textContent = local && local.cenas.length ? 'Escolher cena' : 'Nenhuma cena'; $('mx-cena').classList.remove('alterada'); return; }
+  el.textContent = local.cenaAtiva + (local.cenaAlterada ? ' (alterada)' : '');
   $('mx-cena').classList.toggle('alterada', !!local.cenaAlterada);
 }
 function abrirCenas() {
   abrirFolha('Cenas do meu retorno', (c) => {
     c.append(mk('p', 'dica', 'Guarde o seu mix (ensaio, culto, só voz e violão…) e volte a ele com um toque. Fica salvo neste celular.'));
-    const salvar = mk('button', 'btn principal grande', '＋ Salvar o mix atual como cena');
+    const salvar = mk('button', 'btn principal grande', 'Salvar o mix atual como cena');
     salvar.onclick = () => {
       const nome = (prompt('Nome da cena (ex.: Culto domingo):', '') || '').trim().slice(0, 24);
       if (!nome) return;
@@ -1065,7 +1072,7 @@ function abrirCenas() {
     };
     c.append(salvar);
     if (local.cenaAtiva && local.cenaAlterada) {
-      const at = mk('button', 'btn grande', '↻ Atualizar "' + local.cenaAtiva + '" com o mix atual');
+      const at = mk('button', 'btn grande', 'Atualizar "' + local.cenaAtiva + '" com o mix atual');
       at.style.marginTop = '8px';
       at.onclick = () => {
         const x = local.cenas.find((y) => y.nome === local.cenaAtiva);
@@ -1168,7 +1175,7 @@ function abrirAjuste(f) {
     }
     c.append(cores);
     const fixo = local.fixos.includes(f.id);
-    const bf = mk('button', 'btn grande', fixo ? '📌 Desafixar do topo' : '📌 Fixar no topo da lista');
+    const bf = mk('button', 'btn grande', fixo ? 'Desafixar do topo' : 'Fixar no topo da lista');
     bf.onclick = () => {
       local.fixos = fixo ? local.fixos.filter((x) => x !== f.id) : [...local.fixos, f.id];
       salvarLocal(); fecharFolha(); montarMix();
@@ -1177,7 +1184,7 @@ function abrirAjuste(f) {
   });
 }
 
-/* ---------- Menu ⚙ (opções do retorno) ---------- */
+/* ---------- Menu de opções (opções do retorno) ---------- */
 function abrirOpcoes() {
   abrirFolha('Opções', (c) => {
     c.append(mk('h3', 'aj-tit', 'Tamanho das faixas'));
@@ -1195,11 +1202,11 @@ function abrirOpcoes() {
     c.append(med);
 
     if (!Ponte.visitante) {
-    const gir = mk('button', 'btn grande', preferenciaGiro() === 'landscape' ? '⟳ Tela deitada (toque para liberar)' : '⟳ Deitar a tela');
+    const gir = mk('button', 'btn grande', preferenciaGiro() === 'landscape' ? 'Tela deitada (toque para liberar)' : 'Deitar a tela');
     gir.onclick = () => { alternarGiro(); abrirOpcoes(); };
     c.append(gir);
 
-    const grav = mk('button', 'btn grande', '🎙️ Minhas gravações (' + Gravador.lista().length + ')');
+    const grav = mk('button', 'btn grande', 'Minhas gravações (' + Gravador.lista().length + ')');
     grav.onclick = abrirGravacoes;
     c.append(grav);
     }
@@ -1210,7 +1217,7 @@ function abrirOpcoes() {
       c.append(rest);
     }
     if (perfil && perfil.tecnico) {
-      const tec = mk('button', 'btn grande', '⚙️ Área do técnico');
+      const tec = mk('button', 'btn grande', 'Área do técnico');
       tec.onclick = () => { fecharFolha(); abrirTecnico(); };
       c.append(tec);
     }
@@ -1254,15 +1261,15 @@ function abrirGravacao() {
     const visor = mk('div', 'gv-visor');
     const tempo = mk('b', 'gv-tempo', Gravador.gravando ? tempoTexto(Gravador.tempo()) : '00:00');
     const medidor = mk('div', 'gv-medidor'); const medCapa = mk('i', 'med-capa'); medidor.append(medCapa);
-    const estado = mk('small', 'gv-estado', Gravador.gravando ? '● Gravando' : 'Pronto para gravar');
-    if (Gravador.gravando) estado.style.color = '#ff6b5e';
+    const estado = mk('small', 'gv-estado', Gravador.gravando ? 'Gravando' : 'Pronto para gravar');
+    if (Gravador.gravando) estado.classList.add('gravando');
     visor.append(estado, tempo, medidor);
     c.append(visor);
     const alerta = mk('p', 'gv-alerta');
     c.append(alerta);
 
     if (Gravador.gravando) {
-      const parar = mk('button', 'btn perigo grande', '■ Parar e salvar');
+      const parar = mk('button', 'btn perigo grande', 'Parar e salvar');
       parar.onclick = async () => {
         parar.disabled = true; parar.textContent = 'Salvando…';
         clearInterval(timerRec); timerRec = null;
@@ -1279,7 +1286,7 @@ function abrirGravacao() {
       const sel = document.createElement('select');
       sel.append(new Option('Procurando entradas…', ''));
       c.append(sel);
-      const ini = mk('button', 'btn principal grande', '● Começar a gravar');
+      const ini = mk('button', 'btn principal grande', 'Começar a gravar');
       ini.style.marginTop = '10px';
       ini.disabled = true;
       ini.onclick = async () => {
@@ -1362,9 +1369,9 @@ function abrirGravacoes() {
       if (g.dur) det.push(tempoTexto(g.dur));
       if (g.bytes) det.push(tamanhoTexto(g.bytes));
       if (g.andamento) det.push(Gravador.gravando && Gravador.idAtual() === g.id ? 'gravando…' : 'interrompida');
-      info.append(mk('b', '', g.nome), mk('small', '', det.join(' · ')));
+      info.append(mk('b', '', g.nome), mk('small', '', det.join(', ')));
       const botoes = mk('div', 'gv-botoes');
-      const ouvir = mk('button', 'btn mini', '▶ Ouvir');
+      const ouvir = mk('button', 'btn mini', 'Ouvir');
       const enviar = mk('button', 'btn mini principal', 'Enviar');
       const apagar = mk('button', 'btn mini', 'Apagar');
       const emAndamento = Gravador.gravando && Gravador.idAtual() === g.id;
@@ -1498,11 +1505,12 @@ function mostrarTreino() {
   const t = !!(mesa && mesa.treino);
   $('aviso-treino').classList.toggle('escondido', !t);
   if (!t) return;
-  $('tr-titulo').textContent = modoDemo ? '🎧 Demonstração' : '🎧 Mesa de treino';
+  $('tr-titulo').textContent = modoDemo ? 'Demonstração' : 'Mesa de treino';
   $('tr-sair').textContent = 'Sair';
   $('tr-sair').title = modoDemo ? 'Sair da demonstração' : 'Sair do treino';
   $('tr-musica').textContent = mesa.musica ? mesa.musica.nome : '';
-  $('tr-tocar').textContent = mesa.tocando ? '❚❚' : '▶';
+  $('tr-tocar').innerHTML = icone(mesa.tocando ? 'pausa' : 'tocar');
+  $('tr-tocar').setAttribute('aria-label', mesa.tocando ? 'Pausar' : 'Tocar');
 }
 $('btn-treino').onclick = abrirTreino;
 // Apagou a tela ou saiu do app: o treino pausa (não fica tocando escondido).
@@ -1518,10 +1526,10 @@ $('tr-sair').onclick = () => { if (mesa) mesa.desconectar(); mesa = null; abrirC
 $('tr-musica-btn').onclick = () => {
   if (!mesa || !mesa.treino) return;
   abrirFolha('Música do treino', (c) => {
-    const b1 = mk('button', 'btn grande', '🎶 Música de treino (gerada no app)');
+    const b1 = mk('button', 'btn grande', 'Música de treino (gerada no app)');
     b1.onclick = () => { fecharFolha(); mesa.trocarMusica(gerarMusicaTreino()); };
     if (musicaIncluida) {
-      const b0 = mk('button', 'btn grande', '🎵 ' + musicaIncluida.nome);
+      const b0 = mk('button', 'btn grande', musicaIncluida.nome);
       b0.onclick = () => { fecharFolha(); mesa.trocarMusica(musicaIncluida); };
       c.append(b0);
     }
@@ -1529,7 +1537,7 @@ $('tr-musica-btn').onclick = () => {
     c.append(mk('p', 'dica', 'Bateria, baixo, violão, guitarra, teclado (estéreo), voz, back e click. Tom G, 90 BPM, verso e refrão.'));
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'audio/*,.mp3,.wav,.m4a,.ogg'; inp.multiple = true; inp.style.display = 'none';
-    const b2 = mk('button', 'btn grande', '📂 Usar faixas do celular…');
+    const b2 = mk('button', 'btn grande', 'Usar faixas do celular…');
     b2.onclick = () => inp.click();
     const msg = mk('p', 'dica', 'Escolha vários arquivos de uma vez, um por instrumento (ex.: as faixas do Multitrack baixadas do Drive). Cada arquivo vira um canal. Usa o primeiro 1min30.');
     inp.onchange = async () => {

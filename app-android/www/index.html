@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- viewport-fit=cover + user-scalable=no: o app ocupa a tela toda e não dá zoom sem querer -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#111317">
+  <meta name="theme-color" content="#2b373f">
   <title>Meu Retorno</title>
   <link rel="stylesheet" href="estilo.css">
   <link rel="stylesheet" href="salvos.css">
@@ -12,6 +12,21 @@
 </head>
 <body>
   <!-- Abertura animada do Um Só Corpo (19/12/2026), cada vez que o app abre -->
+  <!-- Desenhos do app: traço do Lucide (licença ISC). No código: icone('nome') -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="ic-opcoes" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+    <symbol id="ic-cadeado" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="ic-cadeado-aberto" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+    <symbol id="ic-tocar" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="ic-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="ic-nota" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="18" r="3"/></symbol>
+    <symbol id="ic-fechar" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="ic-seta" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="ic-abaixo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="ic-mais" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="ic-alfinete" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  </svg>
+
   <script src="abertura.js"></script>
   <script>
     (function(){
@@ -25,7 +40,7 @@
   <section id="tela-login" class="tela">
     <header class="topo">
       <h1>Meu Retorno</h1>
-      <p class="sub">Controle do seu fone/monitor na Ui24R · Um Só Corpo</p>
+      <p class="sub">Controle do seu fone ou monitor na Ui24R</p>
     </header>
 
     <div class="cartao">
@@ -75,7 +90,7 @@
     </div>
 
     <div class="cartao">
-      <button id="btn-procurar" class="btn principal grande">🔍 Procurar mesa na rede</button>
+      <button id="btn-procurar" class="btn principal grande">Procurar mesa na rede</button>
       <div id="progresso" class="progresso escondido">
         <div class="barra"><div id="progresso-barra"></div></div>
         <p id="progresso-texto" class="dica"></p>
@@ -84,12 +99,12 @@
       <ul id="lista-mesas" class="lista-mesas"></ul>
     </div>
 
-        <div class="cartao">
-      <button id="btn-treino" class="btn grande btn-treino">🎧 Mesa de treino</button>
+    <div class="cartao">
+      <button id="btn-treino" class="btn grande btn-treino">Mesa de treino</button>
       <p class="dica">Sem mesa por perto? O celular vira uma Ui24R de mentira e toca uma música: coloque o fone e treine o seu retorno (volumes, pan, reverb e cenas). Nada muda na mesa da igreja.</p>
     </div>
 
-<div class="cartao">
+    <div class="cartao">
       <label for="ip-manual">Ou digite o IP da mesa</label>
       <div class="linha">
         <input id="ip-manual" type="text" inputmode="decimal" placeholder="ex.: 192.168.1.50" autocomplete="off">
@@ -125,14 +140,14 @@
     </header>
 
     <div class="cartao">
-      <h2 class="titulo-cartao">1. Enviar os canais para o gerenciador</h2>
+      <h2 class="titulo-cartao">Enviar os canais para o gerenciador</h2>
       <p class="dica">Manda para o gerenciador os nomes dos canais e dos retornos (AUX) desta mesa. Assim, no gerenciador, você escolhe pelo nome o que cada músico pode mexer. Faça de novo sempre que renomear canais na mesa.</p>
-      <button id="tec-enviar" class="btn principal grande">📤 Enviar canais e retornos</button>
+      <button id="tec-enviar" class="btn principal grande">Enviar canais e retornos</button>
       <p id="tec-msg" class="dica"></p>
     </div>
 
     <div class="cartao">
-      <h2 class="titulo-cartao">2. Testar o retorno de um músico</h2>
+      <h2 class="titulo-cartao">Testar o retorno de um músico</h2>
       <p class="dica">Abre neste celular exatamente o que o músico vê. Os músicos são cadastrados no gerenciador (Configuração → Retorno).</p>
       <select id="tec-musico"></select>
       <button id="tec-abrir" class="btn grande" style="margin-top:10px">Abrir como este músico</button>
@@ -141,15 +156,15 @@
     </div>
 
     <div class="cartao">
-      <h2 class="titulo-cartao">3. Reverb dos retornos</h2>
+      <h2 class="titulo-cartao">Reverb dos retornos</h2>
       <p class="dica">Deixa os retornos menos "secos" sem mudar o som da igreja: um efeito da mesa vira o reverb só dos retornos e cada músico escolhe quanto ouve no app dele.</p>
       <p id="tec-rv-fx" class="dica"></p>
-      <button id="tec-reverb" class="btn grande">〰 Preparar reverb do retorno</button>
+      <button id="tec-reverb" class="btn grande">Preparar reverb do retorno</button>
       <p id="tec-rv-msg" class="dica"></p>
     </div>
 
     <div id="tec-ponte" class="cartao escondido">
-      <h2 class="titulo-cartao">4. Músicos com iPhone</h2>
+      <h2 class="titulo-cartao">Músicos com iPhone</h2>
       <p class="dica">Este celular vira a ponte: o iPhone abre o Meu Retorno pelo Safari, sem instalar nada. Cada músico só vê o retorno dele.</p>
       <button id="tec-ponte-abrir" class="btn principal grande">Liberar para iPhones</button>
       <p id="tec-ponte-msg" class="dica"></p>
@@ -163,42 +178,34 @@
 
   <!-- ============ TELA 3: O RETORNO DO MÚSICO ============ -->
   <section id="tela-mix" class="tela">
-    <!-- Barra de cima, no estilo de módulo de áudio: marca | cena | gravar | opções -->
     <header class="mx-topo">
-      <div class="mx-logo" aria-hidden="true"><b>MR</b><span>MEU<br><em>RETORNO</em></span></div>
+      <button id="status-bolinha" class="bolinha" title="Conexão com a mesa" aria-label="Conexão com a mesa"></button>
+      <div class="mx-titulos">
+        <h1 id="mix-titulo">Meu retorno</h1>
+        <span id="mix-sub"></span>
+      </div>
       <button id="mx-cena" class="mx-cena" title="Cenas do meu retorno">
-        <small>CENA</small><span id="mx-cena-nome">SEM CENA</span>
+        <span>Cena</span><b id="mx-cena-nome">Nenhuma cena</b><svg class="ic" aria-hidden="true"><use href="#ic-abaixo"/></svg>
       </button>
       <button id="mx-rec" class="mx-ico mx-rec" title="Gravar o meu retorno">
         <i class="mx-rec-ponto"></i><span id="mx-rec-tempo">REC</span>
       </button>
-      <button id="mx-menu" class="mx-ico" title="Opções">
-        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+      <button id="mx-trava" class="mx-ico mx-trava" title="Travar a tela (toque) / destravar (segure)" aria-label="Travar a tela">
+        <svg class="ic ic-aberto" aria-hidden="true"><use href="#ic-cadeado-aberto"/></svg><svg class="ic ic-fechado" aria-hidden="true"><use href="#ic-cadeado"/></svg>
       </button>
+      <button id="mx-menu" class="mx-ico" title="Opções" aria-label="Opções"><svg class="ic" aria-hidden="true"><use href="#ic-opcoes"/></svg></button>
     </header>
-
-    <div class="mx-info">
-      <span id="status-bolinha" class="bolinha" title="status"></span>
-      <div class="mx-titulos">
-        <b id="mix-titulo">Meu retorno</b>
-        <span id="mix-sub" class="sub"></span>
-      </div>
-      <button id="mx-trava" class="mx-trava" title="Travar a tela (toque) / destravar (segure)">
-        <svg class="ic-aberto" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17 9V7a5 5 0 0 0-9.6-2l1.8.8A3 3 0 0 1 15 7v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1zm-5 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
-        <svg class="ic-fechado" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17 9V7A5 5 0 0 0 7 7v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1zM9 7a3 3 0 0 1 6 0v2H9V7zm3 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
-      </button>
-    </div>
 
     <div id="aviso-reconectando" class="aviso-queda escondido">
       <span id="queda-texto">Conexão caiu… reconectando</span>
-      <button id="btn-reconectar" class="queda-btn">↻ Reconectar</button>
+      <button id="btn-reconectar" class="queda-btn">Reconectar</button>
       <button id="btn-queda-trocar" class="queda-btn escondido">Trocar mesa</button>
     </div>
     <div id="aviso-teste" class="aviso escondido">Modo teste do técnico</div>
     <div id="aviso-treino" class="aviso-treino escondido">
-      <button id="tr-tocar" class="tr-btn" title="Pausar / tocar">❚❚</button>
-      <span class="tr-txt"><b id="tr-titulo">🎧 Mesa de treino</b><small id="tr-musica">Música de treino</small></span>
-      <button id="tr-musica-btn" class="tr-btn" title="Trocar a música">🎵</button>
+      <button id="tr-tocar" class="tr-btn" title="Pausar / tocar"><svg class="ic" aria-hidden="true"><use href="#ic-pausa"/></svg></button>
+      <span class="tr-txt"><b id="tr-titulo">Mesa de treino</b><small id="tr-musica">Música de treino</small></span>
+      <button id="tr-musica-btn" class="tr-btn" title="Trocar a música" aria-label="Trocar a música"><svg class="ic" aria-hidden="true"><use href="#ic-nota"/></svg></button>
       <button id="tr-sair" class="tr-btn" title="Sair do treino">Sair</button>
     </div>
 
@@ -208,7 +215,7 @@
       <div id="mix-painel" class="mix-painel escondido"></div>
       <div id="mix-master" class="mesa-master"></div>
     </div>
-    <!-- Telas do retorno (telas.js): Canais, Som, Efeitos e, para o técnico, Proteção, Saída, Mesa e Culto -->
+    <!-- Telas do retorno (telas.js): Canais, Som, Efeitos e, para o técnico, Proteção e Saída -->
     <nav id="mx-abas" class="mx-abas" role="tablist" aria-label="Telas do retorno"></nav>
     <div id="mx-toast" class="mx-toast"></div>
   </section>
@@ -218,12 +225,12 @@
     <div class="folha-fundo" id="folha-fundo"></div>
     <div class="folha-caixa" role="dialog">
       <div class="folha-alca"></div>
-      <div class="folha-cab"><h2 id="folha-titulo"></h2><button id="folha-fechar" class="mx-x" title="Fechar">✕</button></div>
+      <div class="folha-cab"><h2 id="folha-titulo"></h2><button id="folha-fechar" class="mx-x" title="Fechar" aria-label="Fechar"><svg class="ic" aria-hidden="true"><use href="#ic-fechar"/></svg></button></div>
       <div id="folha-corpo" class="folha-corpo"></div>
     </div>
   </div>
 
-  <!-- Botões que antes ficavam no topo do retorno (agora ficam no menu ⚙). Ficam aqui escondidos
+  <!-- Botões que antes ficavam no topo do retorno (agora ficam no menu de opções). Ficam aqui escondidos
        para o resto do app continuar achando pelos mesmos nomes. -->
   <div class="escondido">
     <button id="btn-girar"></button>

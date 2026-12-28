@@ -30,9 +30,8 @@ class MesaUi {
     this.status = 'desconectado';
     this.querConectado = false;
     this.auxTravado = null;     // trava de segurança (ver permitido())
-    this.tecnico = false;       // quem está usando pode mexer na proteção, na saída e na mesa? (o app decide)
+    this.tecnico = false;       // quem está usando pode mexer na proteção e na saída? (o app decide)
     this.fila = new Map();      // comandos esperando a vez (ver enfileirar)
-    this.listas = {};           // shows, snapshots e playlists que a mesa mandou quando pedimos
     this.vu = null;             // últimos medidores de sinal (ver _lerVu)
     this.vuEm = 0;
     this.ultimaMsg = 0;         // quando chegou a última mensagem da mesa
@@ -194,15 +193,6 @@ class MesaUi {
   /* ---------- Recebendo ---------- */
 
   _processarLinha(linha) {
-    // Listas pedidas pelo técnico: SHOWLIST^a^b , SNAPSHOTLIST^show^a^b , PLISTS^a^b , PLIST_TRACKS^lista^a^b
-    const lista = /^(SHOWLIST|SNAPSHOTLIST|PLISTS|PLIST_TRACKS)\^/.exec(linha);
-    if (lista) {
-      const partes = linha.split('^').slice(1);
-      const chave = /^(SNAPSHOTLIST|PLIST_TRACKS)$/.test(lista[1]) ? lista[1] + '^' + partes.shift() : lista[1];
-      this.listas[chave] = partes.filter(Boolean);
-      this._avisar('__lista', chave);
-      return false;
-    }
     // Formato: SETD^chave^valor  ou  SETS^chave^valor
     if (!linha.startsWith('SETD^') && !linha.startsWith('SETS^')) return false; // ignora VU, etc.
     const separador = linha.indexOf('^', 5);
@@ -289,10 +279,10 @@ class MesaUi {
     if (m2) return auxes.includes(m2[1]);
     const m3 = chave.match(/^a\.(\d+)\.eq\.peak\.([0-9]|[12][0-9]|30)$/); // "Som do meu fone": as 31 bandas do aux
     if (m3) return auxes.includes(m3[1]);
-    return this.tecnico && (this.permitidoSaida(chave, auxes) || this.permitidoMesa(chave));
+    return this.tecnico && (this.permitidoSaida(chave, auxes) || this.permitidoAndamento(chave));
   }
 
-  /* ---------- Telas do técnico (Proteção, Saída, Mesa e Culto) ----------
+  /* ---------- Telas do técnico (Proteção e Saída) ----------
      Só passam quando o app marcou this.tecnico. Saída: só o AUX que está na tela. */
   permitidoSaida(chave, auxes) {
     const m1 = chave.match(/^a\.(\d+)\.(dyn\.(threshold|ratio|attack|release|outgain|softknee|bypass)|gate\.(thresh|release|bypass)|eq\.bypass|afs\.enabled|delay|invert)$/);
@@ -300,19 +290,8 @@ class MesaUi {
     const m2 = chave.match(/^[ilpf]\.\d+\.aux\.(\d+)\.(post|postproc)$/);
     return !!m2 && auxes.includes(m2[1]);
   }
-  // Muda o som da igreja e o de todos os retornos.
-  permitidoMesa(chave) {
-    return /^hw\.\d+\.(gain|phantom)$/.test(chave)
-      || /^[ilp]\.\d+\.(mix|mute|invert|eq\.b[1-4]\.(gain|freq)|eq\.hpf\.freq|eq\.bypass|dyn\.(threshold|ratio|bypass)|gate\.(thresh|bypass))$/.test(chave)
-      || /^(m\.mix|m\.dim|mgmask|automix\.[ab]\.on|f\.[0-3]\.bpm)$/.test(chave);
-  }
-  // Player, gravação e snapshots: comandos sem chave (só o técnico).
-  comando(texto) {
-    if (!this.tecnico || !/^(MEDIA_(PLAY|PAUSE|STOP|NEXT|PREV|GET_PLISTS)|MEDIA_(SWITCH_PLIST|SWITCH_TRACK|GET_PLIST_TRACKS)\^.+|RECTOGGLE|MTK_REC_TOGGLE|SHOWLIST|(SNAPSHOTLIST|LOADSNAPSHOT|SAVESNAPSHOT)\^.+)$/.test(texto)) {
-      console.warn('🚫 Bloqueado (comando):', texto); return;
-    }
-    this._enviarBruto(texto);
-  }
+  // O andamento do delay é um só para a mesa inteira (tela Efeitos).
+  permitidoAndamento(chave) { return /^f\.[0-3]\.bpm$/.test(chave); }
 
   /* ---------- Fila de envio ----------
      Um fader de tom mexe em até 62 chaves (31 bandas × 2 lados). Manda aos poucos, para não

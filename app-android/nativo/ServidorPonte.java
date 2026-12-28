@@ -206,6 +206,7 @@ public class ServidorPonte {
         if (n.endsWith(".css")) return "text/css; charset=utf-8";
         if (n.endsWith(".png")) return "image/png";
         if (n.endsWith(".svg")) return "image/svg+xml";
+        if (n.endsWith(".woff2")) return "font/woff2";
         if (n.endsWith(".json")) return "application/json; charset=utf-8";
         if (n.endsWith(".mp3")) return "audio/mpeg";
         return "application/octet-stream";

@@ -24,8 +24,6 @@ const Escala = (() => {
     razao: { ler: (v) => (v > 0 ? 1 / v : Infinity), pos: (n) => 1 / Math.max(1, n) },
     ataque: tempo(1, 400), soltura: tempo(10, 200), solturaGate: tempo(5, 400),
     banda: linear(-15, 15),          // equalizador de 31 bandas do AUX
-    eqCanal: linear(-20, 20), freq: log(20, 22050),
-    ganho: linear(-6, 57),           // pré-amplificador da Ui24R
   };
 })();
 

@@ -283,13 +283,7 @@ class MesaTreino extends MesaUi {
         e[`i.${i}.fx.${fx}.value`] = v; e[`i.${i}.fx.${fx}.mute`] = 0;
       }
     });
-    m.canais.forEach((c, i) => {        // canal da mesa (telas do técnico): tudo de fábrica
-      Object.assign(e, { [`i.${i}.src`]: 'hw.' + i, [`hw.${i}.gain`]: Escala.ganho.pos(20), [`hw.${i}.phantom`]: 0, [`i.${i}.mix`]: treinoFader(0), [`i.${i}.mute`]: 0,
-        [`i.${i}.invert`]: 0, [`i.${i}.eq.bypass`]: 0, [`i.${i}.eq.hpf.freq`]: 0, [`i.${i}.dyn.bypass`]: 0, [`i.${i}.dyn.threshold`]: 0.875, [`i.${i}.dyn.ratio`]: 1,
-        [`i.${i}.gate.bypass`]: 0, [`i.${i}.gate.thresh`]: 0 });
-      [100, 400, 2500, 8000].forEach((f, b) => { e[`i.${i}.eq.b${b + 1}.gain`] = 0.5; e[`i.${i}.eq.b${b + 1}.freq`] = Escala.freq.pos(f); });
-      for (let a = 0; a < 10; a++) { e[`i.${i}.aux.${a}.post`] = 0; e[`i.${i}.aux.${a}.postproc`] = 1; }
-    });
+    m.canais.forEach((c, i) => { for (let a = 0; a < 10; a++) { e[`i.${i}.aux.${a}.post`] = 0; e[`i.${i}.aux.${a}.postproc`] = 1; } });
     for (let fx = 0; fx < 4; fx++) e[`f.${fx}.bpm`] = m.bpm || TREINO_BPM;
     if (soCanais) return;
     for (let a = 0; a < 10; a++) {      // saída do AUX: tudo de fábrica
@@ -298,9 +292,6 @@ class MesaTreino extends MesaUi {
       Object.assign(e, { [`a.${a}.dyn.threshold`]: 0.875, [`a.${a}.dyn.ratio`]: 1, [`a.${a}.dyn.attack`]: 0.34375, [`a.${a}.dyn.release`]: 0.48877,
         [`a.${a}.dyn.outgain`]: Escala.saida.pos(0), [`a.${a}.gate.release`]: 0.31507 });
     }
-    Object.assign(e, { 'm.mix': treinoFader(0), 'm.dim': 0, mgmask: 0, 'automix.a.on': 0, 'automix.b.on': 0,
-      'var.currentShow': 'Culto', 'var.currentSnapshot': 'Domingo', 'var.currentState': 0, 'var.currentPlaylist': 'Avisos', 'var.currentTrack': 'Entrada.mp3',
-      'var.currentLength': 180, 'var.currentTrackPos': 0, 'var.isRecording': 0, 'var.mtk.rec.currentState': 0 });
     e.model = 'ui24';
     ['Ministro', 'Bateria', 'Baixo', 'Guitarra', 'Teclado', 'Backs', 'In-ear L', 'In-ear R', 'AUX 9', 'AUX 10'].forEach((n, a) => {
       e[`a.${a}.name`] = n; e[`a.${a}.mix`] = treinoFader(0); e[`a.${a}.mute`] = 0;
@@ -371,13 +362,9 @@ class MesaTreino extends MesaUi {
       const pre = ctx.createGain(), noAux = ctx.createGain(), an = ctx.createAnalyser();
       const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
       an.fftSize = 512;
-      // canal da mesa: ganho → corte de graves → EQ de 4 bandas (pre = depois de tudo isso)
-      const entrada = ctx.createGain(), hpf = ctx.createBiquadFilter(); hpf.type = 'highpass';
-      const eq = [1, 2, 3, 4].map(() => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.Q.value = 1; return b; });
-      [hpf, ...eq, pre].reduce((de, para) => { de.connect(para); return para; }, entrada);
       pre.connect(an); pre.connect(noAux); noAux.connect(pan); pan.connect(g.bus);
       const envios = g.fx.map((fx) => { const s = ctx.createGain(); pre.connect(s); s.connect(fx.ent); return s; });
-      g.canais.push({ buf, entrada, hpf, eq, pre, noAux, pan, an, envios });
+      g.canais.push({ buf, pre, noAux, pan, an, envios });
     });
     this._aplicarTudo();
     this.tocar();
@@ -389,7 +376,7 @@ class MesaTreino extends MesaUi {
     const quando = this.ctx.currentTime + 0.08;
     for (const c of this.g.canais) {
       const s = this.ctx.createBufferSource();
-      s.buffer = c.buf; s.loop = true; s.connect(c.entrada); s.start(quando);
+      s.buffer = c.buf; s.loop = true; s.connect(c.pre); s.start(quando);
       c.fonte = s;
     }
     this.tocando = true;
@@ -421,10 +408,6 @@ class MesaTreino extends MesaUi {
         const lado = this.musica.canais[i].par === 0 ? -1 : this.musica.canais[i].par === 1 ? 1 : 0;
         set(c.pan.pan, estereo ? Math.max(-1, Math.min(1, lado + p)) : 0);
       }
-      const cx = `i.${i}.`, semEq = !!e[cx + 'eq.bypass'];
-      set(c.entrada.gain, Math.pow(10, (Escala.ganho.ler(e[`hw.${i}.gain`]) - 20) / 20) * (e[cx + 'invert'] ? -1 : 1));
-      set(c.hpf.frequency, Math.max(1, e[cx + 'eq.hpf.freq'] > 0 ? Escala.freq.ler(e[cx + 'eq.hpf.freq']) : 1));
-      c.eq.forEach((b, k) => { set(b.frequency, Math.min(15000, Escala.freq.ler(e[cx + `eq.b${k + 1}.freq`]))); set(b.gain, semEq ? 0 : Escala.eqCanal.ler(e[cx + `eq.b${k + 1}.gain`])); });
       c.envios.forEach((s, k) => set(s.gain, e[`i.${i}.fx.${k}.mute`] ? 0 : treinoGanho(e[`i.${i}.fx.${k}.value`])));
     });
     this.g.fx.forEach((fx, k) => set(fx.noAux.gain, e[`f.${k}.aux.${a}.mute`] ? 0 : treinoGanho(e[`f.${k}.aux.${a}.value`])));
@@ -452,30 +435,10 @@ class MesaTreino extends MesaUi {
   // O app manda os comandos por aqui (enviar/enviarTecnico): aplica no estado e no som.
   _enviarBruto(comando) {
     const m = /^SETD\^([^^]+)\^(.*)$/.exec(comando);
-    if (!m) return this._comandoTreino(comando);
+    if (!m) return;
     this.estado[m[1]] = Number(m[2]);
     clearTimeout(this._timerAplicar);
     this._timerAplicar = setTimeout(() => this._aplicarTudo(), 5);
-  }
-
-  // Player, gravação e snapshots de mentira: só mudam o que aparece na tela.
-  _comandoTreino(comando) {
-    const [cmd, x, y] = comando.split('^'), responder = (l) => setTimeout(() => this._processarLinha(l), 60);
-    const por = (k, v) => { this.estado[k] = v; this._avisar(k, v); };
-    const faixas = ['Entrada.mp3', 'Oferta.mp3', 'Saida.mp3'], atual = faixas.indexOf(this.estado['var.currentTrack']);
-    if (cmd === 'SHOWLIST') responder('SHOWLIST^Culto');
-    else if (cmd === 'SNAPSHOTLIST') responder('SNAPSHOTLIST^' + x + '^Domingo^Ensaio^Jovens');
-    else if (cmd === 'LOADSNAPSHOT') { por('var.currentShow', x); por('var.currentSnapshot', y); }
-    else if (cmd === 'MEDIA_GET_PLISTS') responder('PLISTS^Avisos');
-    else if (cmd === 'MEDIA_GET_PLIST_TRACKS') responder('PLIST_TRACKS^' + x + '^' + faixas.join('^'));
-    else if (cmd === 'MEDIA_SWITCH_TRACK') por('var.currentTrack', y);
-    else if (cmd === 'MEDIA_PLAY') por('var.currentState', 2);
-    else if (cmd === 'MEDIA_PAUSE') por('var.currentState', 3);
-    else if (cmd === 'MEDIA_STOP') por('var.currentState', 0);
-    else if (cmd === 'MEDIA_NEXT') por('var.currentTrack', faixas[(atual + 1) % 3]);
-    else if (cmd === 'MEDIA_PREV') por('var.currentTrack', faixas[(atual + 2) % 3]);
-    else if (cmd === 'RECTOGGLE') por('var.isRecording', this.estado['var.isRecording'] ? 0 : 1);
-    else if (cmd === 'MTK_REC_TOGGLE') por('var.mtk.rec.currentState', this.estado['var.mtk.rec.currentState'] ? 0 : 1);
   }
 
   reducaoDoAux() { return this.g && this.g.protLigada && this.tocando ? Math.max(0, -(this.g.prot.reduction.value ?? this.g.prot.reduction)) : 0; }

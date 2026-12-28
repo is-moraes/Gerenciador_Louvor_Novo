@@ -43,8 +43,6 @@ for (let a = 0; a < 10; a++) {
   Object.assign(estado, { [`a.${a}.eq.bypass`]: 0, [`a.${a}.dyn.bypass`]: 0, [`a.${a}.dyn.threshold`]: 0.875, [`a.${a}.dyn.ratio`]: 1, [`a.${a}.dyn.attack`]: 0.34375,
     [`a.${a}.dyn.release`]: 0.48877, [`a.${a}.dyn.outgain`]: 0.33333, [`a.${a}.dyn.softknee`]: 0, [`a.${a}.gate.thresh`]: 0, [`a.${a}.gate.release`]: 0.31507, [`a.${a}.delay`]: 0 });
 }
-Object.assign(estado, { 'm.mix': 0.76, 'm.dim': 0, mgmask: 0, 'var.currentShow': 'Culto', 'var.currentSnapshot': 'Domingo', 'var.currentState': 0 });
-for (let c = 0; c < 24; c++) { estado[`i.${c}.src`] = `hw.${c}`; estado[`hw.${c}.gain`] = 0.4; estado[`i.${c}.mix`] = 0.7; }
 
 const servidor = new WebSocketServer({ port: PORTA });
 console.log(`🎛️  Mesa simulada ouvindo em ws://127.0.0.1:${PORTA}`);
@@ -62,8 +60,6 @@ servidor.on('connection', (ws, req) => {
     const cmd = msg.slice(4);
     if (cmd === 'ALIVE') return;
     const m = cmd.match(/^(SETD|SETS)\^([^^]+)\^(.*)$/);
-    if (/^SNAPSHOTLIST/.test(cmd)) ws.send('3:::' + cmd + '^Domingo^Ensaio');
-    if (cmd === 'MEDIA_GET_PLISTS') ws.send('3:::PLISTS^');
     if (!m) return console.log('▶️  COMANDO:', cmd);
     const [, tipo, chave, valor] = m;
     estado[chave] = tipo === 'SETD' ? Number(valor) : valor;
