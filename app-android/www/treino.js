@@ -314,14 +314,15 @@ class MesaTreino extends MesaUi {
     g.bus = ctx.createGain();
     g.bus.gain.value = 0.5;                 // folga: vários canais somados não estouram
     g.master = ctx.createGain();
-    // saída do AUX, na ordem da mesa: grave/médio/agudo → proteção → delay → volume geral
+    // saída do AUX, na ordem da mesa: 5 faixas do som → proteção → delay → volume geral
     const filtro = (tipo, f, q) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; if (q) b.Q.value = q; return b; };
-    g.tom = [filtro('lowshelf', 300), filtro('peaking', 950, 0.6), filtro('highshelf', 3000)];
+    g.tom = [filtro('lowshelf', 170), filtro('peaking', 300, 1), filtro('peaking', 950, 1), filtro('peaking', 2800, 1), filtro('highshelf', 4400)];
+    const tomSai = g.tom[g.tom.length - 1];
     g.prot = ctx.createDynamicsCompressor(); g.protSai = ctx.createGain(); g.direto = ctx.createGain(); g.comProt = ctx.createGain();
     g.atraso = ctx.createDelay(0.5);
-    g.bus.connect(g.tom[0]); g.tom[0].connect(g.tom[1]); g.tom[1].connect(g.tom[2]);
-    g.tom[2].connect(g.direto); g.direto.connect(g.atraso);
-    g.tom[2].connect(g.prot); g.prot.connect(g.protSai); g.protSai.connect(g.comProt); g.comProt.connect(g.atraso);
+    g.bus.connect(g.tom[0]); g.tom.reduce((a, b) => { a.connect(b); return b; });
+    tomSai.connect(g.direto); g.direto.connect(g.atraso);
+    tomSai.connect(g.prot); g.prot.connect(g.protSai); g.protSai.connect(g.comProt); g.comProt.connect(g.atraso);
     g.atraso.connect(g.master);
     g.lim = ctx.createDynamicsCompressor();  // limitador de segurança para o fone
     g.lim.threshold.value = -3; g.lim.knee.value = 0; g.lim.ratio.value = 20; g.lim.attack.value = 0.002; g.lim.release.value = 0.1;
@@ -414,7 +415,7 @@ class MesaTreino extends MesaUi {
     set(this.g.eco.delayTime, Math.min(1.5, 60 / (e['f.1.bpm'] || TREINO_BPM) * 0.75));
     // Som do meu fone
     const ax = `a.${a}.`, bandas = Tom.FREQ.map((f, b) => Escala.banda.ler(e[ax + 'eq.peak.' + b]));
-    const tom = e[ax + 'eq.bypass'] ? [0, 0, 0] : Tom.ler(bandas);
+    const tom = e[ax + 'eq.bypass'] ? Array(Tom.N).fill(0) : Tom.ler(bandas);
     this.g.tom.forEach((b, k) => set(b.gain, tom[k]));
     set(this.g.atraso.delayTime, e[ax + 'delay'] || 0);
     // Proteção de ouvido

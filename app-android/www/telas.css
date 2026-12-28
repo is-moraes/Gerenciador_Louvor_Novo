@@ -2,7 +2,7 @@
    telas.css — abas e telas do retorno (telas.js), com o fader na vertical
    ===================================================================== */
 .mx-abas { flex-shrink: 0; display: flex; gap: 6px; padding: 7px 8px; background: var(--metal); border-top: 2px solid #050506; }
-.mx-abas button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 3px; border: 0; border-radius: 4px; background: var(--escura); box-shadow: var(--relevo); color: var(--texto-1); font-size: 1rem; text-transform: uppercase; text-shadow: 0 -1px 0 #000; }
+.mx-abas button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 3px; border: 0; border-radius: var(--raio); background: var(--escura); box-shadow: var(--relevo); color: var(--texto-1); font-size: 1rem; text-transform: uppercase; text-shadow: 0 -1px 0 #000; }
 /* cada tela acende numa cor, como as teclas da mesa */
 .mx-abas button.sel { background: linear-gradient(color-mix(in srgb, var(--on) 80%, #fff), var(--on) 48%, color-mix(in srgb, var(--on) 82%, #000)); color: #fff; box-shadow: var(--relevo), 0 0 0 2px #e6e7e9; }
 #aba-canais { --on: var(--verde); } #aba-som { --on: var(--roxo); } #aba-efeitos { --on: var(--azul); } #aba-protecao { --on: #b8691f; }
@@ -19,7 +19,7 @@
 .tl-aviso { margin-top: 0; }
 
 /* Curvas */
-.tl-curva { display: block; height: 64px; background: linear-gradient(90deg, #2a2b30 1px, transparent 1px) 0 0 / 10% 100%, linear-gradient(#2a2b30 1px, transparent 1px) 0 0 / 100% 25%, #0f1013; border: 1px solid #46484e; }
+.tl-curva { display: block; height: 64px; background: linear-gradient(90deg, #2a2b30 1px, transparent 1px) 0 0 / 10% 100%, linear-gradient(#2a2b30 1px, transparent 1px) 0 0 / 100% 25%, #0f1013; border: 1px solid #46484e; border-radius: 9px; }
 .tl-curva path { fill: none; vector-effect: non-scaling-stroke; }
 .tl-curva .zero { stroke: #7d7f85; stroke-width: 1; }
 .tl-curva .grade { display: none; }
@@ -31,8 +31,7 @@
 .tl-curva.apagada .limite { opacity: .4; }
 
 /* ---------- Fader na vertical ---------- */
-.fv-grupo { max-width: 336px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid #000; }
-.fv-grupo.tres { max-width: 252px; }
+.fv-grupo { max-width: 336px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid #000; border-radius: 9px; }
 .fv-grupo.cinco { max-width: 390px; }
 .fv { --cor: #fff; --p: 0; --capa: 50px; display: flex; flex-direction: column; min-width: 0; background: linear-gradient(90deg, #303136, #26272b 12%, #202125 88%, #1a1b1e); box-shadow: inset 1px 1px 0 rgba(255,255,255,.07); }
 .fv + .fv { border-left: 1px solid #000; }
@@ -63,21 +62,23 @@
 .fv-grupo.quatro .fv-escala span, .fv-grupo.cinco .fv-escala span { right: calc(50% + 11px); font-size: .72rem; }
 .fv-grupo.quatro .fv-escala span::before, .fv-grupo.cinco .fv-escala span::before { display: none; }
 .fv-grupo.cinco .fv-pe b { font-size: .95rem; }
+.fv-grupo.tom .fv-pe b { font-size: min(.84rem, 3.15vw); line-height: 1.5; }
+.mesa-canais .mais button { right: 10px; }
 
 /* Sinal de que a tela continua para baixo */
 .mais { position: sticky; bottom: 0; z-index: 4; grid-column: 1 / -1; height: 0; max-width: none; visibility: hidden; pointer-events: none; }
 .mix-painel > .mais { margin-top: -12px; }
 .mais.vis { visibility: visible; }
 .mais::before { content: ""; position: absolute; left: -10px; right: -10px; bottom: 0; height: 40px; background: linear-gradient(transparent, rgba(8,8,10,.9)); }
-.mais button { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 12px; border: 0; border-radius: 13px; background: linear-gradient(#2fb3ac, #1f8f8a 50%, #187570); box-shadow: var(--relevo); color: #fff; font-size: .9rem; line-height: 1; white-space: nowrap; pointer-events: auto; }
+.mais button { position: absolute; right: 0; bottom: 6px; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px 0 14px; border: 0; border-radius: 15px; background: linear-gradient(#2fb3ac, #1f8f8a 50%, #187570); box-shadow: var(--relevo); color: #fff; font-size: .9rem; line-height: 1; white-space: nowrap; pointer-events: auto; }
 .mais button::after { content: ""; position: absolute; inset: -6px -8px; }
 .mais .ic { width: 15px; height: 15px; }
 [data-pos="pe"] .mesa-canais .mais { display: none; }
 
 /* Botões e chaves */
-.tl-botoes, .tl-chaves { display: flex; flex-wrap: wrap; gap: 8px; }
-.tl-botoes > *, .tl-chaves > * { flex: 1 1 auto; }
-.tl-bt, .tl-chave { min-height: 42px; padding: 0 10px; border: 0; border-radius: 4px; background: var(--escura); box-shadow: var(--relevo); color: var(--texto-1); line-height: 1.15; text-shadow: 0 -1px 0 #000; }
+.tl-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.tl-botoes > * { flex: 1 1 auto; }
+.tl-bt, .tl-chave { min-height: 42px; padding: 0 10px; border: 0; border-radius: var(--raio); background: var(--escura); box-shadow: var(--relevo); color: var(--texto-1); line-height: 1.15; text-shadow: 0 -1px 0 #000; }
 .tl-chave.sel { background: linear-gradient(#e29140, #b8691f 50%, #97530f); color: #fff; box-shadow: var(--relevo), 0 0 0 2px #e6e7e9; }
 /* o mudo é a tecla prata, igual ao dos canais */
 .tl-chave.mudo { background: var(--prata); color: #1a1b1d; text-shadow: 0 1px 0 rgba(255,255,255,.4); text-transform: uppercase; font-size: .85rem; border-bottom: 0; }
@@ -95,9 +96,6 @@
 .tl-bpm .tl-bt { min-width: 46px; }
 .tl-bpm .tl-bt:last-child { flex: 1 1 110px; }
 .tl-bpm output { flex: 1; min-width: 96px; font-size: 1.05rem; line-height: 40px; }
-.tl-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid #000; background: var(--faixa); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); }
-.tl-item + .tl-item { border-top: 0; }
-.tl-item b { flex: 1 1 90px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Tela larga: as teclas das telas sobem para a barra de metal, à esquerda, como na mesa */
 @media (min-width: 760px) {
@@ -115,7 +113,6 @@
 }
 /* Celular deitado: sobra pouca altura, então ela vai toda para os faders */
 @media (max-height: 480px) and (min-width: 600px) {
-  .mx-regua { display: none; }
   #tela-mix:not(.sem-conexao) .aviso-treino { margin: -31px 0 0 45%; padding-bottom: 3px; }
   .tr-btn, .aviso-treino .tr-txt { height: 30px; }
   .mesa-area[data-pos="pe"] .capa { height: 52px; }

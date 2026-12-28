@@ -663,7 +663,6 @@ function montarMix() {
       chavesValor: mesa.chavesDoMasterAux(aux, 'mix'), chavesMute: mesa.chavesDoMasterAux(aux, 'mute'),
     });
   }
-  montarRegua();
   atualizarCena();
   Telas.montar();
 }
@@ -959,16 +958,7 @@ function nivelMedidor(v) {
 function suavizar(atual, alvo) { return alvo > atual ? alvo : atual * 0.88 + alvo * 0.12; }
 function desenharMedidor(capa, nv, deitado = prefs.pos === 'deitado') { capa.style.transform = `scale${deitado ? 'X' : 'Y'}(${(1 - nv).toFixed(3)})`; }
 
-/* Régua de medidores, como a da Ui24R: mostra todos os canais de uma vez; tocar num deles leva até ele. */
-function montarRegua() {
-  $('mx-regua').replaceChildren(...faixas.map((f, i) => {
-    const b = mk('button', ''), m = mk('i', 'rg-med'); f.regua = mk('i', 'med-capa'); m.append(f.regua);
-    b.append(m, mk('span', '', f.reverb ? 'RV' : String(i + 1))); b.style.setProperty('--cor', f.el.style.getPropertyValue('--cor'));
-    b.setAttribute('aria-label', 'Ir para ' + f.titulo);
-    b.onclick = () => { Telas.abrir('canais'); f.el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); };
-    return b;
-  }));
-}
+// Em pé, a rodinha do mouse anda pelos canais de lado.
 $('mix-canais').addEventListener('wheel', (e) => { if (prefs.pos !== 'deitado' && !e.deltaX) { $('mix-canais').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 function iniciarMedidores() {
   if (loopVu) return;
@@ -977,7 +967,7 @@ function iniciarMedidores() {
     if (prefs.medidores) {
       for (const f of faixas) {
         const nv = suavizar(f.nv, nivelMedidor(mesa.sinalDoCanal(f.tipo, f.numero)));
-        if (Math.abs(nv - f.nv) > 0.004 || (nv === 0 && f.nv !== 0)) { f.nv = nv < 0.004 ? 0 : nv; desenharMedidor(f.medCapa, f.nv); f.regua.style.transform = `scaleY(${(1 - f.nv).toFixed(3)})`; }
+        if (Math.abs(nv - f.nv) > 0.004 || (nv === 0 && f.nv !== 0)) { f.nv = nv < 0.004 ? 0 : nv; desenharMedidor(f.medCapa, f.nv); }
       }
       if (faixaMaster) {
         const [l, r] = mesa.sinalDoAux(Number(retornoAtual.aux));
@@ -1039,7 +1029,7 @@ function lerMixAtual() {
   for (const f of faixas) v[f.id] = { v: f.valor, m: f.mutado ? 1 : 0, p: f.chavesPan ? f.pan : null };
   if (faixaMaster) v.master = { v: dimDe != null ? dimDe : faixaMaster.valor, m: faixaMaster.mutado ? 1 : 0 };
   const tom = Telas.lerTom();
-  if (tom) v.tom = tom;                 // grave, médio e agudo do fone
+  if (tom) v.tom = tom;                 // as 5 faixas do som do fone
   return v;
 }
 function aplicarCena(c) {
@@ -1187,7 +1177,7 @@ function abrirAjuste(f) {
       const b = mk('button', 'aj-cor' + (cor === atual ? ' sel' : ''));
       b.style.background = cor;
       b.title = 'Usar esta cor';
-      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); f.el.classList.add('colorida'); montarRegua(); abrirAjuste(f); };
+      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); f.el.classList.add('colorida'); abrirAjuste(f); };
       cores.append(b);
     }
     c.append(cores);

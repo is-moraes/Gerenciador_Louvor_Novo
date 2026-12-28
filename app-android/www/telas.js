@@ -169,7 +169,7 @@ const Telas = (() => {
   function traco(s, tag, at) { const e = document.createElementNS(SVG, tag); for (const k in at) e.setAttribute(k, at[k]); s.append(e); return e; }
 
   /* =====================================================================
-     SOM — grave, médio e agudo do meu fone (EQ do AUX)
+     SOM — o som do meu fone em 5 faixas, do grave ao agudo (EQ do AUX)
      ===================================================================== */
   const bandasDaMesa = (ch) => Tom.FREQ.map((f, i) => Escala.banda.ler(Number(est(ch('eq.peak.' + i), 0.5))));
   const temTom = () => mesa && retornoAtual && mesa.estado[doAux('eq.peak.0')[0]] != null;
@@ -180,14 +180,14 @@ const Telas = (() => {
   }
   function lerTom() { return temTom() ? inicioDoTom()[0].tom.map((x) => Math.round(x * 10) / 10) : null; }
   function definirTom(para) {
-    if (!temTom()) return;
+    if (!temTom() || para.length !== Tom.N) return;
     para = para.map((x) => limitar(x, -Tom.MAX, Tom.MAX));
     const ini = inicioDoTom();
     moverTom(ini, ini[0].tom, para);
     if (porChave.tom) porChave.tom();
   }
 
-  const PRONTOS_TOM = [['Plano', [0, 0, 0]], ['+ Grave', [5, 0, 0]], ['+ Voz', [-3, 4, 1]], ['− Brilho', [0, 0, -5]]];
+  const PRONTOS_TOM = [['Plano', [0, 0, 0, 0, 0]], ['+ Grave', [5, 2, 0, 0, 0]], ['+ Voz', [-3, -1, 4, 3, 0]], ['− Brilho', [0, 0, 0, -2, -5]]];
   function telaSom(p) {
     if (!temTom()) { p.append(mk('p', 'tl-aviso', 'Esta mesa não informou o equalizador deste retorno.')); return; }
     p.append(titulo('Som do meu fone', 'Muda só o seu retorno. O som da igreja continua igual.'));
@@ -205,7 +205,7 @@ const Telas = (() => {
       d += `L${pts[30]}`;
       linha.setAttribute('d', d); area.setAttribute('d', d + 'L305,40L5,40Z');
     };
-    const fs = [['Grave', 'bumbo, baixo', CAPA.laranja], ['Médio', 'voz, violão', CAPA.amarela], ['Agudo', 'pratos, brilho', CAPA.verde]].map(([nome, dica, cor], k) => faderV({
+    const fs = [['Grave', 'bumbo', CAPA.vermelha], ['Grave/Médio', 'corpo', CAPA.laranja], ['Médio', 'voz', CAPA.amarela], ['Médio/Agudo', 'clareza', CAPA.verde], ['Agudo', 'brilho', CAPA.azul]].map(([nome, dica, cor], k) => faderV({
       nome, dica, cor, centro: 0.5, padrao: 0.5, marcas: marcasDe(faixa, [10, 5, 0, -5, -10]),
       ler: () => faixa.pos(valores[k]), texto: (x) => db(faixa.ler(x)),
       pegar: () => { const l = inicioDoTom(); ini = { lados: l, de: l[0].tom }; },
@@ -215,7 +215,7 @@ const Telas = (() => {
         moverTom(ini.lados, ini.de, para); pintarCurva(); marcarAlterada();
       },
     }));
-    p.append(grupo(fs, 'tres'));
+    p.append(grupo(fs, 'cinco tom'));
     porChave.tom = () => { valores = lerTom(); fs.forEach((f) => f.atualizar()); pintarCurva(); };
     pintarCurva();
     p.append(botoes(PRONTOS_TOM.map(([n, v]) => [n, () => { definirTom(v); valores = v.slice(); fs.forEach((f, k) => f.mostrar(faixa.pos(v[k]))); pintarCurva(); marcarAlterada(); }])));
@@ -345,5 +345,5 @@ const Telas = (() => {
     passo();
   }
 
-  return { montar, abrir, mudou, lerTom, definirTom };
+  return { montar, mudou, lerTom, definirTom };
 })();
