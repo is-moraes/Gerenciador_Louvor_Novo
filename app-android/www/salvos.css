@@ -1,28 +1,24 @@
 /* Mesas e e-mails salvos (último acesso vira botão) */
 .salvos { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
-.chip-salvo {
-  max-width: 100%; min-height: 44px; padding: 8px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  border: 0; border-radius: 4px; background: var(--tecla); color: var(--tinta); font-size: .95rem; -webkit-user-select: none; user-select: none;
-}
-.chip-salvo.ativo { background: var(--fita); color: var(--caneta); font-weight: 600; }
-.mesa-salva {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; margin-top: 8px; text-align: left;
-  border: 0; border-radius: 4px; background: var(--tecla); color: var(--tinta); -webkit-user-select: none; user-select: none;
-}
-.mesa-salva.ultima { background: var(--fita); color: var(--caneta); }
+.chip-salvo { max-width: 100%; min-height: 44px; padding: 8px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-radius: 10px; background: var(--feltro-2); color: var(--marfim); -webkit-user-select: none; user-select: none; }
+.chip-salvo.ativo { background: var(--marfim); color: var(--feltro); font-weight: 700; }
+.mesa-salva { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 8px 16px; margin-top: 8px; text-align: left; border: 0; border-radius: 12px; background: var(--feltro-2); color: var(--marfim); -webkit-user-select: none; user-select: none; }
+.mesa-salva.ultima { background: var(--marfim); color: var(--feltro); }
 .mesa-salva:disabled { opacity: .5; }
-.mesa-salva .ms-txt { flex: 1; min-width: 0; line-height: 1.3; }
+.mesa-salva .ms-txt { flex: 1; min-width: 0; line-height: 1.25; }
 .mesa-salva b, .mesa-salva small { display: block; }
-.mesa-salva small { font-size: .85rem; opacity: .8; }
-.auto-conexao { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 4px 14px; border-radius: 4px; background: var(--poco); }
+.mesa-salva b { font: 600 1.25rem/1.25 var(--nome); font-variant-numeric: lining-nums; }
+.mesa-salva small { font-size: .95rem; opacity: .8; }
+.auto-conexao { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
 .auto-conexao #auto-texto { flex: 1; }
-.giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #56676f; border-top-color: var(--ambar); animation: girar .8s linear infinite; }
+.giro { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--linha); border-top-color: var(--latao); animation: girar .8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
 /* ---------- Ponte para iPhones (ponte.js) ---------- */
 .pt-qr { max-width: 280px; margin: 0 auto; }
-.pt-qr svg { display: block; width: 100%; height: auto; }
-.pt-end { margin: 10px 0 0; text-align: center; font-size: .95rem; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.pt-quem { margin: 12px 0; padding: 12px; border-radius: 4px; background: var(--poco); text-align: center; font-weight: 600; }
-.pt-nome { display: flex; justify-content: space-between; align-items: center; min-height: 60px; margin-top: 8px; text-align: left; }
-.pt-nome small { color: var(--tinta-2); font-size: .9rem; font-weight: 500; }
+.pt-qr svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.pt-end { margin: 10px 0 0; text-align: center; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.pt-quem { margin: 12px 0; text-align: center; font-weight: 700; }
+.pt-nome { display: flex; justify-content: space-between; align-items: center; min-height: 64px; margin-top: 8px; text-align: left; }
+.pt-nome b { font: 600 1.3rem/1.2 var(--nome); }
+.pt-nome small { color: var(--apoio); font-size: 1rem; font-weight: 500; }

@@ -23,11 +23,9 @@ const Telas = (() => {
   const doAux = (campo) => mesa.chavesDoMasterAux(Number(retornoAtual.aux), campo);
   const ler = (campo, padrao) => est(doAux(campo)[0], padrao);
   const por = (campo, v) => doAux(campo).forEach((k) => mesa.enfileirar(k, v));
-  const db = (x) => (x > 0.04 ? '+' : '') + (Math.abs(x) < 0.05 ? '0' : x.toFixed(1));
+  const num = (x, casas) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(casas).replace('.', ',');
+  const db = (x) => (Math.abs(x) < 0.05 ? '0' : (x > 0 ? '+' : '') + num(x, 1));
   const livre = (fn) => (...a) => { if (travado) return avisarTrava(); fn(...a); };
-
-  // Cor da capa por função, como nas mesas de verdade. Sem cor: capa clara.
-  const CAPA = { vermelha: '#c4473a', amarela: '#d9a63a', azul: '#5b93b8' };
 
   /* ---------- Abas ---------- */
   function montar() {
@@ -128,7 +126,7 @@ const Telas = (() => {
       mudar: (p) => { chaves.forEach((k) => mesa.enfileirar(k, esc.pos(faixa.ler(p)))); if (extra.depois) extra.depois(); },
     }, extra));
   }
-  const marcasDe = (faixa, lista, fmt) => lista.map((x) => [faixa.pos(x), fmt ? fmt(x) : (x > 0 ? '+' : '') + x]);
+  const marcasDe = (faixa, lista, fmt) => lista.map((x) => [faixa.pos(x), fmt ? fmt(x) : (x > 0 ? '+' : '') + String(x).replace('-', '−')]);
 
   // Botão liga/desliga. o = { chaves, ligado() , mudar(novo) }
   function chaveLiga(nome, o) {
@@ -178,22 +176,16 @@ const Telas = (() => {
   function telaSom(p) {
     if (!temTom()) { p.append(mk('p', 'tl-aviso', 'Esta mesa não informou o equalizador deste retorno.')); return; }
     p.append(titulo('Som do meu fone', 'Muda só o seu retorno. O som da igreja continua igual.'));
-    const curva = svg(310, 80, 'tl-curva');
-    traco(curva, 'path', { d: 'M0 40H310', class: 'zero' });
-    const area = traco(curva, 'path', { class: 'area' }), linha = traco(curva, 'path', { class: 'linha' });
-    p.append(curva);
+    // Uma corda só, presa nas três capas: entorta junto com os faders.
+    const curva = svg(300, 100, 'tl-corda'), linha = traco(curva, 'path', {});
     const faixa = Escala.linear(-Tom.MAX, Tom.MAX);
     let ini = null, valores = lerTom();
     const pintarCurva = () => {
-      const b = bandasDaMesa((c) => doAux(c)[0]);
-      const pts = b.map((x, i) => [5 + i * 10, 40 - x * 2.5]);
-      // curva macia passando pelo meio de cada par de pontos
-      let d = `M${pts[0]}`; for (let i = 1; i < pts.length; i++) d += `Q${pts[i - 1]} ${(pts[i - 1][0] + pts[i][0]) / 2},${(pts[i - 1][1] + pts[i][1]) / 2}`;
-      d += `L${pts[30]}`;
-      linha.setAttribute('d', d); area.setAttribute('d', d + 'L305,40L5,40Z');
+      const [g, m, a] = valores.map((v) => 100 - faixa.pos(v) * 100);
+      linha.setAttribute('d', `M0 ${g}H50C100 ${g} 100 ${m} 150 ${m}S200 ${a} 250 ${a}H300`);
     };
-    const fs = [['Grave', 'bumbo, baixo', CAPA.vermelha], ['Médio', 'voz, violão', CAPA.amarela], ['Agudo', 'pratos, brilho', CAPA.azul]].map(([nome, dica, cor], k) => faderV({
-      nome, dica, cor, centro: 0.5, padrao: 0.5, marcas: marcasDe(faixa, [10, 5, 0, -5, -10]),
+    const fs = [['Grave', 'bumbo, baixo'], ['Médio', 'voz, violão'], ['Agudo', 'pratos, brilho']].map(([nome, dica], k) => faderV({
+      nome, dica, centro: 0.5, padrao: 0.5, marcas: marcasDe(faixa, [10, 5, 0, -5, -10]),
       ler: () => faixa.pos(valores[k]), texto: (x) => db(faixa.ler(x)),
       pegar: () => { const l = inicioDoTom(); ini = { lados: l, de: l[0].tom }; },
       mudar: (x) => {
@@ -202,7 +194,9 @@ const Telas = (() => {
         moverTom(ini.lados, ini.de, para); pintarCurva(); marcarAlterada();
       },
     }));
-    p.append(grupo(fs, 'tres'));
+    const g = grupo(fs, 'tres'); g.append(curva); p.append(g);
+    const encaixar = () => { const c = fs[0].el.querySelector('.fv-trilho'), b = c.parentNode; curva.style.top = b.offsetTop + c.offsetTop + 'px'; curva.style.height = c.offsetHeight + 'px'; };
+    encaixar(); if (window.ResizeObserver) new ResizeObserver(encaixar).observe(g);
     porChave.tom = () => { valores = lerTom(); fs.forEach((f) => f.atualizar()); pintarCurva(); };
     pintarCurva();
     p.append(botoes(PRONTOS_TOM.map(([n, v]) => [n, () => { definirTom(v); valores = v.slice(); fs.forEach((f, k) => f.mostrar(faixa.pos(v[k]))); pintarCurva(); marcarAlterada(); }])));
@@ -220,7 +214,7 @@ const Telas = (() => {
   /* =====================================================================
      EFEITOS — quanto de cada efeito entra no meu retorno
      ===================================================================== */
-  const marcasFader = () => [10, 0, -10, -20, -40].map((d) => [dbParaFader(d), (d > 0 ? '+' : '') + d]);
+  const marcasFader = () => [10, 0, -10, -20, -40].map((d) => [dbParaFader(d), (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d)]);
   function telaEfeitos(p) {
     const aux = Number(retornoAtual.aux), canais = retornoAtual.canais || [];
     const liberado = (n) => mesa.tecnico || canais.includes('f.' + n) || (retornoTemReverb(retornoAtual) && fxReverb() === n);
@@ -274,7 +268,7 @@ const Telas = (() => {
     por('dyn.attack', Escala.ataque.pos(c.ataque)); por('dyn.release', Escala.soltura.pos(c.soltura));
     por('dyn.outgain', Escala.saida.pos(0)); por('dyn.softknee', 1); por('dyn.bypass', 0);
   }
-  const ms = (x) => (x < 10 ? x.toFixed(1) : Math.round(x)) + ' ms';
+  const ms = (x) => (x > 0 && x < 10 ? num(x, 1) : Math.round(x)) + ' ms';
   function telaProtecao(p) {
     if (mesa.estado[doAux('dyn.threshold')[0]] == null) { p.append(mk('p', 'tl-aviso', 'Esta mesa não informou o compressor deste retorno.')); return; }
     p.append(titulo('Proteção de ouvido', 'Segura os picos do retorno de ' + (retornoAtual.nome || 'AUX ' + retornoAtual.aux) + '.'));
@@ -310,10 +304,10 @@ const Telas = (() => {
     const L = Escala.linear(-40, 0), R = Escala.log(1, 20), A = Escala.log(1, 100), S = Escala.log(30, 1000), G = Escala.linear(-12, 6);
     const campo = (nome, c, esc, faixa, unid, marcas, extra) => faderDaMesa(nome, doAux(c), esc, faixa, unid, marcas, Object.assign({ depois: pintar }, extra));
     const fs = [
-      campo('Limite', 'dyn.threshold', Escala.limiar, L, (x) => x.toFixed(1), marcasDe(L, [0, -10, -20, -30, -40]), { dica: 'segura em', cor: CAPA.vermelha }),
-      campo('Força', 'dyn.ratio', Escala.razao, R, (x) => (x > 50 ? '∞' : x.toFixed(1)) + ':1', marcasDe(R, [20, 8, 4, 2, 1], String), { dica: 'razão', cor: CAPA.vermelha }),
-      campo('Ataque', 'dyn.attack', Escala.ataque, A, ms, marcasDe(A, [100, 30, 10, 3, 1], String), { dica: 'entra em', cor: CAPA.azul }),
-      campo('Soltura', 'dyn.release', Escala.soltura, S, ms, marcasDe(S, [1000, 300, 100, 30], (x) => x === 1000 ? '1 s' : String(x)), { dica: 'volta em', cor: CAPA.azul }),
+      campo('Limite', 'dyn.threshold', Escala.limiar, L, (x) => num(x, 0) + ' dB', marcasDe(L, [0, -10, -20, -30, -40]), { dica: 'segura em' }),
+      campo('Força', 'dyn.ratio', Escala.razao, R, (x) => (x > 50 ? '∞' : num(x, 1).replace(',0', '')) + ':1', marcasDe(R, [20, 8, 4, 2, 1], String), { dica: 'razão' }),
+      campo('Ataque', 'dyn.attack', Escala.ataque, A, ms, marcasDe(A, [100, 30, 10, 3, 1], String), { dica: 'entra em' }),
+      campo('Soltura', 'dyn.release', Escala.soltura, S, ms, marcasDe(S, [1000, 300, 100, 30], (x) => x === 1000 ? '1 s' : String(x)), { dica: 'volta em' }),
       campo('Nível', 'dyn.outgain', Escala.saida, G, db, marcasDe(G, [6, 0, -6, -12]), { dica: 'saída', centro: G.pos(0), padrao: G.pos(0) }),
     ];
     function refazer() { fs.forEach((f) => f.atualizar()); liga.classList.toggle('sel', protecaoLigada()); liga.setAttribute('aria-pressed', protecaoLigada()); pintar(); }
@@ -340,9 +334,9 @@ const Telas = (() => {
     const T = Escala.linear(-90, -20), S = Escala.log(5, 2000), D = Escala.linear(0, 100);
     const seg = { ler: (v) => v * 1000, pos: (x) => x / 1000 };   // a mesa guarda o atraso em segundos
     p.append(grupo([
-      faderDaMesa('Gate', doAux('gate.thresh'), Escala.limiar, T, (x) => (x <= -89.5 ? 'desl.' : x.toFixed(0) + ' dB'), marcasDe(T, [-20, -40, -60, -80]), { dica: 'corta o ruído', cor: CAPA.amarela, padrao: 0 }),
-      faderDaMesa('Fecha em', doAux('gate.release'), Escala.solturaGate, S, ms, marcasDe(S, [2000, 500, 100, 20, 5], String), { dica: 'tempo do gate', cor: CAPA.amarela }),
-      faderDaMesa('Atraso', doAux('delay'), seg, D, ms, marcasDe(D, [100, 75, 50, 25, 0], String), { dica: 'delay da saída', cor: CAPA.azul, padrao: 0 }),
+      faderDaMesa('Gate', doAux('gate.thresh'), Escala.limiar, T, (x) => (x <= -89.5 ? 'desl.' : num(x, 0) + ' dB'), marcasDe(T, [-20, -40, -60, -80]), { dica: 'corta o ruído', padrao: 0 }),
+      faderDaMesa('Fecha em', doAux('gate.release'), Escala.solturaGate, S, ms, marcasDe(S, [2000, 500, 100, 20, 5], String), { dica: 'tempo do gate' }),
+      faderDaMesa('Atraso', doAux('delay'), seg, D, ms, marcasDe(D, [100, 75, 50, 25, 0], String), { dica: 'delay da saída', padrao: 0 }),
     ], 'tres'));
     const cs = mk('div', 'tl-chaves');
     cs.append(chaveDaMesa('Equalizador', doAux('eq.bypass'), true), chaveDaMesa('Antimicrofonia', doAux('afs.enabled')), chaveDaMesa('Inverter fase', doAux('invert')));
