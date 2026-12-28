@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- viewport-fit=cover + user-scalable=no: o app ocupa a tela toda e não dá zoom sem querer -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#12261f">
+  <meta name="theme-color" content="#1b1c20">
   <title>Meu Retorno</title>
   <link rel="stylesheet" href="estilo.css">
   <link rel="stylesheet" href="salvos.css">
@@ -12,16 +12,19 @@
 </head>
 <body>
   <!-- Abertura animada do Um Só Corpo (19/12/2026), cada vez que o app abre -->
-  <!-- Desenhos do app. No código: icone('nome') -->
+  <!-- Desenhos do app: parte com traço do Lucide (licença ISC). No código: icone('nome') -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="ic-opcoes" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/><g class="cheio"><circle cx="16" cy="6" r="2.6"/><circle cx="8" cy="12" r="2.6"/><circle cx="14" cy="18" r="2.6"/></g></symbol>
-    <symbol id="ic-cadeado" viewBox="0 0 24 24"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="cheio" d="M5 11h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/></symbol>
-    <symbol id="ic-cadeado-aberto" viewBox="0 0 24 24"><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/><path class="cheio" d="M5 11h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/></symbol>
-    <symbol id="ic-tocar" viewBox="0 0 24 24"><path class="cheio" d="M8 5v14l11-7z"/></symbol>
-    <symbol id="ic-pausa" viewBox="0 0 24 24"><path class="cheio" d="M7 5h3v14H7zM14 5h3v14h-3z"/></symbol>
+    <symbol id="ic-opcoes" viewBox="0 0 24 24"><path class="cheio" fill-rule="evenodd" d="M10 2h4l.6 3 2 .9 2.7-1.6 2.7 2.8-1.6 2.6.8 2L24 12v0l-2.8 2.3-.8 2 1.6 2.6-2.7 2.8-2.7-1.6-2 .9L14 24h-4l-.6-3-2-.9-2.7 1.6L2 18.900l1.600-2.600-.8-2L0 12l2.800-.3.8-2L2 7.100l2.700-2.800 2.700 1.600 2-.9zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></symbol>
+    <symbol id="ic-cadeado" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><path class="cheio" d="M4 11h16v11H4z"/></symbol>
+    <symbol id="ic-cadeado-aberto" viewBox="0 0 24 24"><path d="M7 11V7a5 5 0 0 1 9.600-2"/><path class="cheio" d="M4 11h16v11H4z"/></symbol>
+    <symbol id="ic-tocar" viewBox="0 0 24 24"><path class="cheio" d="M7 4v16l14-8z"/></symbol>
+    <symbol id="ic-pausa" viewBox="0 0 24 24"><path class="cheio" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+    <symbol id="ic-nota" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="18" r="3"/></symbol>
     <symbol id="ic-fechar" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="ic-seta" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="ic-abaixo" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="ic-mais" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="ic-alfinete" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
   </svg>
 
   <script src="abertura.js"></script>
@@ -36,7 +39,6 @@
   <!-- ============ TELA 0: ENTRAR (e-mail e senha) ============ -->
   <section id="tela-login" class="tela">
     <header class="topo">
-      <svg class="cordas" viewBox="0 0 320 96" aria-hidden="true"><path d="M0 12H320M0 30H320M0 48H320M0 66H320M0 84H320"/><path class="solta" d="M0 12H236M0 30H150M0 48Q96 32 192 48Q96 64 0 48M0 66H92M0 84H268"/><g><rect x="232" y="3" width="8" height="18" rx="3"/><rect x="146" y="21" width="8" height="18" rx="3"/><rect x="188" y="39" width="8" height="18" rx="3"/><rect x="88" y="57" width="8" height="18" rx="3"/><rect x="264" y="75" width="8" height="18" rx="3"/></g></svg>
       <h1>Meu Retorno</h1>
       <p class="sub">Controle do seu fone ou monitor na Ui24R</p>
     </header>
@@ -177,22 +179,20 @@
   <!-- ============ TELA 3: O RETORNO DO MÚSICO ============ -->
   <section id="tela-mix" class="tela">
     <header class="mx-topo">
-      <button id="status-bolinha" class="bolinha" title="Conexão com a mesa" aria-label="Conexão com a mesa"></button>
-      <div class="mx-titulos">
-        <h1 id="mix-titulo">Meu retorno</h1>
-        <span id="mix-sub"></span>
-      </div>
-      <button id="mx-cena" class="mx-cena" title="Cenas do meu retorno">
-        <span>Cena</span><b id="mx-cena-nome">Nenhuma cena</b><svg class="ic" aria-hidden="true"><use href="#ic-abaixo"/></svg>
-      </button>
+      <button id="mx-cena" class="mx-cena" title="Cenas do meu retorno"><b id="mx-cena-nome">Sem cena</b></button>
       <button id="mx-rec" class="mx-ico mx-rec" title="Gravar o meu retorno">
-        <i class="mx-rec-ponto"></i><span id="mx-rec-tempo">Gravar</span>
+        <i class="mx-rec-ponto"></i><span id="mx-rec-tempo">REC</span>
       </button>
       <button id="mx-trava" class="mx-ico mx-trava" title="Travar a tela (toque) / destravar (segure)" aria-label="Travar a tela">
         <svg class="ic ic-aberto" aria-hidden="true"><use href="#ic-cadeado-aberto"/></svg><svg class="ic ic-fechado" aria-hidden="true"><use href="#ic-cadeado"/></svg>
       </button>
       <button id="mx-menu" class="mx-ico" title="Opções" aria-label="Opções"><svg class="ic" aria-hidden="true"><use href="#ic-opcoes"/></svg></button>
     </header>
+    <div class="mx-info">
+      <button id="status-bolinha" class="bolinha" title="Conexão com a mesa" aria-label="Conexão com a mesa"></button>
+      <h1 id="mix-titulo">Meu retorno</h1>
+      <span id="mix-sub"></span>
+    </div>
 
     <div id="aviso-reconectando" class="aviso-queda escondido">
       <span id="queda-texto">Conexão caiu… reconectando</span>
@@ -203,9 +203,12 @@
     <div id="aviso-treino" class="aviso-treino escondido">
       <button id="tr-tocar" class="tr-btn" title="Pausar / tocar"><svg class="ic" aria-hidden="true"><use href="#ic-pausa"/></svg></button>
       <span class="tr-txt"><b id="tr-titulo">Mesa de treino</b><small id="tr-musica">Música de treino</small></span>
-      <button id="tr-musica-btn" class="tr-btn" title="Trocar a música" >Trocar</button>
+      <button id="tr-musica-btn" class="tr-btn" title="Trocar a música" aria-label="Trocar a música"><svg class="ic" aria-hidden="true"><use href="#ic-nota"/></svg></button>
       <button id="tr-sair" class="tr-btn" title="Sair do treino">Sair</button>
     </div>
+
+    <!-- Régua de medidores: todos os canais de uma vez -->
+    <div id="mx-regua" class="mx-regua"></div>
 
     <!-- Canais um embaixo do outro (rola para cima/baixo) e o volume geral fixo embaixo -->
     <div id="mesa-area" class="mesa-area">

@@ -441,6 +441,6 @@ function faderParaDb(v) {
 
 function textoDb(v) {
   const db = faderParaDb(v);
-  if (db === -Infinity || db < -99) return '−∞';
-  return (db > 0 ? '+' : db < 0 ? '−' : '') + Math.abs(db).toFixed(1).replace('.', ',');
+  if (db === -Infinity || db < -99) return '-∞';
+  return (db > 0 ? '+' : '') + db.toFixed(1);
 }

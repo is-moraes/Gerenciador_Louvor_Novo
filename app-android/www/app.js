@@ -534,7 +534,8 @@ mostrarTela = function (id) {
 const CHAVE_PREFS = 'meuRetorno.prefs';
 function lerJson(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function gravarJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-let prefs = Object.assign({ tam: 'M', medidores: true, entrada: null }, lerJson(CHAVE_PREFS) || {});
+// pos: faders em pé, como na Ui24R, ou deitados (um canal embaixo do outro)
+let prefs = Object.assign({ tam: 'M', pos: 'pe', medidores: true, entrada: null }, lerJson(CHAVE_PREFS) || {});
 function salvarPrefs() { gravarJson(CHAVE_PREFS, prefs); }
 
 function chaveLocal() {
@@ -548,11 +549,11 @@ function carregarLocal() {
 }
 function salvarLocal() { gravarJson(chaveLocal(), local); }
 
-// Cor da corda de cada canal. O vermelho fica de fora: é a cor do mudo.
-const CORES = ['#cfa45c', '#f3ecdc', '#e2c94f', '#df8a52', '#e2a0a8', '#b9a3dc', '#83b4d6', '#93c47f'];
-const COR_PADRAO = { i: '#cfa45c', l: '#cfa45c', p: '#cfa45c', f: '#9fb8b0' };
+// Cores da Ui24R: laranja = canais, vermelho = linha, magenta = player, azul = efeitos.
+const CORES = ['#c8693a', '#c43d2f', '#b01c58', '#8a3fb4', '#2f76bd', '#1f8f8a', '#2f9a35', '#b5a02c'];
+const COR_PADRAO = { i: '#c8693a', l: '#c43d2f', p: '#b01c58', f: '#2f76bd' };
 // Quem já tinha escolhido uma cor na versão anterior fica com a mais parecida.
-const CORES_ANTIGAS = { '#29d9ec': '#83b4d6', '#3ddc97': '#93c47f', '#ffd166': '#e2c94f', '#ff9f43': '#df8a52', '#ff5d5d': '#df8a52', '#b48cff': '#b9a3dc', '#ff7ac6': '#e2a0a8', '#e9ecf1': '#f3ecdc' };
+const CORES_ANTIGAS = { '#29d9ec': '#1f8f8a', '#3ddc97': '#2f9a35', '#ffd166': '#b5a02c', '#ff9f43': '#c8693a', '#ff5d5d': '#c43d2f', '#b48cff': '#8a3fb4', '#ff7ac6': '#b01c58', '#e9ecf1': '#2f76bd' };
 
 /* ---------- Atalhos de tela ---------- */
 // Desenhos no começo do index.html (<symbol id="ic-...">)
@@ -616,6 +617,7 @@ function montarMix() {
   $('mix-sub').textContent = `AUX ${aux}${par ? '+' + par + ' (estéreo)' : ''} ${mesa.nomeDoCanal('a', aux)}, ${mesa.treino ? 'mesa simulada' : (mesa.modelo || '').toUpperCase() + ' ' + (Ponte.visitante ? 'pela ponte' : mesa.endereco)}`;
   const area = $('mesa-area');
   area.dataset.tam = prefs.tam;
+  area.dataset.pos = prefs.pos;
   area.classList.toggle('sem-medidor', !prefs.medidores);
 
   // Só os canais liberados pelo responsável pela mesa (os fixados pelo músico vêm primeiro)
@@ -661,6 +663,7 @@ function montarMix() {
       chavesValor: mesa.chavesDoMasterAux(aux, 'mix'), chavesMute: mesa.chavesDoMasterAux(aux, 'mute'),
     });
   }
+  montarRegua();
   atualizarCena();
   Telas.montar();
 }
@@ -804,6 +807,7 @@ function dbParaFader(db) {
   for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (faderParaDb(m) < db) a = m; else b = m; }
   return (a + b) / 2;
 }
+const MARCAS_DB = { P: [10, 0, -10, -30], M: [10, 0, -10, -20, -30, -50], G: [10, 5, 0, -5, -10, -20, -30, -50] };
 
 function textoPan(p) {
   const c = Math.round((p - 0.5) * 200);
@@ -811,10 +815,7 @@ function textoPan(p) {
   return (c < 0 ? 'E' : 'D') + Math.abs(c);
 }
 
-// Meia onda de corda vibrando: a volta inteira (clara) e três ventres (mais forte)
-const ONDA = '<svg viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q60 -10 120 10z"/><path d="M0 10Q20 -2 40 10Q60 -2 80 10Q100 -2 120 10z"/></svg>';
-
-// Cria uma faixa (nome, mudo, dB e o fader deitado na largura toda) e liga à mesa.
+// Cria uma faixa (nome, M, ajustes, dB e o fader deitado na largura toda) e liga à mesa.
 //
 // O fader SÓ se mexe quando você pega a "capa" (o botão do fader) e arrasta — e ele anda
 // junto com o dedo, sem pular. Encostar na trilha ou arrastar para cima/baixo não muda nada:
@@ -831,47 +832,50 @@ function criarFaixa(div, o) {
   };
 
   const cab = mk('div', 'fx-cab');
-  const nome = mk('button', 'nome');
+  const nome = mk('button', 'nome pe-nome');
   nome.append(mk('span', 'fx-nome-txt', o.titulo));
-  nome.insertAdjacentHTML('beforeend', icone('abaixo'));
-  if (!f.master) nome.setAttribute('aria-label', 'Ajustes de ' + o.titulo);
-  cab.append(nome);
   let panBtn = null, dimBtn = null;
   if (f.chavesPan) { panBtn = mk('button', 'fx-pan'); cab.append(panBtn); }
   if (f.master) { dimBtn = mk('button', 'fx-dim', 'Dim'); cab.append(dimBtn); }
   const mute = mk('button', 'mute', 'Mudo');
   cab.append(mute);
+  if (!f.master) { const aj = mk('button', 'fx-aj'); aj.innerHTML = icone('opcoes'); aj.title = 'Ajustes do canal'; aj.setAttribute('aria-label', 'Ajustes de ' + o.titulo); aj.onclick = () => abrirAjuste(f); cab.append(aj); }
   const db = mk('div', 'db');
   cab.append(db);
 
   const fader = mk('div', 'fader');
-  // A corda: vai do começo até a capa e vibra com o sinal. Metade de cima = lado esquerdo, de baixo = direito.
-  const corda = mk('div', 'corda'); corda.innerHTML = ONDA + ONDA;
+  const med = mk('div', 'medidor' + (f.master ? ' l' : '')); const medCapa = mk('i', 'med-capa'); med.append(medCapa);
+  fader.append(med);
+  if (f.master) { const medR = mk('div', 'medidor r'); f.medCapaR = mk('i', 'med-capa'); medR.append(f.medCapaR); fader.append(medR); }
   const escala = mk('div', 'escala');
   const trilho = mk('div', 'trilho');
-  const capa = mk('div', 'capa');
-  fader.append(escala, trilho, corda, capa);
-  div.append(cab, fader);
-  f.corda = corda;
+  const capa = mk('div', 'capa'); capa.append(mk('i'));
+  const regua = mk('div', 'med-num'); for (const d of [0, -10, -20, -30, -40, -50]) { const n = mk('span', '', String(d)); n.style.bottom = (d + 60) / 60 * 100 + '%'; regua.append(n); }
+  fader.append(regua, escala, trilho, capa);
+  div.append(cab, fader, nome);   // o nome fica no pé da faixa, como na mesa
+  f.medCapa = medCapa;
 
-  let arrastando = false, larguraCapa = 14;
-  const curso = () => Math.max(1, fader.clientWidth - larguraCapa);
+  // Em pé (como na Ui24R) o fader sobe e desce; deitado, anda para os lados. A conta é a mesma.
+  const emPe = prefs.pos !== 'deitado';
+  let arrastando = false, larguraCapa = 34;
+  const curso = () => Math.max(1, (emPe ? fader.clientHeight : fader.clientWidth) - larguraCapa);
   const posicionar = () => {
     const x = f.valor * curso();
-    capa.style.transform = `translateX(${x}px)`;
-    corda.style.width = Math.max(0, x) + 'px';
+    capa.style.transform = emPe ? `translateY(${-x}px)` : `translateX(${x}px)`;
   };
   const desenharEscala = () => {
-    larguraCapa = capa.offsetWidth || 14;
+    larguraCapa = (emPe ? capa.offsetHeight : capa.offsetWidth) || 34;
     fader.style.setProperty('--meia', (larguraCapa / 2) + 'px');
     escala.innerHTML = '';
-    const zero = mk('i');   // só a marca do 0 dB: o valor exato está escrito ao lado
-    zero.style.left = (larguraCapa / 2 + dbParaFader(0) * curso()) + 'px';
-    escala.append(zero);
+    for (const d of MARCAS_DB[prefs.tam] || MARCAS_DB.M) {
+      const m = mk('span', d === 0 ? 'zero' : '', d > 0 ? '+' + d : String(d));
+      m.style[emPe ? 'bottom' : 'left'] = (larguraCapa / 2 + dbParaFader(d) * curso()) + 'px';
+      escala.appendChild(m);
+    }
   };
-  const mostrarValor = (v) => { f.valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(f.valor); posicionar(); if (o.aoMostrar) o.aoMostrar(f); };
+  const mostrarValor = (v) => { f.valor = Math.min(1, Math.max(0, Number(v) || 0)); db.textContent = textoDb(f.valor) + (emPe && f.valor > 0 ? ' dB' : ''); posicionar(); if (o.aoMostrar) o.aoMostrar(f); };
   const mostrarMute = (m) => { f.mutado = !!m; div.classList.toggle('mutado', f.mutado); if (o.aoMostrar) o.aoMostrar(f); };
-  const mostrarPan = (p) => { f.pan = Math.min(1, Math.max(0, Number(p))); if (!isFinite(f.pan)) f.pan = 0.5; if (panBtn) panBtn.textContent = 'Pan ' + textoPan(f.pan); };
+  const mostrarPan = (p) => { f.pan = Math.min(1, Math.max(0, Number(p))); if (!isFinite(f.pan)) f.pan = 0.5; if (panBtn) { panBtn.style.setProperty('--pan', f.pan); panBtn.setAttribute('aria-label', 'Pan ' + textoPan(f.pan)); panBtn.dataset.txt = textoPan(f.pan); }; };
   f.mostrarValor = mostrarValor;
 
   mostrarValor(mesa.estado[f.chavesValor[0]] ?? 0);
@@ -899,19 +903,20 @@ function criarFaixa(div, o) {
   f.definirMute = (m) => { m = m ? 1 : 0; for (const chave of f.chavesMute) mesa.enviar(chave, m); mostrarMute(m); };
   f.definirPan = (p) => { if (!f.chavesPan) return; p = Math.round(Math.min(1, Math.max(0, p)) * 1000) / 1000; for (const chave of f.chavesPan) mesa.enviar(chave, p); mostrarPan(p); };
 
+  const eixo = (e) => (emPe ? -e.clientY : e.clientX);
   let xInicio = 0, vInicio = 0, idToque = null, timerSoltar = null;
   capa.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (travado) return avisarTrava();
     idToque = e.pointerId;
     try { capa.setPointerCapture(e.pointerId); } catch (x) {}
-    xInicio = e.clientX; vInicio = f.valor;
+    xInicio = eixo(e); vInicio = f.valor;
     arrastando = true; clearTimeout(timerSoltar);
     div.classList.add('mexendo');
   });
   capa.addEventListener('pointermove', (e) => {
     if (!arrastando || e.pointerId !== idToque) return;
-    const v = Math.round(Math.min(1, Math.max(0, vInicio + (e.clientX - xInicio) / curso())) * 1000) / 1000;
+    const v = Math.round(Math.min(1, Math.max(0, vInicio + (eixo(e) - xInicio) / curso())) * 1000) / 1000;
     if (v === f.valor) return;
     mostrarValor(v);
     enviarSuave(v);
@@ -952,12 +957,19 @@ function nivelMedidor(v) {
   return Math.max(0, Math.min(1, (db + 60) / 60));   // mostra de -60 a 0 dB
 }
 function suavizar(atual, alvo) { return alvo > atual ? alvo : atual * 0.88 + alvo * 0.12; }
-function desenharMedidor(capa, nv) { capa.style.transform = `scaleX(${(1 - nv).toFixed(3)})`; }
-function vibrar(corda, l, r) {
-  corda.children[0].style.transform = `scaleY(${l.toFixed(3)})`;
-  corda.children[1].style.transform = `scaleY(${(-r).toFixed(3)})`;
-  corda.classList.toggle('alto', Math.max(l, r) > 0.95);   // a 3 dB de estourar
+function desenharMedidor(capa, nv, deitado = prefs.pos === 'deitado') { capa.style.transform = `scale${deitado ? 'X' : 'Y'}(${(1 - nv).toFixed(3)})`; }
+
+/* Régua de medidores, como a da Ui24R: mostra todos os canais de uma vez; tocar num deles leva até ele. */
+function montarRegua() {
+  $('mx-regua').replaceChildren(...faixas.map((f, i) => {
+    const b = mk('button', ''), m = mk('i', 'rg-med'); f.regua = mk('i', 'med-capa'); m.append(f.regua);
+    b.append(m, mk('span', '', f.reverb ? 'RV' : String(i + 1))); b.style.setProperty('--cor', f.el.style.getPropertyValue('--cor'));
+    b.setAttribute('aria-label', 'Ir para ' + f.titulo);
+    b.onclick = () => { Telas.abrir('canais'); f.el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); };
+    return b;
+  }));
 }
+$('mix-canais').addEventListener('wheel', (e) => { if (prefs.pos !== 'deitado' && !e.deltaX) { $('mix-canais').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 function iniciarMedidores() {
   if (loopVu) return;
   const passo = () => {
@@ -965,13 +977,14 @@ function iniciarMedidores() {
     if (prefs.medidores) {
       for (const f of faixas) {
         const nv = suavizar(f.nv, nivelMedidor(mesa.sinalDoCanal(f.tipo, f.numero)));
-        if (Math.abs(nv - f.nv) > 0.004 || (nv === 0 && f.nv !== 0)) { f.nv = nv < 0.004 ? 0 : nv; vibrar(f.corda, f.nv, f.nv); }
+        if (Math.abs(nv - f.nv) > 0.004 || (nv === 0 && f.nv !== 0)) { f.nv = nv < 0.004 ? 0 : nv; desenharMedidor(f.medCapa, f.nv); f.regua.style.transform = `scaleY(${(1 - f.nv).toFixed(3)})`; }
       }
       if (faixaMaster) {
         const [l, r] = mesa.sinalDoAux(Number(retornoAtual.aux));
         faixaMaster.nv = suavizar(faixaMaster.nv, nivelMedidor(l));
         faixaMaster.nvR = suavizar(faixaMaster.nvR, nivelMedidor(r));
-        vibrar(faixaMaster.corda, faixaMaster.nv, faixaMaster.nvR);
+        desenharMedidor(faixaMaster.medCapa, faixaMaster.nv);
+        desenharMedidor(faixaMaster.medCapaR, faixaMaster.nvR);
       }
     }
     loopVu = requestAnimationFrame(passo);
@@ -1054,9 +1067,10 @@ function marcarAlterada() {
 }
 function atualizarCena() {
   const el = $('mx-cena-nome');
-  if (!local || !local.cenaAtiva) { el.textContent = local && local.cenas.length ? 'Escolher cena' : 'Nenhuma cena'; $('mx-cena').classList.remove('alterada'); return; }
-  el.textContent = local.cenaAtiva + (local.cenaAlterada ? ' (alterada)' : '');
+  if (!local || !local.cenaAtiva) { el.textContent = local && local.cenas.length ? 'Escolher cena' : 'Sem cena'; $('mx-cena').classList.remove('alterada'); return; }
+  el.textContent = '* ' + local.cenaAtiva + ' *';
   $('mx-cena').classList.toggle('alterada', !!local.cenaAlterada);
+  $('mx-cena').title = local.cenaAlterada ? 'Cena alterada depois de aplicada' : 'Cenas do meu retorno';
 }
 function abrirCenas() {
   abrirFolha('Cenas do meu retorno', (c) => {
@@ -1173,7 +1187,7 @@ function abrirAjuste(f) {
       const b = mk('button', 'aj-cor' + (cor === atual ? ' sel' : ''));
       b.style.background = cor;
       b.title = 'Usar esta cor';
-      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); f.el.classList.add('colorida'); abrirAjuste(f); };
+      b.onclick = () => { local.cores[f.id] = cor; salvarLocal(); f.el.style.setProperty('--cor', cor); f.el.classList.add('colorida'); montarRegua(); abrirAjuste(f); };
       cores.append(b);
     }
     c.append(cores);
@@ -1190,6 +1204,14 @@ function abrirAjuste(f) {
 /* ---------- Menu de opções (opções do retorno) ---------- */
 function abrirOpcoes() {
   abrirFolha('Opções', (c) => {
+    c.append(mk('h3', 'aj-tit', 'Faders'));
+    const pos = mk('div', 'seg');
+    for (const [v, rot] of [['pe', 'Em pé, como na mesa'], ['deitado', 'Deitados']]) {
+      const b = mk('button', prefs.pos === v ? 'sel' : '', rot);
+      b.onclick = () => { prefs.pos = v; salvarPrefs(); montarMix(); abrirOpcoes(); };
+      pos.append(b);
+    }
+    c.append(pos);
     c.append(mk('h3', 'aj-tit', 'Tamanho das faixas'));
     const tam = mk('div', 'seg');
     for (const [v, rot] of [['P', 'Compacto'], ['M', 'Médio'], ['G', 'Grande']]) {
@@ -1200,7 +1222,7 @@ function abrirOpcoes() {
     c.append(tam);
     c.append(mk('p', 'dica', 'Compacto mostra mais canais na tela; Grande deixa o fader maior e mais fácil de pegar.'));
 
-    const med = mk('button', 'btn grande', prefs.medidores ? 'Cordas vibram com o som: ligado' : 'Cordas vibram com o som: desligado');
+    const med = mk('button', 'btn grande', prefs.medidores ? 'Medidores de sinal: ligados' : 'Medidores de sinal: desligados');
     med.onclick = () => { prefs.medidores = !prefs.medidores; salvarPrefs(); $('mesa-area').classList.toggle('sem-medidor', !prefs.medidores); abrirOpcoes(); };
     c.append(med);
 
@@ -1249,7 +1271,7 @@ let timerRec = null;
 function atualizarBotaoRec() {
   const b = $('mx-rec');
   b.classList.toggle('gravando', Gravador.gravando);
-  $('mx-rec-tempo').textContent = Gravador.gravando ? tempoTexto(Gravador.tempo()) : 'Gravar';
+  $('mx-rec-tempo').textContent = Gravador.gravando ? tempoTexto(Gravador.tempo()) : 'REC';
 }
 function nomeDaGravacao() {
   const r = retornoAtual || {};
@@ -1345,7 +1367,7 @@ function abrirGravacao() {
       const n = Gravador.nivel();
       const alvo = n.pico > 0 ? Math.max(0, Math.min(1, (20 * Math.log10(n.pico) + 60) / 60)) : 0;
       nv = suavizar(nv, alvo);
-      desenharMedidor(medCapa, nv);
+      desenharMedidor(medCapa, nv, true);
       if (n.pico > 0.98) { pico = 1; picoEm = Date.now(); }
       else if (Date.now() - picoEm > 1500) pico = 0;
       alerta.textContent = pico ? 'Sinal alto demais (vai distorcer): abaixe o volume da saída que entra no celular.' : (alerta.textContent.startsWith('Sinal alto') ? '' : alerta.textContent);
@@ -1362,7 +1384,7 @@ let audioTocando = null;
 function abrirGravacoes() {
   abrirFolha('Minhas gravações', (c) => {
     const lista = Gravador.lista();
-    if (!lista.length) { c.append(mk('p', 'dica', 'Nenhuma gravação ainda. Toque em Gravar, no alto da tela do retorno, para gravar.')); return; }
+    if (!lista.length) { c.append(mk('p', 'dica', 'Nenhuma gravação ainda. Toque em REC, no alto da tela do retorno, para gravar.')); return; }
     c.append(mk('p', 'dica', 'Ficam guardadas neste celular. Use "Enviar" para mandar pelo WhatsApp, salvar no Drive etc.'));
     const ul = mk('div', 'fl-lista');
     for (const g of lista) {
