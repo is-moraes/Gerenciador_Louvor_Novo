@@ -594,6 +594,34 @@ body[data-theme="claro"] .cx-c{color:#e8590c}
 .player-spotify-toggle:hover{background:#1db954;color:#fff}
 .player-spotify-toggle.disabled{opacity:.25;pointer-events:none}
 
+/* ══ MINIPLAYER (29/12/2026): o vídeo continua num canto e o portal fica livre para usar ══
+   Só muda o CSS do próprio player: o iframe não sai do lugar, senão o vídeo recomeçaria. */
+.mini-min{display:inline-flex;align-items:center;gap:.45rem;min-width:40px;height:40px;margin-left:-.5rem;padding:0 .6rem;border:none;border-radius:10px;background:none;color:#f0f0f0;font-size:.82rem;font-weight:700;cursor:pointer;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.mini-min:hover{background:rgba(255,255,255,.1)}
+.mini-min:focus-visible,.mini-h button:focus-visible,.mini-c button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.player-header{gap:.5rem}
+.player-header-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.player-close{flex-shrink:0}
+.mini-h,.mini-c{display:none}
+.player-overlay.mini,.yt-modal-overlay.mini{z-index:400;padding:0;background:none;pointer-events:none}
+.player-overlay.mini .player-box,.yt-modal-overlay.mini .yt-modal-box{position:fixed;width:min(260px,calc(100vw - 24px));max-width:none;max-height:none;border-radius:14px;border-color:rgba(255,255,255,.16);background:#1a1a1a;box-shadow:0 8px 26px rgba(0,0,0,.45);pointer-events:auto;transform:none}
+.player-overlay.mini .player-box.arrasta,.yt-modal-overlay.mini .yt-modal-box.arrasta{transition:none}
+.mini .player-header,.mini .player-now,.mini .player-controls,.mini .player-list,.mini .yt-modal-header{display:none}
+.mini .mini-h{display:flex;align-items:center;height:44px;touch-action:none;cursor:grab}
+.mini .arrasta .mini-h{cursor:grabbing}
+.mini .mini-c{display:flex;justify-content:space-around;height:48px}
+.mini-h button,.mini-c button{height:100%;min-width:44px;border:none;background:none;color:#f0f0f0;font-size:.95rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mini-h button:hover,.mini-c button:hover{background:rgba(255,255,255,.1)}
+.mini-h .mini-t{flex:1;min-width:0;padding:0 .2rem 0 .8rem;font-size:.82rem;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:inherit}
+.mini-c button{flex:1;font-size:1.05rem}
+.mini-c button:disabled{opacity:.35;cursor:default;background:none}
+/* com a cifra aberta o vídeo fica por cima dela, para tocar acompanhando */
+body.mini-alto .player-overlay.aberto,body.mini-alto .yt-modal-overlay.aberto{z-index:3050}
+@media(max-width:899px){body.com-mini .wrap{padding-bottom:calc(6.5rem + 236px)}}
+@media(min-width:900px){.player-overlay.mini .player-box,.yt-modal-overlay.mini .yt-modal-box{width:340px}}
+@media(max-width:480px){html.app-nativo .player-header-title,.so-largo{display:none}}
+@media (prefers-reduced-motion:reduce){.player-box,.yt-modal-box{transition:none}}
+
 /* playlist */
 .player-list{overflow-y:auto;max-height:200px;padding:.5rem}
 .player-track{display:flex;align-items:center;gap:.7rem;padding:.55rem .7rem;border-radius:10px;cursor:pointer;transition:background .15s;-webkit-tap-highlight-color:transparent}
@@ -2536,7 +2564,7 @@ function pararMetro(){
   var nu = document.getElementById('mtNucleo'); if(nu){ nu.style.setProperty('--p', 0); nu.classList.remove('forte'); }
   var b = document.getElementById('mtBatida'); if(b) b.textContent = '–';
 }
-function toggleMetro(){ if(MT.tocando || MT.iniciando) pararMetro(); else iniciarMetro(); }
+function toggleMetro(){ if(MT.tocando || MT.iniciando) pararMetro(); else { miniPausar(); iniciarMetro(); } }
 /* troca andamento/compasso/som sem parar: o novo compasso entra exatamente na próxima batida */
 function mtReagendar(doComeco){
   if(!MT.tocando) return;
@@ -2799,6 +2827,7 @@ function padTela(){
 }
 function padTocar(){
   if(!PAD.info) return;
+  miniPausar();
   if(typeof SEQ !== 'undefined' && (SEQ.tocando || SEQ.carregando)) seqParar(1);
   var ctx = padMontar();
   var vai = function(){
@@ -3051,6 +3080,7 @@ function seqMinistrar(){
 function seqPassoContagem(){ return 60 / SEQ.bpm * (SEQ.ac.c === '6/8' ? 3 : 1); }
 function seqTocar(l, contar){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
+  miniPausar();
   var ctx = padMontar();
   if(PAD.tocando && !contar) padParar(1);
   SEQ.sel = l; SEQ.carregando = true; padTela();
@@ -3287,6 +3317,7 @@ var _treinoYtPlayer = null;
 var _treinoVideoVisivel = true;
 
 function abrirTreino(ytUrl, cifraUrl, titulo, m){
+  miniPausar();
   cifraUrl=linkOk(cifraUrl);
   document.getElementById('treinoTitulo').textContent = titulo || 'Treino';
   document.getElementById('treinoCifraExt').href = cifraUrl || '#';
@@ -3675,6 +3706,74 @@ var _playerTocando = false;
 })();
 window.onYouTubeIframeAPIReady = function(){ _ytApiPronta = true; };
 
+/* ══ MINIPLAYER: minimizar o Tocar Tudo ou o vídeo avulso e continuar usando o portal ══ */
+var MINI_IDS=['playerOverlay','ytModalOverlay'], _miniCanto='bd', _miniArrastou=0;
+try{ _miniCanto=/^[bc][de]$/.test(localStorage.getItem('usc_mini_canto')||'')?localStorage.getItem('usc_mini_canto'):'bd'; }catch(e){}
+function miniTem(id,c){ var o=document.getElementById(id); return !!o&&o.classList.contains(c); }
+function miniAtivo(){ return MINI_IDS.filter(function(id){ return miniTem(id,'aberto')&&miniTem(id,'mini'); })[0]||''; }
+function miniCaixa(id){ return document.querySelector('#'+id+' .player-box,#'+id+' .yt-modal-box'); }
+/* a página só rola se nenhuma janela estiver ocupando a tela */
+function miniRolagem(){
+  var cheia=MINI_IDS.some(function(id){ return miniTem(id,'aberto')&&!miniTem(id,'mini'); })||
+    ['cxOverlay','cifraModalOverlay','padOverlay','metroOverlay','treinoOverlay','mtOverlay'].some(function(id){ return miniTem(id,'aberto'); })||!!document.querySelector('.ua-ov.aberto');
+  document.body.style.overflow=cheia?'hidden':'';
+}
+function miniEntrar(id){ document.getElementById(id).classList.add('mini'); if(id==='ytModalOverlay') fecharYtMore(); miniTela(); }
+function miniSair(id){
+  if(Date.now()-_miniArrastou<250) return;   /* soltou o arraste em cima do título: não é toque */
+  document.getElementById(id).classList.remove('mini'); miniTela();
+}
+function miniTela(){
+  var at=miniAtivo(), alto=miniTem('cxOverlay','aberto')||miniTem('cifraModalOverlay','aberto');
+  document.body.classList.toggle('com-mini',!!at);
+  document.body.classList.toggle('mini-alto',alto);
+  MINI_IDS.forEach(function(id){
+    var c=miniCaixa(id).style; c.transform='';
+    if(id!==at){ c.left=c.right=c.top=c.bottom=''; return; }
+    var nav=document.querySelector('.bnav'), topo=document.querySelector('.topbar'), cb=document.querySelector('#cxOverlay .cx-body');
+    var seguro='var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))';
+    var baixo=alto?'calc(12px + '+seguro+')':(nav.offsetHeight?nav.offsetHeight+10:20)+'px';
+    var cima=(miniTem('cxOverlay','aberto')&&cb?Math.round(cb.getBoundingClientRect().top)+8:alto?72:topo.offsetHeight+6)+'px';
+    c.top=_miniCanto[0]==='c'?cima:'auto'; c.bottom=_miniCanto[0]==='b'?baixo:'auto';
+    c.left=_miniCanto[1]==='e'?'12px':'auto'; c.right=_miniCanto[1]==='d'?'12px':'auto';
+  });
+  miniRolagem();
+}
+/* outro som vai tocar (Pad, Sequenciador, metrônomo, Treinar, Multitrack): o vídeo pausa */
+function miniPausar(){
+  if(miniTem('playerOverlay','aberto')&&_ytPlayer&&_ytPlayer.pauseVideo) try{ _ytPlayer.pauseVideo(); }catch(e){}
+  if(miniTem('ytModalOverlay','aberto')) try{ document.getElementById('ytIframe').contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}','https://www.youtube.com'); }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',function(){
+  ['cxOverlay','cifraModalOverlay'].forEach(function(id){
+    var o=document.getElementById(id); if(o) new MutationObserver(function(){ if(miniAtivo()||document.body.classList.contains('mini-alto')||miniTem(id,'aberto')) miniTela(); }).observe(o,{attributes:true,attributeFilter:['class']});
+  });
+  window.addEventListener('resize',function(){ if(miniAtivo()) miniTela(); });
+  /* arrastar pela barra do título: ao soltar, encosta no canto mais perto */
+  MINI_IDS.forEach(function(id){
+    var cx=miniCaixa(id), h=cx.querySelector('.mini-h'), ini=null, mexeu=false;
+    h.addEventListener('pointerdown',function(e){ if(e.button) return; ini={x:e.clientX,y:e.clientY,p:e.pointerId}; mexeu=false; try{ (e.target.closest('button')||h).setPointerCapture(e.pointerId); }catch(x){} });
+    h.addEventListener('pointermove',function(e){
+      if(!ini||e.pointerId!==ini.p) return;
+      var dx=e.clientX-ini.x, dy=e.clientY-ini.y;
+      if(!mexeu){ if(Math.abs(dx)+Math.abs(dy)<8) return; mexeu=true; cx.classList.add('arrasta'); }
+      cx.style.transform='translate('+dx+'px,'+dy+'px)';
+    });
+    function solta(e){
+      if(!ini||e.pointerId!==ini.p) return; ini=null; if(!mexeu) return;
+      var r0=cx.getBoundingClientRect();
+      _miniArrastou=Date.now();
+      _miniCanto=(r0.top+r0.height/2<window.innerHeight/2?'c':'b')+(r0.left+r0.width/2<window.innerWidth/2?'e':'d');
+      try{ localStorage.setItem('usc_mini_canto',_miniCanto); }catch(x){}
+      miniTela();
+      var r1=cx.getBoundingClientRect();   /* desliza de onde soltou até o canto */
+      cx.style.transform='translate('+(r0.left-r1.left)+'px,'+(r0.top-r1.top)+'px)'; void cx.offsetWidth;
+      cx.classList.remove('arrasta'); cx.style.transform='translate(0,0)';
+    }
+    h.addEventListener('pointerup',solta); h.addEventListener('pointercancel',solta);
+  });
+});
+
 /* montar lista a partir do repertório atual e abrir */
 function abrirPlayerSequencial(repertorio, inicioMusica){
   _playerLista = [];
@@ -3699,8 +3798,10 @@ function abrirPlayerSequencial(repertorio, inicioMusica){
   if(_playerIdx < 0) _playerIdx = _playerLista.findIndex(function(t){ return t.ytId; });
   if(_playerIdx < 0) _playerIdx = 0;
 
+  if(miniTem('ytModalOverlay','aberto')) fecharYtModal();
+  document.getElementById('playerOverlay').classList.remove('mini');
   document.getElementById('playerOverlay').classList.add('aberto');
-  document.body.style.overflow = 'hidden';
+  miniTela();
   renderPlayerLista();
 
   /* esperar a API */
@@ -3793,6 +3894,7 @@ function playerAbrirSpotify(){
 function atualizarBtnPlay(){
   var i = document.querySelector('#pctrlPlay i');
   if(i) i.className = _playerTocando ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+  document.querySelector('#miniPlay i').className = _playerTocando ? 'fa-solid fa-pause' : 'fa-solid fa-play';
 }
 function atualizarPlayerUI(){
   var t = _playerLista[_playerIdx] || {};
@@ -3800,6 +3902,7 @@ function atualizarPlayerUI(){
   var posAtual = _playerLista.slice(0,_playerIdx+1).filter(function(x){return x.ytId;}).length;
 
   document.getElementById('playerNowTitle').textContent = t.nome || '—';
+  document.getElementById('miniTitulo').textContent = t.nome || 'Vídeo';
   document.getElementById('playerNowIdx').textContent = comVideo ? '· '+posAtual+' de '+comVideo : '';
 
   /* botão spotify */
@@ -3811,6 +3914,8 @@ function atualizarPlayerUI(){
   var temDepois = _playerLista.slice(_playerIdx+1).some(function(x){return x.ytId;});
   document.getElementById('pctrlPrev').disabled = !temAntes;
   document.getElementById('pctrlNext').disabled = !temDepois;
+  document.getElementById('miniPrev').disabled = !temAntes;
+  document.getElementById('miniNext').disabled = !temDepois;
 
   atualizarBtnPlay();
   renderPlayerLista();
@@ -3837,8 +3942,8 @@ function renderPlayerLista(){
 
 function fecharPlayer(e){
   if(e && e.target !== document.getElementById('playerOverlay')) return;
-  document.getElementById('playerOverlay').classList.remove('aberto');
-  document.body.style.overflow = '';
+  document.getElementById('playerOverlay').classList.remove('aberto','mini');
+  miniTela();
   if(_ytPlayer && _ytPlayer.stopVideo){ _ytPlayer.stopVideo(); }
   _playerTocando = false;
 }
@@ -3854,7 +3959,7 @@ function tocarRepertorio(){
 
 /* fechar com Escape */
 document.addEventListener('keydown', function(e){
-  if(e.key === 'Escape' && document.getElementById('playerOverlay').classList.contains('aberto')){
+  if(e.key === 'Escape' && miniTem('playerOverlay','aberto') && !miniTem('playerOverlay','mini')){
     fecharPlayer();
   }
 });
@@ -3886,7 +3991,9 @@ function abrirYtModal(url, titulo){
     if(linkOk(url)) window.open(linkOk(url), '_blank');
     return;
   }
+  if(miniTem('playerOverlay','aberto')) fecharPlayer();
   _ytLinkAtual = url;
+  document.getElementById('miniTituloYt').textContent = titulo || 'Vídeo';
   document.getElementById('ytModalTitulo').textContent = titulo || 'Vídeo';
   document.getElementById('ytOpenApp').href = linkOk(url)||'#';
 
@@ -3895,14 +4002,15 @@ function abrirYtModal(url, titulo){
   var loading = document.querySelector('.yt-player-loading');
   iframe.style.display = 'none';
   if(loading) loading.style.display = 'flex';
-  iframe.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1&rel=0';
+  iframe.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1';
   iframe.onload = function(){
     if(loading) loading.style.display = 'none';
     iframe.style.display = 'block';
   };
 
+  document.getElementById('ytModalOverlay').classList.remove('mini');
   document.getElementById('ytModalOverlay').classList.add('aberto');
-  document.body.style.overflow = 'hidden';
+  miniTela();
 }
 
 function fecharYtModal(e){
@@ -3911,8 +4019,8 @@ function fecharYtModal(e){
   var iframe = document.getElementById('ytIframe');
   iframe.src = '';
   iframe.style.display = 'none';
-  document.getElementById('ytModalOverlay').classList.remove('aberto');
-  document.body.style.overflow = '';
+  document.getElementById('ytModalOverlay').classList.remove('aberto','mini');
+  miniTela();
   fecharYtMore();
 }
 
@@ -3944,7 +4052,7 @@ document.addEventListener('click', function(e){
 });
 /* fechar modal com Escape */
 document.addEventListener('keydown', function(e){
-  if(e.key === 'Escape') fecharYtModal();
+  if(e.key === 'Escape' && !miniTem('ytModalOverlay','mini')) fecharYtModal();
 });
 
 
@@ -4277,6 +4385,7 @@ function mtCifraHtml(n){
   }).join('\n');
 }
 function abrirMultitrack(m){
+  miniPausar();
   _mtPasta=m.mt; _mtMus=m;
   el('mtOverlay').classList.add('aberto');
   document.body.style.overflow='hidden';
@@ -4495,16 +4604,28 @@ function alternarOrdem(){
 <div class="player-overlay" id="playerOverlay" onclick="fecharPlayer(event)">
   <div class="player-box" onclick="event.stopPropagation()">
     <div class="player-header">
-      <span class="player-header-title"><i class="fa-solid fa-headphones"></i> Repertório da Semana</span>
+      <button type="button" class="mini-min" onclick="miniEntrar('playerOverlay')" title="Minimizar e continuar usando o portal"><i class="fa-solid fa-chevron-down"></i>Minimizar</button>
+      <span class="player-header-title"><i class="fa-solid fa-headphones"></i> Repertório<span class="so-largo">da Semana</span></span>
       <button class="player-close" onclick="fecharPlayer()" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
+    <div class="mini-h">
+      <button type="button" class="mini-t" id="miniTitulo" title="Ampliar o vídeo" onclick="miniSair('playerOverlay')"></button>
+      <button type="button" title="Ampliar" aria-label="Ampliar o vídeo" onclick="miniSair('playerOverlay')"><i class="fa-solid fa-expand"></i></button>
+      <button type="button" title="Fechar" aria-label="Fechar o vídeo" onclick="fecharPlayer()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
     <div class="player-video-wrap">
       <div class="player-video-loading" id="playerLoading">
         <i class="fa-solid fa-spinner"></i>
         <span>Carregando…</span>
       </div>
       <div id="ytPlayerFrame"></div>
+    </div>
+
+    <div class="mini-c">
+      <button type="button" id="miniPrev" onclick="playerPrev()" title="Anterior" aria-label="Anterior"><i class="fa-solid fa-backward-step"></i></button>
+      <button type="button" id="miniPlay" onclick="playerTogglePlay()" title="Tocar ou pausar" aria-label="Tocar ou pausar"><i class="fa-solid fa-pause"></i></button>
+      <button type="button" id="miniNext" onclick="playerNext()" title="Próxima" aria-label="Próxima"><i class="fa-solid fa-forward-step"></i></button>
     </div>
 
     <div class="player-now">
@@ -4527,6 +4648,7 @@ function alternarOrdem(){
 <div class="yt-modal-overlay" id="ytModalOverlay" onclick="fecharYtModal(event)">
   <div class="yt-modal-box" id="ytModalBox">
     <div class="yt-modal-header">
+      <button type="button" class="mini-min" onclick="miniEntrar('ytModalOverlay')" title="Minimizar e continuar usando o portal" aria-label="Minimizar e continuar usando o portal"><i class="fa-solid fa-chevron-down"></i></button>
       <span class="yt-modal-titulo" id="ytModalTitulo">Carregando…</span>
       <div class="yt-modal-actions">
         <!-- mais opções -->
@@ -4548,6 +4670,11 @@ function alternarOrdem(){
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
+    </div>
+    <div class="mini-h">
+      <button type="button" class="mini-t" id="miniTituloYt" title="Ampliar o vídeo" onclick="miniSair('ytModalOverlay')"></button>
+      <button type="button" title="Ampliar" aria-label="Ampliar o vídeo" onclick="miniSair('ytModalOverlay')"><i class="fa-solid fa-expand"></i></button>
+      <button type="button" title="Fechar" aria-label="Fechar o vídeo" onclick="fecharYtModal()"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="yt-player-wrap">
       <div class="yt-player-loading">
@@ -4652,7 +4779,8 @@ function alternarOrdem(){
      passos:[
       {t:'Toque na música e depois em <b>YouTube</b> para ver o vídeo aqui mesmo, ou em <b>Spotify</b> para abrir no aplicativo.', alvo:botao('yt'), antes:abrirMusica('yt')},
       {t:'O <b>▶</b> ao lado da música toca o repertório em sequência a partir dela (os medleys tocam todas as partes).', alvo:function(){ var w=musica('yt'); return w?w.querySelector('.ibtn.play'):null; }},
-      {t:'<b>Tocar Tudo</b> toca o culto inteiro, na ordem.', alvo:'#btnTocarTudo'}
+      {t:'<b>Tocar Tudo</b> toca o culto inteiro, na ordem.', alvo:'#btnTocarTudo'},
+      'Quer ver a escala ou a cifra enquanto ouve? No vídeo, toque na <b>setinha para baixo</b>: ele vai para um canto e continua tocando. Arraste pela barra do nome para mudar de canto e toque no nome para ampliar.'
      ], dica:'O vídeo do YouTube para quando a tela do celular bloqueia: é uma regra do próprio YouTube.'},
     {id:'cifra', grupo:'Ouvir e estudar', ico:'fa-solid fa-music', titulo:'Abrir a cifra e trocar o tom', resumo:'Subir ou descer o tom e aumentar a letra',
      passos:[
