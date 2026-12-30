@@ -1,0 +1,10 @@
+/* ══ SÍMBOLOS DO UM SÓ CORPO ══
+   Desenhos próprios, no estilo da bateria completa: formas cheias com um vazado e hastes de ponta redonda, num quadro de 24.
+   Entram no lugar dos ícones de mesmo nome do Font Awesome, então o HTML continua igual: <i class="fa-solid fa-music"></i>.
+   A cor vem do texto (currentColor). */
+:root{
+  --us-bateria:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M1.6 5.6 7 4.2M22.4 5.6 17 4.2M4.3 5v14.6M19.7 5v14.6M2.4 21.4l1.9-1.8M21.6 21.4l-1.9-1.8'/><rect fill='%23000' stroke='none' x='7.6' y='5.2' width='3.9' height='4' rx='0.9'/><rect fill='%23000' stroke='none' x='12.5' y='5.2' width='3.9' height='4' rx='0.9'/><circle cx='12' cy='15.9' r='3.85' stroke-width='3.1'/></svg>"); /* Bateria */
+}
+i.fa-drum-steelpan{vertical-align:-.17em}
+i.fa-drum-steelpan::before{content:"";display:block;width:1.24em;height:1.24em;margin:-.12em 0;background:currentColor;-webkit-mask:var(--us) center/contain no-repeat;mask:var(--us) center/contain no-repeat}
+i.fa-drum-steelpan{--us:var(--us-bateria)}
