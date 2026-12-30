@@ -6268,18 +6268,22 @@ function abrirEstudioGer(btn){
   _estGer.op.podeSalvarPartes = !permissoes || pode('multitrack');
   _estChave=mtChaveEq(pasta);
   _estGer.definirMusica({chave:'ger:'+ministerioId+':'+mtNorm(pasta), titulo:nome.trim()||pasta, bpm:seq, tom:tom, equipe:(mtCfg.partes&&mtCfg.partes[_estChave])||null});
-  var cfgTxt=JSON.stringify([mtCfg.pastaId||'',mtCfg.url||'',mtCfg.pastasExtras||[]]);
-  if(!_estFonte||_estFonteCfg!==cfgTxt){
-    _estFonte = mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:mtCfg.pastaId,extras:mtCfg.pastasExtras||[],chave:GOOGLE_API_KEY})
-                              : MultitrackUSC.drive({url:mtCfg.url,token:mtCfg.token||''});
-    _estFonteCfg=cfgTxt;
-  }
+  estFonteGer();
   _estGer.descarregar(); _estGer._vazio('Procurando as faixas…');
   _estFonte.listar().then(function(lista){
     var alvo=mtNorm(pasta), mus=lista.filter(function(x){ return mtNorm(x.musica)===alvo; })[0];
     if(!mus){ _estGer._vazio('As faixas de “'+pasta+'” ainda não estão no Drive.'); return; }
     return _estGer.carregarDoDrive(mus,_estFonte);
   }).catch(function(e){ _estGer._vazio('Não foi possível abrir: '+(e&&e.message||e)); });
+}
+function estFonteGer(){
+  var cfgTxt=JSON.stringify([mtCfg.pastaId||'',mtCfg.url||'',mtCfg.pastasExtras||[]]);
+  if(!_estFonte||_estFonteCfg!==cfgTxt){
+    _estFonte = mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:mtCfg.pastaId,extras:mtCfg.pastasExtras||[],chave:GOOGLE_API_KEY})
+                              : MultitrackUSC.drive({url:mtCfg.url,token:mtCfg.token||''});
+    _estFonteCfg=cfgTxt;
+  }
+  return _estFonte;
 }
 function fecharEstudioGer(){
   if(_estGer) _estGer.pausar();
@@ -7916,7 +7920,9 @@ function abrirBateria(btn){
   var card=btn.closest('.musica-card'); if(!card) return;
   if(typeof acpParar==='function') acpParar();
   var nome=card.querySelector('.nomeMusica').value.trim(), ba=baDoCard(card), h=ba?null:baHistorico(nome), ac=acDoCard(card);
-  USCBateria.abrirEditor({nome:nome||'Música', dados:ba||(h&&h.ba), compasso:ac&&ac.c, bpm:(card.querySelector('.seqMusica')||{}).value,
+  /* faixa da bateria no Multitrack desta música, para o botão "Criar a partir do Multitrack" */
+  var pasta=((card.querySelector('.linkMt')||{}).value||'').trim(), temMt=pasta&&window.MultitrackUSC&&temRecurso('separador')&&mtCfg&&(mtCfg.url||mtCfg.pastaId);
+  USCBateria.abrirEditor({faixa:temMt?function(){ return USCBateria.faixaDoMultitrack(estFonteGer(),pasta,mtCfg.partes&&mtCfg.partes[mtChaveEq(pasta)]); }:null, nome:nome||'Música', dados:ba||(h&&h.ba), compasso:ac&&ac.c, bpm:(card.querySelector('.seqMusica')||{}).value,
     aviso:h&&USCBateria.tem(h.ba)?'Trouxe a bateria da última vez que esta música foi tocada ('+h.onde+'). Ajuste se precisar e salve.':'',
     aoSalvar:function(novo,bpm){
       /* vazia de propósito: guarda o "sem bateria" para não voltar a última salva */

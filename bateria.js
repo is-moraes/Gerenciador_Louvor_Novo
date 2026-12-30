@@ -328,7 +328,8 @@ function repiquePara(li){ var l = E.d.linhas[li]; return 'epique para ' + (l.rep
 function viradaPadrao(){ E.d.ritmos.push(ritmo(PRONTOS[E.d.c].filter(function(x){ return x.vir; })[0])); return E.d.ritmos.length - 1; }
 function edAmb(){ pintarPartes(); var x = q('.bt-ambed'); if(x) x.innerHTML = ambHtml(E.d.amb, E.ambP); }
 function pintarPartes(){
-  var d = E.d, h = '<div class="bt-conf"><label>Compasso<select data-m="comp">' + Object.keys(COMP).map(function(c){ return '<option' + (c === d.c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label><label>BPM<input type="number" inputmode="numeric" min="30" max="250" data-m="bpm" value="' + E.bpm + '"></label><label>Som<select data-m="kit">' + Object.keys(KITS).map(function(k){ return '<option value="' + k + '"' + (k === d.kit ? ' selected' : '') + '>' + KITS[k] + '</option>'; }).join('') + '</select></label>' + ambBotao(d.amb, E.amb) + '</div>' + (E.amb ? ambHtml(d.amb, E.ambP) : '');
+  var d = E.d, h = '<div class="bt-conf"><label>Compasso<select data-m="comp">' + Object.keys(COMP).map(function(c){ return '<option' + (c === d.c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label><label>BPM<input type="number" inputmode="numeric" min="30" max="250" data-m="bpm" value="' + E.bpm + '"></label><label>Som<select data-m="kit">' + Object.keys(KITS).map(function(k){ return '<option value="' + k + '"' + (k === d.kit ? ' selected' : '') + '>' + KITS[k] + '</option>'; }).join('') + '</select></label>' + ambBotao(d.amb, E.amb) + '</div>' + (E.amb ? ambHtml(d.amb, E.ambP) : '') +
+    '<button type="button" class="bt-sec bt-fxb" data-a="daFaixa">Criar a partir do Multitrack</button>';
   d.linhas.forEach(function(l, li){
     var toca = E.modo === 'parte' && E.lt === li;
     h += '<article class="bt-parte" data-l="' + li + '"><div class="bt-pc"><input type="text" maxlength="30" list="btNomes" data-m="nome" value="' + esc(l.nome) + '" placeholder="Nome (ex.: Refrão)" aria-label="Nome da parte ' + (li + 1) + '">' +
@@ -444,7 +445,7 @@ document.addEventListener('keydown', function(ev){
   if(ev.key === 'Escape'){ ev.stopImmediatePropagation(); if(ed){ if(!q('.bt-pop').hidden) fecharEnche(); else if(!q('.bt-folha').hidden) fecharFolha(); else if(E.vista === 'ritmo' && innerWidth < 980){ E.vista = 'partes'; pintar(); } else cancelar(); } else fecharTocador(); return; }
   if(/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
   if(/^[0-9]$/.test(ev.key)){ var p = PECAS[(+ev.key + 9) % 10].k; ev.preventDefault(); (ed ? baterPeca : bateLivre)(p); }
-  else if(ev.key === ' ' && ev.target.tagName !== 'BUTTON'){ ev.preventDefault(); if(ed){ if(E.modo){ edParar(); pintar(); } else tocarRitmo(); } else tocadorAlternar(); }
+  else if(ev.key === ' ' && ev.target.tagName !== 'BUTTON' && !FX){ ev.preventDefault(); if(ed){ if(E.modo){ edParar(); pintar(); } else tocarRitmo(); } else tocadorAlternar(); }
 }, true);
 /* a velocidade é a da música: muda aqui, na lista de partes e no que está tocando */
 function porBpm(v){ v = Math.max(30, Math.min(250, Math.round(v))); E.bpm = M.bpm = v; E.mudou = true; var r = q('#btVel'), o = q('.bt-vel output b'), n = q('.bt-conf [data-m="bpm"]'); if(r) r.value = v; if(o) o.textContent = v; if(n && n !== document.activeElement) n.value = v; }
@@ -460,6 +461,8 @@ function edDigita(ev){
 function edMuda(ev){
   var x = ev.target, m = x.dataset.m, d = E.d, l = x.closest('.bt-parte'), li = l ? +l.dataset.l : -1; if(!m || /^(nome|ritmoNome|vel)$/.test(m)) return;
   if(m === 'bpm'){ if(!bpmOk(x.value)) x.value = E.bpm; return; }
+  if(m === 'fxArq'){ var arq = x.files && x.files[0]; if(FX && arq){ FX.erro = ''; fxComeca(FX, arq); } return; }
+  if(m === 'fxComp'){ if(!FX) return; if(COMP[x.value].b !== COMP[FX.op.c].b) FX.op.bpm = 0; FX.op.c = x.value; FX.op.fase = 0; if(FX.r) fxRefaz(); return; }
   E.mudou = true;
   if(m === 'comp'){ edParar(); var antes = COMP[d.c].n; d.c = x.value; E.msg = 'Compasso trocado. Confira os ritmos' + (COMP[d.c].n < antes ? ': o que passou do tamanho do compasso não toca.' : COMP[d.c].n > antes ? ': eles ficaram com espaço vazio no fim.' : '.'); }
   else if(m === 'kit'){ var modo = E.modo; d.kit = x.value; carregar(d.kit).then(function(){ if(E && E.d.kit === d.kit) M.kit = d.kit; if(!modo) ['bumbo', 'caixa'].forEach(function(p, i){ toque(p, 2, M.ctx.currentTime + i * .35); }); }, semSom); return; }
@@ -485,6 +488,8 @@ function edClique(ev){
   if(a === 'voltar'){ if(E.vista === 'ritmo' && innerWidth < 980){ if(E.modo) edParar(); E.vista = 'partes'; pintar(); } else cancelar(); return; }
   if(a === 'cancelar'){ cancelar(); return; }
   if(a === 'salvar'){ salvar(); return; }
+  if(a.slice(0, 2) === 'fx'){ fxClique(a, b); return; }
+  if(a === 'daFaixa'){ fxAbrir(); return; }
   if(a === 'fecharFolha'){ fecharFolha(); return; }
   if(a === 'ouvirPronto'){ ouvirPronto(b); return; }
   if(a === 'usarPronto'){ usarPronto(b.dataset.q, +b.dataset.k); return; }
@@ -526,7 +531,7 @@ function folha(alvo, li){
     '<h4>Prontos em ' + d.c + '</h4><ul>' + ps.map(function(x){ return item(x[0], 'pronto', x[1], x[0].d); }).join('') + '</ul></div>';
   f.hidden = false; f.querySelector('.bt-fc button').focus();
 }
-function fecharFolha(){ edParar(); q('.bt-folha').hidden = true; pintar(); }
+function fecharFolha(){ fxFim(); edParar(); q('.bt-folha').hidden = true; pintar(); }
 function ouvirPronto(b){
   var era = b.classList.contains('on'); edParar(); document.querySelectorAll('#btEditor .bt-ov').forEach(function(x){ x.classList.remove('on'); x.innerHTML = ic('play'); }); if(era) return;
   b.classList.add('on'); b.innerHTML = ic('stop'); E.modo = 'pronto'; var r = b.dataset.q === 'meu' ? E.d.ritmos[+b.dataset.k] : PRONTOS[E.d.c][+b.dataset.k];
@@ -543,8 +548,90 @@ function usarPronto(qual, k){
   if(a.t === 'virada') d.linhas[a.l].vir = i; else { d.linhas[a.l].blocos.push({r:i, x:qual === 'pronto' && PRONTOS[d.c][k].vir ? 1 : 4}); E.bl = [a.l, d.linhas[a.l].blocos.length - 1]; }
   q('.bt-folha').hidden = true; if(qual === 'zero') abrirRitmo(i); else { E.r = i; pintar(); }
 }
+/* ══ CRIAR A PARTIR DO MULTITRACK: a faixa da bateria vira um rascunho. A análise está em bateria-faixa.js e roda no próprio aparelho.
+   o.faixa (opcional) = função que devolve Promise<{blob, partes:[{t, nome}]}> com a faixa de bateria da música ══ */
+var FX = null;
+function fxFim(){ if(!FX) return; if(FX.w) FX.w.terminate(); if(FX.au){ FX.au.pause(); FX.au.removeAttribute('src'); } if(FX.url) URL.revokeObjectURL(FX.url); FX = null; }
+function fxAbrir(){ edParar(); fxFim(); FX = {op:{c:E.d.c, bpm:bpmOk(E.o.bpm) || E.mudou ? E.bpm : 0, fase:0}, on:''}; pintar(); fxTela(); q('.bt-folha').hidden = false; q('.bt-folha .bt-fc button').focus(); }
+function fxHora(s){ s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function fxSel(){ return '<label class="bt-cmp">Compasso da música<select data-m="fxComp">' + Object.keys(COMP).map(function(c){ return '<option' + (c === FX.op.c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>'; }
+function fxTela(){
+  var h = '<div class="bt-fx"><div class="bt-fc"><h3>Criar a partir do Multitrack</h3><button type="button" class="bt-ib" data-a="fecharFolha" aria-label="Fechar">' + ic('xmark') + '</button></div>', r = FX.r;
+  if(FX.erro) h += '<p class="bt-msg erro" role="alert">' + esc(FX.erro) + '</p>';
+  if(FX.fase){ h += '<p class="bt-fxt" role="status">' + esc(FX.fase) + '</p><progress class="bt-prog" max="1"' + (FX.p == null ? '' : ' value="' + FX.p + '"') + '></progress>'; }
+  else if(!r){
+    h += '<p class="bt-fxt">O app ouve a faixa separada da bateria e monta as partes, os ritmos e os repiques. É um rascunho para você corrigir.</p>' + fxSel() +
+      (E.o.faixa ? '<button type="button" class="bt-pri bt-fxg" data-a="fxMusica">Usar a faixa desta música</button>' : '') +
+      '<label class="' + (E.o.faixa ? 'bt-sec' : 'bt-pri') + ' bt-fxg">Escolher um áudio do aparelho<input type="file" accept="audio/*,.mp3,.wav,.m4a" data-m="fxArq"></label>';
+  } else {
+    h += '<p class="bt-fxt"><b>' + r.d.linhas.length + (r.d.linhas.length > 1 ? ' partes' : ' parte') + ', ' + r.bpm + ' BPM em ' + r.d.c + '.</b> Compare a gravação com a versão montada.' + (r.seguro ? '' : ' Fiquei em dúvida sobre onde começa o compasso: confira se o "1" caiu no lugar certo.') + '</p><ul>' +
+      r.d.linhas.map(function(l, i){ var t = r.trechos[i]; function b(k, n){ var on = FX.on === k + i; return '<button type="button" class="bt-sec bt-fxo' + (on ? ' on' : '') + '" data-a="fx' + k + '" data-k="' + i + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Parar' : 'Ouvir a ' + n) + ', ' + esc(l.nome) + '">' + ic(on ? 'stop' : 'play') + ' ' + n.charAt(0).toUpperCase() + n.slice(1) + '</button>'; }
+        return '<li class="bt-fxl"><div><b>' + esc(l.nome) + '</b><span>' + fxHora(t.t) + ' a ' + fxHora(t.fim) + ', ' + plural(t.comp) + '</span></div>' + b('Orig', 'gravação') + b('Mont', 'montada') + '</li>'; }).join('') + '</ul>' +
+      '<h4>Algo fora do lugar?</h4><div class="bt-fxa"><div><b>Tempo 1</b><button type="button" class="bt-sec" data-a="fxFase" data-k="-1">Um tempo antes</button><button type="button" class="bt-sec" data-a="fxFase" data-k="1">Um tempo depois</button></div><div><b>Velocidade</b><button type="button" class="bt-sec" data-a="fxVel" data-k=".5"' + (r.bpm < 60 ? ' disabled' : '') + '>Metade</button><button type="button" class="bt-sec" data-a="fxVel" data-k="2"' + (r.bpm > 125 ? ' disabled' : '') + '>Dobro</button></div>' + fxSel() + '</div>' +
+      '<div class="bt-fxp"><button type="button" class="bt-pri bt-fxg" data-a="fxUsar">Usar este rascunho</button><p class="bt-fxt">Troca as partes atuais. Só vale depois de Salvar.</p></div>';
+  }
+  var f = q('.bt-folha'), cx = f.querySelector('.bt-fx'), rol = cx ? cx.scrollTop : 0; f.innerHTML = h + '</div>'; f.querySelector('.bt-fx').scrollTop = rol;
+}
+function fxErro(m){ FX.fase = ''; FX.erro = m; fxTela(); }
+function fxComeca(fx, blob){
+  if(FX !== fx) return; fx.fase = 'Abrindo o áudio…'; fx.p = null; fxTela();
+  fx.url = URL.createObjectURL(blob); fx.au = new Audio(fx.url); fx.au.preload = 'auto'; fx.au.onended = fxPara;
+  fx.au.ontimeupdate = function(){ var k = /^Orig(\d+)$/.exec(fx.on); if(k && fx.r && fx.au.currentTime >= fx.r.trechos[+k[1]].fim) fxPara(); };
+  return blob.arrayBuffer().then(function(ab){ var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OC(1, 44100, 44100); return new Promise(function(ok, no){ var p = c.decodeAudioData(ab, ok, no); if(p && p.catch) p.catch(no); }); })
+  .then(function(b){
+    if(FX !== fx) return; if(b.duration > 900) throw new Error('longo'); if(b.duration < 8) throw new Error('curto');
+    var x = new Float32Array(b.getChannelData(0)), n = b.numberOfChannels; if(n > 1){ for(var c = 1; c < n; c++){ var y = b.getChannelData(c); for(var i = 0; i < x.length; i++) x[i] += y[i]; } for(i = 0; i < x.length; i++) x[i] /= n; }
+    fx.fase = 'Ouvindo a bateria…'; fx.p = 0; fxTela(); return fxOuvinte(fx).then(function(){ if(FX === fx) fx.manda({x:x, op:fx.op}, [x.buffer]); });
+  }).catch(function(e){ if(FX === fx) fxErro(e.message === 'longo' ? 'Este áudio passa de 15 minutos. Escolha a faixa de uma música só.' : e.message === 'curto' ? 'Este áudio é curto demais para achar o ritmo.' : e.message === 'rede' ? 'Não consegui carregar o reconhecimento. Confira a internet e tente de novo.' : 'Não consegui abrir este áudio. Tente um arquivo MP3 ou WAV.'); });
+}
+/* o trabalho pesado vai para um Worker; se o navegador não deixar, roda aqui mesmo (a tela para por alguns segundos) */
+function fxOuvinte(fx){
+  var url = BASE + 'bateria-faixa.js?v=1';
+  function diz(m){ if(FX !== fx || m.pronto) return; if(m.p != null){ fx.p = m.p; var g = q('.bt-prog'); if(g) g.value = m.p; } else fxChegou(m); }
+  return new Promise(function(ok, no){
+    var w = new Worker(url), t = setTimeout(no, 8000); fx.w = w; w.onerror = function(){ clearTimeout(t); no(); }; w.onmessage = function(e){ if(e.data.pronto){ clearTimeout(t); ok(); } diz(e.data); };
+    fx.manda = function(m, tr){ w.postMessage(m, tr || []); };
+  }).catch(function(){
+    if(fx.w) fx.w.terminate(); fx.w = null; fx.manda = function(m){ setTimeout(function(){ if(FX === fx) window.USCFaixa.atende(m, diz); }, 60); };
+    if(window.USCFaixa) return; return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = function(){ no(new Error('rede')); }; document.head.appendChild(s); });
+  });
+}
+function fxChegou(m){
+  FX.fase = ''; FX.erro = '';
+  var d = m.r && ler(m.r.dados);
+  if(!tem(d)){ if(FX.r){ FX.op = Object.assign({}, FX.bom); FX.erro = 'Com esse ajuste não achei um ritmo. Voltei ao anterior.'; } else FX.erro = 'Não achei batidas suficientes. Confira se é mesmo a faixa da bateria.'; fxTela(); return; }
+  fxNomes(d, m.r.trechos); FX.r = {d:d, bpm:m.r.bpm, trechos:m.r.trechos, seguro:m.r.seguro || FX.mexeu}; FX.bom = Object.assign({}, FX.op); fxTela();
+}
+/* se a equipe já marcou as partes da música no Multitrack, os nomes vêm de lá */
+function fxNomes(d, ts){
+  var ps = (FX.partes || []).map(function(p){ return Array.isArray(p) ? {t:+p[0], nome:p[1]} : p; }).filter(function(p){ return p && p.nome && p.t >= 0; }).sort(function(a, b){ return a.t - b.t; }), vistos = {};
+  d.linhas.forEach(function(l, i){ var t = ts[i], m = 0, n = ''; ps.forEach(function(p, k){ var f = k + 1 < ps.length ? ps[k + 1].t : 1e9, s = Math.min(f, t.fim) - Math.max(p.t, t.t); if(s > m){ m = s; n = p.nome; } }); if(n) l.nome = String(n).slice(0, 26); var k0 = l.nome; vistos[k0] = (vistos[k0] || 0) + 1; if(vistos[k0] > 1) l.nome = k0 + ' (' + vistos[k0] + ')'; });
+}
+/* acha a faixa de bateria na pasta da música (usado pelo gerenciador e pelo portal) */
+function faixaDoMultitrack(fonte, pasta, eq){
+  function nm(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  return fonte.listar().then(function(l){
+    var m = l.filter(function(x){ return nm(x.musica) === nm(pasta); })[0]; if(!m) throw new Error('As faixas de “' + pasta + '” ainda não estão no Drive.');
+    var f = (m.faixas || []).filter(function(x){ return /\b(bateria|drums?)\b/.test(nm(x.faixa)); })[0]; if(!f) throw new Error(m.processando ? 'Esta música ainda está sendo separada. Tente daqui a pouco.' : 'Esta música não tem uma faixa chamada “bateria” no Multitrack.');
+    return fonte.baixar(f).then(function(b){ return {blob:b, partes:eq && eq.p || []}; });
+  });
+}
+function fxPara(){ if(!FX) return; FX.on = ''; if(FX.au) FX.au.pause(); edParar(); fxTela(); }
+function fxRefaz(){ fxPara(); FX.fase = 'Refazendo…'; FX.p = null; fxTela(); FX.manda({op:FX.op}); }
+function fxClique(a, b){
+  if(!FX) return; var fx = FX, k = +b.dataset.k;
+  if(a === 'fxMusica'){ FX.erro = ''; FX.fase = 'Baixando a faixa da bateria…'; FX.p = null; fxTela(); E.o.faixa().then(function(r){ if(FX !== fx) return; fx.partes = r.partes; return fxComeca(fx, r.blob); }).catch(function(e){ if(FX === fx) fxErro(e && e.message || 'Não consegui baixar a faixa.'); }); return; }
+  if(a === 'fxFase'){ FX.op.fase += k; FX.mexeu = true; fxRefaz(); return; }
+  if(a === 'fxVel'){ FX.op.bpm = FX.r.bpm * k; FX.op.firme = true; FX.op.fase = 0; fxRefaz(); return; }
+  if(a === 'fxUsar'){ var r = FX.r, d = E.d; d.c = r.d.c; d.ritmos = r.d.ritmos; d.linhas = r.d.linhas; E.bpm = r.bpm; E.r = d.linhas[0].blocos[0].r; E.bl = [0, 0]; E.desf = []; E.mudou = true; E.vista = 'partes'; E.msg = 'Rascunho pronto. Ouça cada parte, corrija o que precisar e toque em Salvar.'; fecharFolha(); q('.bt-cx').scrollTop = 0; return; }
+  var id = a.slice(2) + k, era = FX.on === id; fxPara(); if(era) return; FX.on = id;
+  if(a === 'fxOrig'){ FX.au.currentTime = FX.r.trechos[k].t; FX.au.play().catch(function(){ if(FX === fx) fxPara(); }); }
+  else { var l = FX.r.d.linhas[k], rs = FX.r.d.ritmos, fila = [], i = 0; l.blocos.forEach(function(z){ for(var j = 0; j < z.x; j++) fila.push(z.r); }); if(l.vir >= 0) fila[fila.length - 1] = l.vir;
+    E.modo = 'pronto'; tocar({compasso:function(){ return {p:rs[fila[i++ % fila.length]].p}; }}, FX.r.d.c, FX.r.bpm, E.d.kit).catch(function(){ if(FX === fx){ fxPara(); fxErro('Não consegui baixar os sons da bateria. Confira a internet e tente de novo.'); } }); }
+  fxTela();
+}
 function cancelar(){ if(E.mudou && !E.sair){ E.sair = 1; aviso('Há mudanças que não foram salvas. Toque de novo para sair sem salvar.', true); setTimeout(function(){ if(E) E.sair = 0; }, 5000); return; } fecharEditor(); }
-function fecharEditor(){ edParar(); document.getElementById('btEditor').hidden = true; document.body.classList.remove('bt-aberta'); var f = E.o.aoFechar; E = null; if(f) f(); }
+function fecharEditor(){ fxFim(); edParar(); document.getElementById('btEditor').hidden = true; document.body.classList.remove('bt-aberta'); var f = E.o.aoFechar; E = null; if(f) f(); }
 function salvar(){
   var d = E.d; d.linhas = semVazias(d.linhas);
   var o = tem(d) ? gravar(d) : null; if(o) E.o.aoSalvar(o, E.bpm); else E.o.aoSalvar(null, E.bpm); fecharEditor();
@@ -562,7 +649,7 @@ function minhaVersao(chave, v){
 }
 function tocadorEditar(rep){
   var o = P.o, li = P.l, volta = false; tocadorParar(); document.getElementById('btTocador').hidden = true; barrinha();
-  abrirEditor({nome:o.nome, dados:gravar(Object.assign({}, P.d, {amb:P.amb})), bpm:P.bpm, ctx:o.ctx, parte:li, repique:rep, nota:'Só neste aparelho',
+  abrirEditor({nome:o.nome, dados:gravar(Object.assign({}, P.d, {amb:P.amb})), bpm:P.bpm, ctx:o.ctx, faixa:o.faixa, parte:li, repique:rep, nota:'Só neste aparelho',
     aoSalvar:function(d, bpm){ minhaVersao(o.chave, d ? {d:d, bpm:bpm} : null); ambLocal(o.chave, null); volta = true; }, aoFechar:function(){ if(volta){ P = null; abrirTocador(o); } else { P.o = {}; abrirTocador(o); } if(P.d.linhas[li]){ P.l = li; tcTela(); } }});
 }
 function abrirTocador(o){
@@ -695,6 +782,7 @@ function estilo(){
   '.bt-rot{position:sticky;left:0;z-index:2;display:flex;align-items:center;gap:4px;height:var(--alt);padding:0 3px 0 0;border:0;background:var(--bg);text-align:left;font-size:15px;line-height:1.1}.bt-rot .lg{display:none}.bt-rot b{flex:none;width:20px;text-align:center;font-size:14px}.bt-lin.sel .bt-rot{color:var(--ourot)}.bt-cd{min-width:0;height:var(--alt);display:flex;flex-direction:column;border-left:2px solid var(--bl);border-bottom:1px solid var(--bl)}.bt-cd.t{border-left:2px solid var(--fg2)}.bt-cd.ct2{border-left:1px dashed var(--bl)}.bt-c{position:relative;flex:1 1 0;min-height:0;width:100%;padding:0;border:0;background:transparent}.bt-c.seg{border-top:1px dashed var(--bl)}.bt-c .bt-f{position:absolute;inset:1px;border-radius:4px}.bt-lin[data-p]:nth-child(2) .bt-cd{border-top:1px solid var(--bl)}.bt-lin.sel .bt-cd{background:var(--surface)}.bt-leg{position:sticky;left:0;z-index:2;display:flex;gap:4px;padding:1px 4px 3px 0!important;background:var(--bg)}.bt-leg i{flex:1;min-width:0;border-radius:4px;font-style:normal;font-size:13px;font-weight:800;line-height:20px;text-align:center;color:#0c1026;background:#d99a22}.bt-leg i+i{background:#5a9cf0}.bt-leg .agora{color:#0c1026!important;box-shadow:0 0 0 2px var(--fg)}.bt-oito{flex:none}.bt-oito button{padding:0 9px!important;white-space:nowrap}.bt-det{flex:none;padding:0 10px}.bt-det[aria-pressed=true]{border-color:var(--ouro);color:var(--ourot);box-shadow:inset 0 0 0 1px var(--ouro)}.bt-c.agora{background:color-mix(in srgb,var(--ouro) 22%,transparent)!important}@media(hover:hover){.bt-c:hover{background:color-mix(in srgb,var(--fg) 9%,transparent)}}' +
   '.bt{--a1:#806126;--a2:#d99a22;--a3:#ffd884;--b1:#37568f;--b2:#5a9cf0;--b3:#b5dbff}[data-theme="claro"] .bt{--a1:#f3d492;--a2:#dd9a1c;--a3:#925a00;--b1:#b9d3f7;--b2:#4a8be0;--b3:#164f9e}.bt-f{display:block}.bt-f.f1{background:var(--a1)}.bt-f.f2{background:var(--a2)}.bt-f.f3{background:var(--a3)}.bt-c.seg .f1{background:var(--b1)}.bt-c.seg .f2{background:var(--b2)}.bt-c.seg .f3{background:var(--b3)}.bt-forca .bt-f{flex:none;width:14px;height:18px;border-radius:4px}.bt-forca{flex:1}.bt-forca button{padding:0 2px!important;gap:5px!important}.bt-usos{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-usos p{flex:1;margin:0}.bt-usos button{flex:none}' +
   '.bt-rep{display:flex;align-items:center;gap:8px;margin:4px 0 16px}.bt-rep label{flex:1;line-height:1.25}.bt-rep button{flex:none;line-height:1.2}.bt-rep small{display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:400;color:var(--fg2)}.bt-chk input{flex:none}.bt-minha{margin:0 0 6px;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-minha .bt-lk{display:inline;min-height:32px;font-size:15px}.bt-dica{margin:8px 0 0;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-virs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid var(--bl);border-radius:16px}.bt-virs.on{border-color:var(--ouro);box-shadow:inset 0 0 0 1px var(--ouro)}.bt-virs div{flex:1 1 130px;min-width:0}.bt-virs.on div{flex-basis:100%}.bt-virs.on button{flex:1}.bt-virs b{display:block;font-size:17px;line-height:1.2}.bt-virs span{font-size:15px;line-height:1.3;color:var(--fg2)}.bt-virs button{padding:0 12px}.bt-rot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bt-rot.segura{background:linear-gradient(var(--ouro),var(--ouro)) 0 100%/0 3px no-repeat var(--bg);animation:btSegura 1s linear forwards}@keyframes btSegura{to{background-size:100% 3px}}.bt-pop{position:fixed;z-index:30;width:236px;padding:12px;border:1px solid var(--ouro);border-radius:16px;background:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.45)}.bt-pop[hidden]{display:none}.bt-pop b{display:block;margin:0 0 8px;font-size:17px}.bt-pop div{display:grid;gap:6px}.bt-pop button{min-height:44px;padding:0 12px;border:1px solid var(--bl);border-radius:10px;background:var(--surface);font-size:16px;font-weight:700;text-align:left}.bt-vz{padding:48px 0;text-align:center;color:var(--fg2)}' +
+  '.bt-fxb{width:100%;min-height:48px;margin:0 0 16px}.bt-fxt{margin:8px 0 16px;font-size:16px;line-height:1.45}.bt-fxg{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;cursor:pointer;position:relative}.bt-fxg input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.bt-fxg:focus-within{outline:2px solid var(--ourot);outline-offset:2px}.bt-prog{width:100%;height:10px;margin:0 0 24px;accent-color:var(--ouro)}.bt-fx .bt-fxl{flex-wrap:wrap;padding:12px 0}.bt-fxl div{flex:1 1 100%!important}.bt-fx .bt-fxl b{font:400 19px/1.25 var(--marca)}.bt-fx .bt-fxl span{font-size:15px}.bt-fxo{flex:1}.bt-fxo i{margin-right:6px}.bt-fxo.on{border-color:var(--ourot);box-shadow:inset 0 0 0 1px var(--ourot)}.bt-fxa>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.bt-fxa>div b{grid-column:1/-1;font-size:17px}.bt-fxa .bt-sec{padding:0 6px}.bt-fxp{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:16px -16px 0;padding:4px 16px 8px;background:var(--bg);border-top:1px solid var(--bl)}.bt-fxp .bt-fxt{margin:8px 0 4px;font-size:15px;color:var(--fg2)}@media(min-width:560px){.bt-fxl div{flex:1 1 200px!important}.bt-fxo{flex:0 0 auto}}' +
   '.bt-folha{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}.bt-fx{width:100%;max-width:640px;max-height:88%;overflow-y:auto;padding:12px 16px calc(24px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--bg)}.bt-fc{display:flex;align-items:center}.bt-fc h3{flex:1;margin:0;font:400 19px var(--marca);letter-spacing:.03em}.bt-fx h4{margin:16px 0 0;font-size:16px;color:var(--fg2)}.bt-fx ul{list-style:none;margin:0;padding:0}.bt-fx li{display:flex;align-items:center;gap:10px;min-height:64px;border-bottom:1px solid var(--bl)}.bt-fx li div{flex:1;min-width:0}.bt-fx li b{display:block;font-size:15px;line-height:1.3}.bt-fx li span{display:block;font-size:14px;line-height:1.3;color:var(--fg2)}.bt-fx .bt-mini{flex:none;width:84px;height:32px}.bt-ov{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--ourot)!important}.bt-ov.on{background:var(--ourog);color:var(--tinta)!important}' +
   '.bt-toc{max-width:560px}.bt-toc .bt-palco{margin-top:8px}.bt-conta{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#fff;-webkit-text-stroke:10px #0c1026;paint-order:stroke fill;pointer-events:none}.bt-tempos{display:flex;gap:6px;margin:8px 0 10px}.bt-tempos span{flex:1;height:8px;border-radius:4px;background:var(--bl)}.bt-tempos .on{background:var(--ourot)}' +
   '.bt-toc .bt-palco{--r:var(--r0);height:clamp(80px,calc(100vh - 274px - var(--r)*68px),min(58vw,330px));height:clamp(80px,calc(100dvh - 274px - var(--r)*68px),min(58vw,330px))}.bt-toc .bt-kit{height:100%;max-width:none;padding:6px}' +
@@ -707,5 +795,5 @@ function estilo(){
   '@media(max-width:979px){.bt-tit h2{font-size:16px;letter-spacing:.02em}#btEditor[data-v=partes] .bt-ed,#btEditor[data-v=ritmo] .bt-partes{display:none}#btEditor [data-a=cancelar]{display:none}}@media(min-width:980px){.bt-meio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px}.bt-ed{position:sticky;top:62px;align-self:start}.bt-ed .bt-palco{height:clamp(110px,calc(100vh - 684px),240px)}.bt-ed .bt-palco .bt-kit{height:100%;padding:6px}.bt-enome{margin-top:12px}.bt-rolo{--alt:38px;--col:132px;margin:6px 0 0}.bt-rot .lg{display:inline}.bt-rot .ct{display:none}.bt-det{display:none}.bt-ed .bt-pe{margin:16px 0 0;padding-left:0;padding-right:0}#btBarra{bottom:20px}.bt-folha{align-items:center}.bt-fx{border-radius:18px}}';
   document.head.appendChild(s);
 }
-window.USCBateria = {abrirEditor:abrirEditor, abrirTocador:abrirTocador, parar:pararTudo, tocando:tocando, tem:tem, resumo:resumo, ler:ler, exemplo:exemplo, _M:M, _teste:function(){ return {E:E, P:P, prox:proxCompasso}; }};
+window.USCBateria = {abrirEditor:abrirEditor, abrirTocador:abrirTocador, parar:pararTudo, tocando:tocando, tem:tem, resumo:resumo, ler:ler, exemplo:exemplo, faixaDoMultitrack:faixaDoMultitrack, _M:M, _teste:function(){ return {E:E, P:P, prox:proxCompasso}; }};
 })();

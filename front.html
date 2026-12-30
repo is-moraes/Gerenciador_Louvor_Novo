@@ -3324,6 +3324,7 @@ function bateriaDe(m){
 function abrirBateria(i){
   var m = _repertorioAtual[i], b = bateriaDe(m); if(!b || !window.USCBateria) return;
   USCBateria.abrirTocador({nome:m.nome, dados:b, bpm:m.seq, chave:mtNorm(m.nome) + '|' + mudHash(mudEstavel(b)), ctx:uscAudio(),
+    faixa:m.mt && mtAtivo() && window.MultitrackUSC ? function(){ return USCBateria.faixaDoMultitrack(mtFonteDrive(), m.mt, _mtCfg.partes && _mtCfg.partes[mtChaveEq(m.mt)]); } : null,
     aoTocar:function(){ miniPausar(); if(MT.tocando || MT.iniciando) pararMetro(); if(SEQ.tocando || SEQ.carregando) seqParar(1); uscManterTela('bateria', true); },
     aoParar:function(){ uscManterTela('bateria', false); }});
 }
@@ -4409,6 +4410,11 @@ function mtCifraHtml(n){
     return saida;
   }).join('\n');
 }
+function mtFonteDrive(){
+  if(!_mtFonte) _mtFonte=_mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:_mtCfg.pastaId,extras:_mtCfg.pastasExtras||[],chave:GOOGLE_API_KEY})
+                                        : MultitrackUSC.drive({url:_mtCfg.url,token:_mtCfg.token||''});
+  return _mtFonte;
+}
 function abrirMultitrack(m){
   miniPausar(); if(window.USCBateria) USCBateria.parar();
   _mtPasta=m.mt; _mtMus=m;
@@ -4422,8 +4428,7 @@ function abrirMultitrack(m){
   var eq=(_mtCfg&&_mtCfg.partes&&_mtCfg.partes[mtChaveEq(m.mt)])||null;
   var temCifra=false; try{ temCifra=!!cifraTxt(m); }catch(e){}
   _mtPlayer.definirMusica({chave:_idMin+':'+mtNorm(m.mt), titulo:m.nome||m.mt, bpm:parseInt(m.seq)||0, tom:m.tom||'', equipe:eq, cifra:temCifra});
-  if(!_mtFonte) _mtFonte=_mtCfg.pastaId ? MultitrackUSC.driveApi({pastaId:_mtCfg.pastaId,extras:_mtCfg.pastasExtras||[],chave:GOOGLE_API_KEY})
-                                        : MultitrackUSC.drive({url:_mtCfg.url,token:_mtCfg.token||''});
+  mtFonteDrive();
   _mtPlayer.descarregar(); _mtPlayer._vazio('Procurando as faixas…');
   var pasta=_mtPasta;
   var alvo=mtNorm(pasta);
