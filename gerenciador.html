@@ -964,6 +964,10 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   .side-art span{ position:relative; z-index:1; color:#fff; font-size:.76rem; font-weight:600; padding:.7rem .8rem; line-height:1.35; }
   .side-nav-salvar .btn-salvar{ font-size:.88rem; padding:.72rem; }
   .side-sair{ display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.7rem; border-radius:13px; background:var(--surface2); border:1px solid var(--border); color:var(--fg); font-family:var(--font); font-weight:700; font-size:.88rem; cursor:pointer; transition:all .2s; }
+  /* Sair: preso no pé do menu, sempre à vista, mesmo quando o menu rola */
+  .side-nav{ padding-bottom:0; }
+  .side-pe{ position:sticky; bottom:0; z-index:2; flex-shrink:0; background:var(--bg); padding:.6rem 0 calc(1rem + env(safe-area-inset-bottom)); }
+  .side-pe .side-sair{ width:100%; }
   .side-sair:hover{ border-color:#ef4444; color:#ef4444; }
   .side-nav-user{ font-size:.72rem; color:var(--fg2); padding:.2rem .3rem; line-height:1.5; text-align:center; word-break:break-all; }
   .menu-overlay{ display:none; }
@@ -1049,7 +1053,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
 
   @media(max-width:1000px){ .qa-grid{ grid-template-columns:repeat(3,1fr); } }
   @media(max-width:900px){
-    .side-nav{ position:fixed; left:0; top:0; bottom:0; transform:translateX(-105%); transition:transform .28s ease; width:280px; box-shadow:var(--shadow-lg); }
+    .side-nav{ position:fixed; left:0; top:0; bottom:0; height:auto; transform:translateX(-105%); transition:transform .28s ease; width:280px; box-shadow:var(--shadow-lg); }
     body.menu-aberto .side-nav{ transform:none; }
     .menu-overlay{ display:block; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:250; opacity:0; pointer-events:none; transition:opacity .25s; }
     body.menu-aberto .menu-overlay{ opacity:1; pointer-events:auto; }
@@ -2329,6 +2333,8 @@ body:not(.tem-acordes) .ac-row{display:none!important}
         <div class="side-art"><span>Servindo a Deus através da música.</span></div>
         <div class="side-nav-user" id="sideNavUser"></div>
         <button type="button" class="side-digital oculto" id="btnDigital" onclick="digitalAlternar()" aria-pressed="false"><i class="fa-solid fa-fingerprint"></i><span>Entrar com a digital</span><em id="btnDigitalEst">Desligada</em></button>
+      </div>
+      <div class="side-pe">
         <button class="side-sair oculto" id="btnLogout" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sair</button>
       </div>
     </aside>
