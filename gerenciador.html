@@ -87,7 +87,7 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   }
   .link-row-icon.yt    { background:rgba(255,0,0,.1);   color:var(--yt); border:1.5px solid rgba(255,0,0,.2); }
   .link-row-icon.sp    { background:rgba(29,185,84,.1); color:var(--sp); border:1.5px solid rgba(29,185,84,.2); }
-  .link-row-icon.cifra { background:rgba(91,108,255,.1); color:var(--accent); border:1.5px solid rgba(91,108,255,.2); }
+  .link-row-icon.cifra { background:rgba(229,166,0,.12); color:#c98f00; border:1.5px solid rgba(229,166,0,.3); }
   .link-row input {
     padding:.48rem .7rem; background:var(--surface);
     border:1.5px solid var(--border); border-radius:var(--radius-sm);
@@ -1355,11 +1355,11 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   }
   @media (prefers-reduced-motion:reduce){ .cfg-cart, .cfg-pontos span{ transition:none; } #secao-config .cfg-acc.aberto{ animation:none !important; } }
   body.sem-separador .mt-row{ display:none !important; }
-  .link-row-icon.mt{ background:rgba(139,92,246,.12); color:#8b5cf6; border:1.5px solid rgba(139,92,246,.3); }
+  .link-row-icon.mt{ background:rgba(166,63,224,.12); color:#b04fe6; border:1.5px solid rgba(166,63,224,.3); }
   .btn-buscar.mtb{ background:rgba(139,92,246,.1); color:#8b5cf6; border-color:rgba(139,92,246,.3); }
   .musica-card.links-abertos .musica-links{ max-height:380px; }
   .mt-card{ border-color:rgba(139,92,246,.35) !important; }
-  .mt-card h2 i{ color:#8b5cf6 !important; }
+  .mt-card h2 i{ color:#b04fe6 !important; }
   .mt-campos{ display:grid; grid-template-columns:1fr 200px; gap:.6rem; margin-top:.9rem; }
   .mt-campos input{ width:100%; padding:.65rem .85rem; border-radius:12px; border:1.5px solid var(--border); background:var(--surface2); color:var(--fg); font-family:var(--font); font-size:.84rem; outline:none; }
   .mt-campos input:focus{ border-color:#8b5cf6; }
@@ -2328,7 +2328,7 @@ body:not(.tem-bateria) .ba-row{display:none!important}
       <button class="side-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
       <button class="side-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
       <button class="side-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
-      <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Ajustes</button>
+      <button class="side-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-gear"></i> Ajustes</button>
       <button class="side-nav-item" data-secao="plano" onclick="trocarSecao('plano')"><i class="fa-solid fa-crown"></i> Meu plano</button>
       <button class="side-nav-item" data-secao="ajuda" onclick="ajudaAbrir()"><i class="fa-solid fa-circle-question"></i> Ajuda</button>
       <div class="side-foot">
@@ -2900,7 +2900,7 @@ body:not(.tem-bateria) .ba-row{display:none!important}
     <button class="bottom-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
     <button class="bottom-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
     <button class="bottom-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
-    <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-sliders"></i> Ajustes</button>
+    <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-gear"></i> Ajustes</button>
   </nav>
 </div>
 
@@ -2910,7 +2910,7 @@ body:not(.tem-bateria) .ba-row{display:none!important}
 <!-- Modal Texto da Cifra -->
 <div class="modal-overlay oculto" id="modalCifraTexto">
   <div class="modal-box" style="max-width:660px;">
-    <h3 style="margin-bottom:.2rem;"><i class="fa-solid fa-music" style="color:var(--accent)"></i> Texto da cifra</h3>
+    <h3 style="margin-bottom:.2rem;"><i class="fa-solid fa-cifra" style="color:var(--accent)"></i> Texto da cifra</h3>
     <p class="modal-sub" id="ctxNome"></p>
     <div class="modal-field">
       <label>Acordes sobre a letra — é este texto que permite trocar o tom no portal</label>
@@ -3830,7 +3830,7 @@ function adicionarLinha(dados){
         '<button class="btn-buscar sp" onclick="buscarLinkMusica(this,\'sp\')"><i class="fa-brands fa-spotify"></i></button>'+
       '</div>'+
       '<div class="m-link-row">'+
-        '<div class="link-row-icon cifra"><i class="fa-solid fa-music"></i></div>'+
+        '<div class="link-row-icon cifra"><i class="fa-solid fa-cifra"></i></div>'+
         '<input type="url" class="linkCifra" value="'+eqEsc(cifra)+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
         '<button class="btn-buscar ci'+(dados.cifraKey?' tem':'')+'" onclick="abrirCifraTexto(this)" title="Texto da cifra (permite trocar o tom)"><i class="fa-solid fa-pen-to-square"></i></button>'+
       '</div>'+
@@ -3908,7 +3908,7 @@ function criarMedleyParte(card, p){
       '<button class="btn-buscar sp" onclick="buscarLinkParte(this)"><i class="fa-brands fa-spotify"></i></button>'+
     '</div>'+
     '<div class="m-link-row">'+
-      '<div class="link-row-icon cifra"><i class="fa-solid fa-music"></i></div>'+
+      '<div class="link-row-icon cifra"><i class="fa-solid fa-cifra"></i></div>'+
       '<input type="url" class="linkCifra" value="'+eqEsc(p.cifra)+'" placeholder="'+((cfCfg&&cfCfg.pastaId)?'Cifra — escolha ou cole o link':'Cifra — cole o link do Google Docs')+'" autocomplete="off">'+
       '<button class="btn-buscar ci'+(p.cifraKey?' tem':'')+'" onclick="abrirCifraTexto(this)" title="Texto da cifra (permite trocar o tom)"><i class="fa-solid fa-pen-to-square"></i></button>'+
     '</div>';
@@ -5636,7 +5636,7 @@ function temRecurso(k){ return !!recursosMin[k]; }
 /* ── Ajustes em cartões (20/12/2026): carrossel de cartões coloridos + lista; cada ajuste abre em tela cheia ──
    Os painéis de sempre (equipeCard, bannerCfgCard…) continuam os mesmos: viram a "folha" que sobe ao tocar no cartão. */
 var CFG_ABAS=[
-  {id:'geral', nome:'Geral', ico:'fa-sliders', cards:['bannerCfgCard','cifrasDriveCard']},
+  {id:'geral', nome:'Geral', ico:'fa-gear', cards:['bannerCfgCard','cifrasDriveCard']},
   {id:'equipe', nome:'Equipe', ico:'fa-users', cards:['equipeCard','contatosCard']},
   {id:'integ', nome:'Integrações', ico:'fa-plug', cards:['multitrackCard','retornoCfgCard']},
   {id:'play', nome:'Playlists', ico:'fa-list', cards:['spotifyCard','youtubeCard']}
@@ -6977,7 +6977,7 @@ function digitalTravar(){
 _TITULOS_SECAO.agenda=['fa-regular fa-calendar','Agenda'];
 _TITULOS_SECAO.musicas=['fa-music','Músicas'];
 _TITULOS_SECAO.escalas=['fa-users','Equipes'];
-_TITULOS_SECAO.config=['fa-sliders','Ajustes'];
+_TITULOS_SECAO.config=['fa-gear','Ajustes'];
 (function(){
   /* cartões que agora moram na Agenda */
   var NA_AGENDA=['cardSemana','cardAvisos','listaAvisos','semanaCtx','agResumo'];

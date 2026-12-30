@@ -203,11 +203,11 @@ body.modo-avulso .c-nav{display:none}
 .ibtn.bpm{background:#1d9bf0;color:#fff}
 .ibtn.sp{background:#1db954;color:#fff}
 .ibtn.ci{background:#fbbf24;color:#2a1c00}
-.ibtn.tr{background:#7c5cff;color:#fff}
-.ibtn.ac{background:#ec4899;color:#fff}
+.ibtn.tr{background:#5566f0;color:#fff}
+.ibtn.ac{background:#e23c80;color:#fff}
 .ibtn.pad{background:#0d9488;color:#fff}
 .ibtn.ba{background:#b84e1a;color:#fff}
-.ibtn.mt{background:#8b5cf6;color:#fff}
+.ibtn.mt{background:#a63fe0;color:#fff}
 .ibtn.play{background:var(--play-bg);color:var(--play-fg)}
 .ibtn.sm{width:28px;height:28px;font-size:.75rem}
 .ibtn.off{opacity:.2;pointer-events:none;filter:grayscale(.7)}
@@ -236,17 +236,17 @@ body.modo-avulso .c-nav{display:none}
   .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important;border-left:0}
   .links:has(> .ibtn:nth-child(7):last-child)::after{content:'';background:var(--chip-bg)}
   .song-wrap.aberto .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important}
-  .links .ibtn.ac{color:#ec4899}
+  .links .ibtn.ac{color:#f0508f}
   .links .ibtn.ba{color:#e0743a}
   .links:has(> .ibtn:nth-child(9)){grid-template-columns:repeat(3,1fr)}
   .links .ibtn.pad{color:#14b8a6}
-  .links .ibtn.mt{color:#8b5cf6}
+  .links .ibtn.mt{color:#c06bf2}
   .links .lbl{display:block;font-size:.62rem;font-weight:600;line-height:1;color:var(--fg2)}
   .links .ibtn.yt{color:#ff5252}
   .links .ibtn.bpm{color:#2aa3f5}
   .links .ibtn.sp{color:#22c25f}
   .links .ibtn.ci{color:#e5a600}
-  .links .ibtn.tr{color:#8b6dff}
+  .links .ibtn.tr{color:#7384ff}
   .links .ibtn.off{opacity:.3}
   .s-name{font-size:.97rem}
   .legenda{display:none !important}
@@ -1175,8 +1175,8 @@ footer .usc-wm{color:var(--fg2)}
 
 /* ══ Multitrack (recurso Separador) ══ */
 .tag-mt{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .55rem;border-radius:8px;font-size:.7rem;font-weight:700;font-family:inherit;line-height:1.1;cursor:pointer;
-  background:color-mix(in srgb,#8b5cf6 14%,transparent);color:#a78bfa;border:1px solid color-mix(in srgb,#8b5cf6 34%,transparent);transition:background .2s}
-.tag-mt:hover{background:color-mix(in srgb,#8b5cf6 26%,transparent)}
+  background:color-mix(in srgb,#a63fe0 14%,transparent);color:#c06bf2;border:1px solid color-mix(in srgb,#a63fe0 34%,transparent);transition:background .2s}
+.tag-mt:hover{background:color-mix(in srgb,#a63fe0 26%,transparent)}
 body[data-theme="claro"] .tag-mt{color:#6d3fd4}
 .mt-ov{position:fixed;inset:0;z-index:3100;background:rgba(5,7,14,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:2vh 2vw}
 .mt-ov.aberto{display:flex}
@@ -1426,9 +1426,9 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
       <div id="repList"><div class="loading"><i class="fa-solid fa-spinner"></i>Carregando programação…</div></div>
       <div class="legenda">
         <span><i class="ibtn sm yt" style="pointer-events:none"><i class="fa-brands fa-youtube"></i></i> Vídeo</span>
-        <span><i class="ibtn sm bpm" style="pointer-events:none"><i class="fa-solid fa-drum"></i></i> Metrônomo</span>
+        <span><i class="ibtn sm bpm" style="pointer-events:none"><i class="fa-solid fa-metronomo"></i></i> Metrônomo</span>
         <span><i class="ibtn sm sp" style="pointer-events:none"><i class="fa-brands fa-spotify"></i></i> Spotify</span>
-        <span><i class="ibtn sm ci" style="pointer-events:none"><i class="fa-solid fa-music"></i></i> Cifra</span>
+        <span><i class="ibtn sm ci" style="pointer-events:none"><i class="fa-solid fa-cifra"></i></i> Cifra</span>
         <span><i class="ibtn sm tr" style="pointer-events:none"><i class="fa-solid fa-dumbbell"></i></i> Treinar</span>
         <span><i class="ibtn sm play" style="pointer-events:none"><i class="fa-solid fa-play"></i></i> Tocar a partir daqui</span>
       </div>
@@ -1495,7 +1495,7 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
     </div>
     <div class="panel">
       <div class="sec-h"><h2><i class="fa-solid fa-screwdriver-wrench" style="color:var(--accent)"></i> Ferramentas</h2></div>
-      <button class="opt-row" onclick="abrirMetronomo('Metrônomo livre',100)"><span class="o-i"><i class="fa-solid fa-drum"></i></span><span><b>Metrônomo livre</b><small>Abra o metrônomo com ajuste de BPM e tap tempo</small></span></button>
+      <button class="opt-row" onclick="abrirMetronomo('Metrônomo livre',100)"><span class="o-i"><i class="fa-solid fa-metronomo"></i></span><span><b>Metrônomo livre</b><small>Abra o metrônomo com ajuste de BPM e tap tempo</small></span></button>
       <button class="opt-row ret-link" style="display:none" onclick="abrirMeuRetorno()"><span class="o-i"><i class="fa-solid fa-headphones"></i></span><span><b>Meu Retorno (mesa de som)</b><small>Controle o seu fone/monitor pelo celular. Abre o app (Android) ou baixa na primeira vez</small></span></button>
       <button class="opt-row" onclick="tocarRepertorio()"><span class="o-i"><i class="fa-solid fa-play"></i></span><span><b>Tocar repertório completo</b><small>Reproduz os vídeos em sequência</small></span></button>
       <button class="opt-row" id="btnCopiarLink" onclick="copiarLinkAtual()"><span class="o-i"><i class="fa-solid fa-link"></i></span><span><b>Copiar link desta página</b><small>Compartilhe esta programação com a equipe</small></span></button>
@@ -1535,7 +1535,7 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
 <div class="cx-overlay" id="cxOverlay" onclick="fecharCifraTexto(event)">
   <div class="cx-box">
     <div class="cx-head">
-      <div class="cx-tit"><i class="fa-solid fa-music"></i><span id="cxTitulo">Cifra</span></div>
+      <div class="cx-tit"><i class="fa-solid fa-cifra"></i><span id="cxTitulo">Cifra</span></div>
       <a class="cx-ib" id="cxOrig" target="_blank" rel="noopener" title="Abrir documento original"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
       <button class="cx-ib cx-x" onclick="fecharCifraTexto()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -1852,18 +1852,18 @@ function songHtml(m,i){
   var partes=m.partes||[];
   var tags='';
   if(m.tom) tags+=tomChip(m,i);
-  if(m.seq) tags+='<span class="chip"><i class="fa-solid fa-drum"></i> '+esc(m.seq)+' BPM</span>';
+  if(m.seq) tags+='<span class="chip"><i class="fa-solid fa-metronomo"></i> '+esc(m.seq)+' BPM</span>';
   if(partes.length) tags+='<button class="tag-medley" onclick="toggleMedleyMenu(this)"><i class="fa-solid fa-layer-group"></i> Medley ('+(partes.length+1)+') <i class="fa-solid fa-chevron-down"></i></button>';
 
   var bpm=parseInt(m.seq);
   var podeTocar=temYt(m)||partes.some(function(p){return p.yt&&extrairYtId(p.yt);});
   var acts='<div class="links">'+
     ibtn('yt','fa-brands fa-youtube','acaoMusica('+i+',\'yt\')',!!m.yt,'YouTube')+
-    ibtn('bpm','fa-solid fa-drum','acaoMusica('+i+',\'metro\')',!isNaN(bpm),'Metrônomo'+(m.seq?' ('+m.seq+' BPM)':''))+
+    ibtn('bpm','fa-solid fa-metronomo','acaoMusica('+i+',\'metro\')',!isNaN(bpm),'Metrônomo'+(m.seq?' ('+m.seq+' BPM)':''))+
     /* o Pad vale para todas as igrejas e não depende do Sequenciador: basta a música ter tom */
     ibtn('pad','fa-solid fa-wave-square','abrirPad('+i+')',!!padTom(m.tom),m.tom?'Pad no tom '+m.tom:'Pad (a música está sem tom)')+
     spBtn(m.sp)+
-    ibtn('ci','fa-solid fa-music','acaoMusica('+i+',\'cifra\')',!!(m.cifra||cifraTxt(m)),'Cifra')+
+    ibtn('ci','fa-solid fa-cifra','acaoMusica('+i+',\'cifra\')',!!(m.cifra||cifraTxt(m)),'Cifra')+
     ibtn('tr','fa-solid fa-dumbbell','acaoMusica('+i+',\'treino\')',!!(m.yt&&(m.cifra||cifraTxt(m))),'Treinar (cifra com o vídeo)')+
     /* recursos do plano: só aparecem quando a igreja tem o recurso */
     ((typeof _recursos!=='undefined'&&_recursos.acordes)?ibtn('ac','fa-solid fa-table-cells','abrirSeq('+i+')',!!(typeof seqDisponivel==='function'&&seqDisponivel(m)),'Sequenciador de Acordes'):'')+
@@ -1879,7 +1879,7 @@ function songHtml(m,i){
       medley+='<div class="mpart"><span class="mp-num">'+(pi+2)+'</span><span class="mp-name">'+esc(p.nome||('Parte '+(pi+2)))+'</span><div class="mp-acts">'+
         ibtn('yt','fa-brands fa-youtube','acaoParte('+i+','+pi+',\'yt\')',!!p.yt,'YouTube',true)+
         spBtn(p.sp,true)+
-        ibtn('ci','fa-solid fa-music','acaoParte('+i+','+pi+',\'cifra\')',!!(p.cifra||cifraTxt(p)),'Cifra',true)+
+        ibtn('ci','fa-solid fa-cifra','acaoParte('+i+','+pi+',\'cifra\')',!!(p.cifra||cifraTxt(p)),'Cifra',true)+
       '</div></div>';
     });
     medley+='</div>';
@@ -4566,7 +4566,7 @@ function alternarOrdem(){
       <div style="width:64px;height:64px;border-radius:18px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#3b82f6"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
       <h3 style="font-family:var(--fd);color:var(--t1);text-transform:uppercase;letter-spacing:.04em">Abrir a cifra</h3>
       <p style="font-size:.85rem;line-height:1.6;max-width:320px">Este site não permite ser exibido aqui. Toque para abrir em nova aba (o vídeo continua tocando).</p>
-      <a id="treinoCifraFallbackBtn" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-music"></i> Abrir Cifra</a>
+      <a id="treinoCifraFallbackBtn" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-cifra"></i> Abrir Cifra</a>
     </div>
     <iframe id="treinoCifraIframe" src="" style="display:none;"></iframe>
     <div class="treino-txt" id="treinoTxt">
@@ -4602,7 +4602,7 @@ function alternarOrdem(){
 <div class="cifra-modal-overlay" id="cifraModalOverlay" onclick="fecharCifraModal(event)">
   <div class="cifra-modal-box">
     <div class="cifra-modal-header">
-      <span class="cifra-modal-titulo"><i class="fa-solid fa-music"></i> <span id="cifraModalTitulo">Cifra</span></span>
+      <span class="cifra-modal-titulo"><i class="fa-solid fa-cifra"></i> <span id="cifraModalTitulo">Cifra</span></span>
       <div class="cifra-modal-actions">
         <button class="cifra-modal-btn" id="cifraModoBtn" onclick="toggleCifraModo()" title="Alternar modo" style="display:none;"><i class="fa-solid fa-file-lines"></i></button>
         <a class="cifra-modal-btn" id="cifraOpenExt" href="#" target="_blank" rel="noopener" title="Abrir em nova aba"><i class="fa-solid fa-up-right-from-square"></i></a>
@@ -4618,7 +4618,7 @@ function alternarOrdem(){
         <div class="cifra-fallback-ico"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
         <h3>Abrir a cifra</h3>
         <p>Este site não permite ser exibido dentro do portal. Toque no botão abaixo para abri-lo em uma nova aba.</p>
-        <a class="cifra-fallback-btn" id="cifraFallbackBtn" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-music"></i> Abrir Cifra</a>
+        <a class="cifra-fallback-btn" id="cifraFallbackBtn" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-cifra"></i> Abrir Cifra</a>
       </div>
       <iframe id="cifraIframe" src="" style="display:none;"></iframe>
     </div>
@@ -4808,7 +4808,7 @@ function alternarOrdem(){
       {t:'<b>Tocar Tudo</b> toca o culto inteiro, na ordem.', alvo:'#btnTocarTudo'},
       'Quer ver a escala ou a cifra enquanto ouve? No vídeo, toque na <b>setinha para baixo</b>: ele vai para um canto e continua tocando. Arraste pela barra do nome para mudar de canto e toque no nome para ampliar.'
      ], dica:'O vídeo do YouTube para quando a tela do celular bloqueia: é uma regra do próprio YouTube.'},
-    {id:'cifra', grupo:'Ouvir e estudar', ico:'fa-solid fa-music', titulo:'Abrir a cifra e trocar o tom', resumo:'Subir ou descer o tom e aumentar a letra',
+    {id:'cifra', grupo:'Ouvir e estudar', ico:'fa-solid fa-cifra', titulo:'Abrir a cifra e trocar o tom', resumo:'Subir ou descer o tom e aumentar a letra',
      passos:[
       {t:'Toque na música e depois em <b>Cifra</b>.', alvo:botao('ci'), antes:abrirMusica('ci')},
       'Quando o líder cadastrou o texto da cifra, aparecem os botões <b>−</b> e <b>+</b> ao lado do <b>Tom</b>: cada toque sobe ou desce meio tom. <b>Original</b> volta ao tom de antes.',
@@ -4822,7 +4822,7 @@ function alternarOrdem(){
       'O botão da <b>câmera</b> esconde e mostra o vídeo. Se a cifra tiver texto, dá para trocar o tom ali mesmo.',
       'Para sair, toque no <b>×</b> vermelho.'
      ]},
-    {id:'metro', grupo:'Ouvir e estudar', ico:'fa-solid fa-drum', titulo:'Usar o metrônomo', resumo:'Já abre no andamento (BPM) da música',
+    {id:'metro', grupo:'Ouvir e estudar', ico:'fa-solid fa-metronomo', titulo:'Usar o metrônomo', resumo:'Já abre no andamento (BPM) da música',
      passos:[
       {t:'Toque na música e depois em <b>Metrônomo</b>. Ele abre no BPM que o líder cadastrou.', alvo:botao('bpm'), antes:abrirMusica('bpm')},
       'Mude o andamento (±1, ±5 ou a barra), escolha o <b>compasso</b>, a <b>subdivisão</b> (colcheias, tercinas…) e o <b>som</b>. <b>Tap</b>: toque várias vezes no ritmo para ele descobrir o BPM.',
