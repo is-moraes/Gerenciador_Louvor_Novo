@@ -168,7 +168,8 @@ function montar(A, C, c, o, g){
   for(var k = 1; k < cut.length; k++){ i = cut[k][0]; j = cut[k][1]; if(j - i > 4){ var ds = []; for(var b = i; b < j; b++) ds.push(dd(b, i, j)); if(ds[0] > 2.2 * mediana(ds)){ cut[k - 1][1]++; cut[k][0]++; } } }
   var out = []; cut.forEach(function(x){ if(x[1] - x[0] <= 2 && out.length) out[out.length - 1][2] = x[1]; else out.push([x[0], x[1], x[1]]); });
   function oco(x){ var t = 0; for(var b = x[0]; b < x[2]; b++) if(cheio(b)) t++; return t < (x[2] - x[0]) * .4; }
-  function padrao(bs){ var r = {}; PE.forEach(function(p, pi){ var s = ''; for(var q = 0; q < n; q++){ var v = bs.map(function(b){ return M[pi][b * n + q]; }).filter(function(z){ return z > 0; }).sort(); s += v.length / bs.length < (pi === 3 || pi === 4 ? .6 : .5) ? '.' : v[v.length >> 1]; } if(/[123]/.test(s)) r[p] = s; }); return r; }
+  /* cada casa entra se toca na maioria dos compassos; nos pratos, a cabeça do tempo pede menos e o contratempo pede mais */
+  function padrao(bs){ var r = {}; PE.forEach(function(p, pi){ var s = ''; for(var q = 0; q < n; q++){ var v = bs.map(function(b){ return M[pi][b * n + q]; }).filter(function(z){ return z > 0; }).sort(); s += v.length / bs.length < (pi === 3 || pi === 4 ? (q % 4 ? .6 : .4) : .5) ? '.' : v[v.length >> 1]; } if(/[123]/.test(s)) r[p] = s; }); return r; }
   function mudo(x){ var bs = []; for(var b = x[0]; b < x[1]; b++) bs.push(b); return oco(x) || !Object.keys(padrao(bs)).length; }
   while(out.length > 1 && mudo(out[out.length - 1])) out.pop(); while(out.length > 1 && mudo(out[0])) out.shift();
   if(out.length > 1 && out[0][2] - out[0][0] <= 2){ out[1][0] = out[0][0]; out.shift(); }
