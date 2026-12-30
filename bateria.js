@@ -309,10 +309,10 @@ function abrirEditor(o){
   E = {o:o, d:d, bpm:bpmOk(o.bpm) || 70, r:d.linhas[0] && d.linhas[0].blocos[0] ? d.linhas[0].blocos[0].r : 0, forca:2, peca:'chimbal', vista:'partes', desf:[], mudou:false, modo:'', msg:ex ? 'Este é um exemplo pronto. Toque num bloco para mudar o ritmo, ou apague tudo e comece do zero.' : (o.aviso || '')};
   var el = caixa('btEditor', 'Bateria Automática');
   el.innerHTML = '<div class="bt-cx"><header class="bt-cab"><button type="button" class="bt-ib" data-a="voltar" aria-label="Voltar">' + ic('arrow-left') + '</button><div class="bt-tit"><h2>Bateria Automática</h2><span>' + esc(o.nota || o.nome || 'Música') + '</span></div><button type="button" class="bt-sec" data-a="cancelar">Cancelar</button><button type="button" class="bt-pri" data-a="salvar">Salvar</button></header>' +
-    '<p class="bt-msg" role="status"></p><div class="bt-meio"><section class="bt-partes" aria-label="Partes da música"></section><section class="bt-ed" aria-label="Editor de ritmo"></section></div></div><div class="bt-folha" hidden></div>';
+    '<p class="bt-msg" role="status"></p><div class="bt-meio"><section class="bt-partes" aria-label="Partes da música"></section><section class="bt-ed" aria-label="Editor de ritmo"></section></div></div><div class="bt-folha" hidden></div><div class="bt-pop" role="group" aria-label="Preencher a linha" hidden></div>';
   el.hidden = false; document.body.classList.add('bt-aberta');
-  if(!el._ok){ el._ok = 1; el.addEventListener('click', edClique); el.addEventListener('change', edMuda); el.addEventListener('input', edDigita); el.addEventListener('pointerdown', edPeca); el.addEventListener('keydown', kitTecla); ambLigar(el, {a:function(){ return E.d.amb; }, mudou:function(){ E.mudou = true; }, pintar:edAmb, abrir:function(){ E.amb = !E.amb; pintarPartes(); }, pecas:function(){ E.ambP = !E.ambP; edAmb(); }}); }
-  var ini = d.linhas[o.parte]; if(o.repique && d.vir >= 0){ E.bl = [-1, -1]; abrirRitmo(d.vir); } else if(ini && ini.blocos[0]){ E.bl = [o.parte, 0]; abrirRitmo(ini.blocos[0].r); } else pintar(); motor(o.ctx); aplicarAmb(d.amb); carregar(d.kit).catch(function(){ aviso('Não consegui baixar os sons da bateria. Confira a internet.', true); });
+  if(!el._ok){ el._ok = 1; ligarSegura(el); el.addEventListener('click', edClique); el.addEventListener('change', edMuda); el.addEventListener('input', edDigita); el.addEventListener('pointerdown', edPeca); el.addEventListener('keydown', kitTecla); ambLigar(el, {a:function(){ return E.d.amb; }, mudou:function(){ E.mudou = true; }, pintar:edAmb, abrir:function(){ E.amb = !E.amb; pintarPartes(); }, pecas:function(){ E.ambP = !E.ambP; edAmb(); }}); }
+  var ini = d.linhas[o.parte]; if(o.repique && d.vir >= 0){ if(ini && ini.blocos[0]) E.volta = {r:ini.blocos[0].r, bl:[o.parte, 0]}; E.bl = [-1, -1]; abrirRitmo(d.vir); } else if(ini && ini.blocos[0]){ E.bl = [o.parte, 0]; abrirRitmo(ini.blocos[0].r); } else pintar(); motor(o.ctx); aplicarAmb(d.amb); carregar(d.kit).catch(function(){ aviso('Não consegui baixar os sons da bateria. Confira a internet.', true); });
 }
 function bpmOk(v){ v = parseInt(v, 10); return v >= 30 && v <= 250 ? v : 0; }
 function q(s){ return document.querySelector('#btEditor ' + s); }
@@ -361,19 +361,51 @@ function pintarEd(){
   PECAS.forEach(function(pc){
     function meia(i, v){ var x = +faixa((v ? r.p2 : r.p)[pc.k], n).charAt(i) || 0; return '<button type="button" class="bt-c' + (v ? ' seg' : '') + '" data-a="cel" data-i="' + i + '" data-v="' + v + '" aria-label="' + pc.n + ', ' + (r.p2 ? (v ? '2ª' : '1ª') + ' passada, ' : '') + 'tempo ' + (Math.floor(i / COMP[E.d.c].b) + 1) + ', parte ' + (i % COMP[E.d.c].b + 1) + '" aria-pressed="' + !!x + '"><i class="bt-f f' + x + '"></i></button>'; }
     h += '<div class="bt-lin' + (E.peca === pc.k ? ' sel' : '') + '" data-p="' + pc.k + '"><button type="button" class="bt-rot" data-a="peca" aria-label="Escolher ' + pc.n + '"><b>' + pc.t + '</b><span class="lg">' + pc.n + '</span><span class="ct">' + CURTO[pc.k] + '</span></button>' + ps.map(function(i){ return '<div class="bt-cd' + (inicioTempo(i) ? ' t' : i % 2 ? ' ct2' : '') + '">' + meia(i, 0) + (r.p2 ? meia(i, 1) : '') + '</div>'; }).join('') + '</div>'; });
-  h += '</div></div><div class="bt-ench"></div>' +
+  var rep = repiqueAberto(), vir = E.d.ritmos[E.d.vir];
+  h += '</div></div><p class="bt-dica">Segure o nome de uma peça por 1 segundo para preencher a linha dela.</p><div class="bt-virs' + (rep ? ' on' : '') + '"><div><b>Repique de passagem</b><span>' + (rep ? 'Você está editando o repique' : vir ? esc(vir.nome) : 'Sem repique') + '</span></div>' +
+    (rep ? '<button type="button" class="bt-sec" data-a="voltarRitmo">Voltar ao ritmo</button>' : vir ? '<button type="button" class="bt-sec" data-a="editarVirada">Editar</button>' : '') + '<button type="button" class="bt-sec" data-a="escolherVirada">' + (vir ? 'Trocar' : 'Escolher') + '</button></div>' +
     '<div class="bt-vel"><label for="btVel">Velocidade</label><div class="bt-velc"><button type="button" class="bt-ib" data-a="bpmMenos" aria-label="Mais lento">' + ic('minus') + '</button><input type="range" id="btVel" min="40" max="220" data-m="vel" value="' + E.bpm + '"><button type="button" class="bt-ib" data-a="bpmMais" aria-label="Mais rápido">' + ic('plus') + '</button><output><b>' + E.bpm + '</b> BPM</output></div><button type="button" class="bt-sec" data-a="bater">Bater o tempo</button><label class="bt-cmp">Compasso<select data-m="comp">' + Object.keys(COMP).map(function(c){ return '<option' + (c === E.d.c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label></div>' +
     '<div class="bt-ambed">' + ambHtml(E.d.amb, E.ambP) + '</div>' +
     (u > 1 ? '<div class="bt-usos"><p>Usado em ' + u + ' lugares: a mudança vale em todos.</p><button type="button" class="bt-sec" data-a="duplicar">Mudar só este</button></div>' : '') +
-    '<button type="button" class="bt-lk" data-a="trocarRitmo">Trocar por um ritmo pronto</button>' +
+    (rep ? '' : '<button type="button" class="bt-lk" data-a="trocarRitmo">Trocar por um ritmo pronto</button>') +
     '<footer class="bt-pe"><button type="button" class="bt-pri" data-a="tocarRitmo">' + ic(toca && !E.grava ? 'stop' : 'play') + (toca && !E.grava ? ' Parar' : ' Ouvir') + '</button><button type="button" class="bt-sec bt-gr' + (E.grava ? ' on' : '') + '" data-a="gravar" aria-pressed="' + !!E.grava + '"><span></span>' + (E.grava ? 'Gravando' : 'Gravar tocando') + '</button></footer>';
-  ed.innerHTML = h; ed.querySelector('.bt-rolo').scrollLeft = y0; pintarEnche();
+  ed.innerHTML = h; ed.querySelector('.bt-rolo').scrollLeft = y0; pintarSel();
 }
 function inicioTempo(i){ var c = E.d.c; return c === '6/8' ? i % 6 === 0 : i % 4 === 0; }
-function pintarEnche(){
+function pintarSel(){ document.querySelectorAll('#btEditor .bt-lin[data-p]').forEach(function(l){ l.classList.toggle('sel', l.dataset.p === E.peca); }); }
+/* preenchimento automático: abre ao segurar o nome da peça por 1 segundo (no computador, também com o botão direito) */
+function abrirEnche(rot){
   var c = E.d.c, os = c === '6/8' ? [['Nos pulsos 1 e 4', 6, 0], ['Em todos os pulsos', 2, 0]] : c === '4/8' ? [['Nos pulsos 1 e 3', 4, 0], ['Em todos os pulsos', 2, 0]] : [['1 por tempo', 4, 0], ['2 por tempo', 2, 0], ['4 por tempo', 1, 0], ['Só no “e”', 4, 2]];
-  q('.bt-ench').innerHTML = '<b>' + PK[E.peca].t + ' ' + PK[E.peca].n + '</b>' + os.map(function(o){ return '<button type="button" data-a="enche" data-s="' + o[1] + '" data-o="' + o[2] + '">' + o[0] + '</button>'; }).join('') + '<button type="button" data-a="limpa">Limpar</button>';
-  document.querySelectorAll('#btEditor .bt-lin[data-p]').forEach(function(l){ l.classList.toggle('sel', l.dataset.p === E.peca); });
+  var f = q('.bt-pop'), z = rot.getBoundingClientRect(); E.peca = rot.closest('.bt-lin').dataset.p; pintarSel();
+  f.innerHTML = '<b>Preencher ' + PK[E.peca].n + '</b><div>' + os.map(function(o){ return '<button type="button" data-a="enche" data-s="' + o[1] + '" data-o="' + o[2] + '">' + o[0] + '</button>'; }).join('') + '<button type="button" data-a="limpa">Limpar a linha</button></div>';
+  f.hidden = false; f.style.left = Math.min(z.right + 6, innerWidth - f.offsetWidth - 8) + 'px'; f.style.top = Math.max(8, Math.min(z.top - 8, innerHeight - f.offsetHeight - 8)) + 'px';
+  f.querySelector('button').focus({preventScroll:true});
+}
+function fecharEnche(){ var f = q('.bt-pop'); if(f) f.hidden = true; }
+var SEG = null;
+function soltar(){ if(!SEG) return; clearTimeout(SEG.t); SEG.rot.classList.remove('segura'); SEG = null; }
+function edSegura(ev){
+  soltar(); E.pulaClique = false;
+  /* com o pop-up aberto, tocar fora só fecha: não apaga nota nem aperta outro botão */
+  if(!q('.bt-pop').hidden && !ev.target.closest('.bt-pop')){ fecharEnche(); E.pulaClique = true; return; }
+  var rot = ev.target.closest('.bt-rot'); if(!rot || ev.button) return;
+  rot.classList.add('segura'); SEG = {rot:rot, x:ev.clientX, y:ev.clientY, t:setTimeout(function(){ var r = SEG.rot; soltar(); if(!E || !r.isConnected) return; E.pulaClique = true; if(navigator.vibrate) navigator.vibrate(20); abrirEnche(r); }, 1000)};
+}
+function ligarSegura(el){
+  el.addEventListener('pointerdown', edSegura);
+  el.addEventListener('pointermove', function(ev){ if(SEG && Math.hypot(ev.clientX - SEG.x, ev.clientY - SEG.y) > 12) soltar(); });
+  ['pointerup', 'pointercancel'].forEach(function(n){ el.addEventListener(n, soltar); });
+  el.addEventListener('scroll', function(){ soltar(); fecharEnche(); }, true);
+  el.addEventListener('contextmenu', function(ev){ var rot = ev.target.closest('.bt-rot'); if(!rot) return; ev.preventDefault(); if(!SEG && !E.pulaClique) abrirEnche(rot); });
+  /* soltar o dedo depois do 1 segundo não conta como toque na peça */
+  el.addEventListener('click', function(ev){ if(E && E.pulaClique){ E.pulaClique = false; if(!ev.target.closest('.bt-pop')) ev.stopImmediatePropagation(); } }, true);
+}
+/* o repique abre na mesma tela do ritmo; E.volta guarda de onde ele foi aberto */
+function repiqueAberto(){ return E.d.vir >= 0 && E.d.vir === E.r && (soRepique() || !!E.bl && E.bl[0] === -1); }
+function guardaVolta(){ if(!repiqueAberto() && E.d.ritmos[E.r]) E.volta = {r:E.r, bl:E.bl}; }
+function voltarRitmo(){
+  var v = E.volta, d = E.d; if(!v || !d.ritmos[v.r] || !d.linhas.some(function(l){ return l.blocos.some(function(z){ return z.r === v.r; }); })){ v = null; d.linhas.some(function(l, i){ if(l.blocos.length) v = {r:l.blocos[0].r, bl:[i, 0]}; return v; }); }
+  if(v){ E.bl = v.bl && v.bl[0] >= 0 ? v.bl : null; abrirRitmo(v.r); } else { edParar(); E.vista = 'partes'; pintar(); }
 }
 function lembrar(){ E.desf.push(JSON.stringify({r:E.r, v:E.d.ritmos[E.r]})); if(E.desf.length > 40) E.desf.shift(); E.mudou = true; E.msg = ''; aviso(''); var b = q('[data-a="desfazer"]'); if(b) b.disabled = false; }
 function porNota(p, i, f, v){ var r = E.d.ritmos[E.r], a = v && r.p2 ? r.p2 : r.p, s = faixa(a[p], COMP[E.d.c].n); a[p] = s.slice(0, i) + (f || '.') + s.slice(i + 1); }
@@ -392,7 +424,7 @@ function marca(e){
 }
 /* toque numa peça do desenho ou tecla de número: soa na hora; gravando, a nota cai no passo mais perto */
 function baterPeca(p){
-  motor(); if(M.kits[E.d.kit]) M.kit = E.d.kit; toque(p, E.forca, 0); acender([p]); E.peca = p; pintarEnche();
+  motor(); if(M.kits[E.d.kit]) M.kit = E.d.kit; toque(p, E.forca, 0); acender([p]); E.peca = p; pintarSel();
   if(!E.grava || !M.tocando || !M.marcas.length) return;
   var a = agora(), u = M.marcas[M.marcas.length - 1], dp = durPasso(), n = COMP[E.d.c].n;
   var abs = Math.round(u.abs + (a - u.t) / dp); if(abs < 0) return;
@@ -402,7 +434,7 @@ function edPeca(ev){ var g = ev.target.closest('.bt-p'); if(g){ ev.preventDefaul
 function kitTecla(ev){ var g = ev.target.closest && ev.target.closest('.bt-p'); if(g && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); ev.stopPropagation(); (g.closest('#btEditor') ? baterPeca : bateLivre)(g.dataset.p); } }
 document.addEventListener('keydown', function(ev){
   var ed = E && !document.getElementById('btEditor').hidden, pl = P && !document.getElementById('btTocador').hidden; if(!ed && !pl) return;
-  if(ev.key === 'Escape'){ ev.stopImmediatePropagation(); if(ed){ if(!q('.bt-folha').hidden) fecharFolha(); else if(E.vista === 'ritmo' && innerWidth < 980){ E.vista = 'partes'; pintar(); } else cancelar(); } else fecharTocador(); return; }
+  if(ev.key === 'Escape'){ ev.stopImmediatePropagation(); if(ed){ if(!q('.bt-pop').hidden) fecharEnche(); else if(!q('.bt-folha').hidden) fecharFolha(); else if(E.vista === 'ritmo' && innerWidth < 980){ E.vista = 'partes'; pintar(); } else cancelar(); } else fecharTocador(); return; }
   if(/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
   if(/^[0-9]$/.test(ev.key)){ var p = PECAS[(+ev.key + 9) % 10].k; ev.preventDefault(); (ed ? baterPeca : bateLivre)(p); }
   else if(ev.key === ' ' && ev.target.tagName !== 'BUTTON'){ ev.preventDefault(); if(ed){ if(E.modo){ edParar(); pintar(); } else tocarRitmo(); } else tocadorAlternar(); }
@@ -432,14 +464,14 @@ function edMuda(ev){
 function edClique(ev){
   var b = ev.target.closest('[data-a]'); if(!b || !E) return;
   var a = b.dataset.a, d = E.d, pl = b.closest('.bt-parte'), li = pl ? +pl.dataset.l : -1, bl = b.closest('.bt-bl'), bi = bl ? +bl.dataset.b : -1, r = d.ritmos[E.r], n = COMP[d.c].n, l = d.linhas[li];
-  if(a === 'cel'){ var p = b.closest('.bt-lin').dataset.p, i = +b.dataset.i, v = +b.dataset.v, f = +faixa((v ? r.p2 : r.p)[p], n).charAt(i) || 0; lembrar(); f = f === E.forca ? 0 : E.forca; porNota(p, i, f, v); pintarCel(p, i, v); if(E.peca !== p){ E.peca = p; pintarEnche(); } if(f && !M.tocando){ M.kit = d.kit; motor(); toque(p, f, 0); acender([p]); } atualizaMini(); return; }
+  if(a === 'cel'){ var p = b.closest('.bt-lin').dataset.p, i = +b.dataset.i, v = +b.dataset.v, f = +faixa((v ? r.p2 : r.p)[p], n).charAt(i) || 0; lembrar(); f = f === E.forca ? 0 : E.forca; porNota(p, i, f, v); pintarCel(p, i, v); if(E.peca !== p){ E.peca = p; pintarSel(); } if(f && !M.tocando){ M.kit = d.kit; motor(); toque(p, f, 0); acender([p]); } atualizaMini(); return; }
   if(a === 'peca'){ baterPeca(b.closest('.bt-lin').dataset.p); return; }
   if(a === 'bpmMenos' || a === 'bpmMais'){ porBpm(E.bpm + (a === 'bpmMais' ? 1 : -1)); return; }
   if(a === 'bater'){ bater(); return; }
   if(a === 'forca'){ E.forca = +b.dataset.f; b.parentNode.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); return; }
   if(a === 'tam'){ var dois = b.dataset.v === '2'; if(dois === !!r.p2) return; lembrar(); if(dois){ r.p2 = clone(r.p); d.linhas.forEach(function(y){ y.blocos.forEach(function(z){ if(z.r === E.r && z.x === 1) z.x = 2; }); }); } else delete r.p2; pintar(); return; }
   if(a === 'ampliar'){ E.zoom = !E.zoom; pintarEd(); return; }
-  if(a === 'enche' || a === 'limpa'){ lembrar(); var s = ''; for(var k = 0; k < n; k++) s += a === 'enche' && k % +b.dataset.s === +b.dataset.o ? E.forca : '.'; r.p[E.peca] = s; if(r.p2) r.p2[E.peca] = s; pintarEd(); atualizaMini(); return; }
+  if(a === 'enche' || a === 'limpa'){ fecharEnche(); lembrar(); var s = ''; for(var k = 0; k < n; k++) s += a === 'enche' && k % +b.dataset.s === +b.dataset.o ? E.forca : '.'; r.p[E.peca] = s; if(r.p2) r.p2[E.peca] = s; pintarEd(); atualizaMini(); return; }
   if(a === 'desfazer'){ var u = E.desf.pop(); if(u){ u = JSON.parse(u); if(d.ritmos[u.r]){ d.ritmos[u.r] = u.v; E.r = u.r; } } pintar(); return; }
   if(a === 'tocarRitmo'){ if(E.modo === 'ritmo' && !E.grava){ edParar(); pintar(); } else { E.grava = false; tocarRitmo(); } return; }
   if(a === 'gravar'){ if(E.grava){ E.grava = false; pintarEd(); } else { E.grava = true; if(E.modo === 'ritmo') pintarEd(); else tocarRitmo(); } atualizaMini(); return; }
@@ -453,7 +485,8 @@ function edClique(ev){
   if(a === 'novoBloco'){ folha('bloco', li); return; }
   if(a === 'escolherVirada'){ folha('virada'); return; }
   if(a === 'trocarRitmo'){ folha('troca'); return; }
-  if(a === 'editarVirada'){ abrirRitmo(d.vir); return; }
+  if(a === 'editarVirada'){ guardaVolta(); E.bl = [-1, -1]; abrirRitmo(d.vir); return; }
+  if(a === 'voltarRitmo'){ voltarRitmo(); return; }
   if(a === 'editar'){ abrirRitmo(l.blocos[bi].r); return; }
   E.mudou = true; E.msg = '';
   if(a === 'mais') l.blocos[bi].x = Math.min(MAX_X, l.blocos[bi].x + 1);
@@ -465,7 +498,7 @@ function edClique(ev){
   else if(a === 'zerar'){ if(!E.zera){ E.zera = 1; b.textContent = 'Toque de novo para apagar tudo'; return; } E.zera = 0; edParar(); d.ritmos = []; d.vir = -1; d.linhas = [{nome:'', blocos:[], rep:0, prox:-1}]; E.r = 0; E.desf = []; }
   pintar();
 }
-document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('#btEditor [data-a="editar"]'); if(b && E) E.bl = [+b.closest('.bt-parte').dataset.l, +b.closest('.bt-bl').dataset.b]; else if(E && ev.target.closest && ev.target.closest('#btEditor [data-a="editarVirada"]')) E.bl = [-1, -1]; }, true);
+document.addEventListener('click', function(ev){ var b = ev.target.closest && ev.target.closest('#btEditor [data-a="editar"]'); if(b && E) E.bl = [+b.closest('.bt-parte').dataset.l, +b.closest('.bt-bl').dataset.b]; }, true);
 function atualizaMini(){ document.querySelectorAll('#btEditor .bt-bl').forEach(function(x){ var l = E.d.linhas[+x.closest('.bt-parte').dataset.l], b = l && l.blocos[+x.dataset.b]; if(b && b.r === E.r) x.querySelector('.bt-mini').outerHTML = mini(E.d.ritmos[b.r], E.d.c); }); }
 function ouvirParte(li){
   E.modo = 'parte'; E.lt = li; pintar(); var i = 0;
@@ -492,7 +525,8 @@ function ouvirPronto(b){
 }
 function usarPronto(qual, k){
   var d = E.d, a = E.alvo, i; edParar(); E.mudou = true; E.msg = '';
-  if(qual === 'nada'){ d.vir = -1; q('.bt-folha').hidden = true; pintar(); return; }
+  if(a.t === 'virada') guardaVolta();
+  if(qual === 'nada'){ var ab = repiqueAberto(); d.vir = -1; q('.bt-folha').hidden = true; if(ab && E.vista === 'ritmo') voltarRitmo(); else pintar(); return; }
   var novo = qual === 'zero' ? {nome:a.t === 'virada' ? 'Meu repique' : 'Meu ritmo', p:{}} : qual === 'pronto' ? ritmo(PRONTOS[d.c][k]) : null;
   if(a.t === 'troca'){ lembrar(); d.ritmos[E.r] = novo; q('.bt-folha').hidden = true; pintar(); return; }
   if(novo){ d.ritmos.push(novo); i = d.ritmos.length - 1; } else i = k;
@@ -649,7 +683,7 @@ function estilo(){
   '.bt-rolo{--alt:clamp(34px,calc((100vh - 288px)/10),48px);--alt:clamp(34px,calc((100dvh - 288px)/10),48px);--col:60px;--min:15px;margin:6px -8px 0;overflow-x:auto}.bt-lin{display:grid;grid-template-columns:var(--col) repeat(var(--n),minmax(var(--min),1fr));align-items:stretch}.bt-reg{font-size:15px;color:var(--fg2)}.bt-grade.zoom{--min:30px;min-width:max-content}.bt-reg span[data-i]{grid-column:span 2;text-align:left;padding-left:4px}.bt-reg span{text-align:center;padding:1px 0;line-height:22px}.bt-reg .t{font-weight:800;color:var(--fg)}.bt-reg .agora{color:var(--ourot);font-weight:800}' +
   '.bt-rot{position:sticky;left:0;z-index:2;display:flex;align-items:center;gap:4px;height:var(--alt);padding:0 3px 0 0;border:0;background:var(--bg);text-align:left;font-size:15px;line-height:1.1}.bt-rot .lg{display:none}.bt-rot b{flex:none;width:20px;text-align:center;font-size:14px}.bt-lin.sel .bt-rot{color:var(--ourot)}.bt-cd{min-width:0;height:var(--alt);display:flex;flex-direction:column;border-left:2px solid var(--bl);border-bottom:1px solid var(--bl)}.bt-cd.t{border-left:2px solid var(--fg2)}.bt-cd.ct2{border-left:1px dashed var(--bl)}.bt-c{position:relative;flex:1 1 0;min-height:0;width:100%;padding:0;border:0;background:transparent}.bt-c.seg{border-top:1px dashed var(--bl)}.bt-c .bt-f{position:absolute;inset:1px;border-radius:4px}.bt-lin[data-p]:nth-child(2) .bt-cd{border-top:1px solid var(--bl)}.bt-lin.sel .bt-cd{background:var(--surface)}.bt-leg{position:sticky;left:0;z-index:2;display:flex;gap:4px;padding:1px 4px 3px 0!important;background:var(--bg)}.bt-leg i{flex:1;min-width:0;border-radius:4px;font-style:normal;font-size:13px;font-weight:800;line-height:20px;text-align:center;color:#0c1026;background:#d99a22}.bt-leg i+i{background:#5a9cf0}.bt-leg .agora{color:#0c1026!important;box-shadow:0 0 0 2px var(--fg)}.bt-oito{flex:none}.bt-oito button{padding:0 9px!important;white-space:nowrap}.bt-det{flex:none;padding:0 10px}.bt-det[aria-pressed=true]{border-color:var(--ouro);color:var(--ourot);box-shadow:inset 0 0 0 1px var(--ouro)}.bt-c.agora{background:color-mix(in srgb,var(--ouro) 22%,transparent)!important}@media(hover:hover){.bt-c:hover{background:color-mix(in srgb,var(--fg) 9%,transparent)}}' +
   '.bt{--a1:#806126;--a2:#d99a22;--a3:#ffd884;--b1:#37568f;--b2:#5a9cf0;--b3:#b5dbff}[data-theme="claro"] .bt{--a1:#f3d492;--a2:#dd9a1c;--a3:#925a00;--b1:#b9d3f7;--b2:#4a8be0;--b3:#164f9e}.bt-f{display:block}.bt-f.f1{background:var(--a1)}.bt-f.f2{background:var(--a2)}.bt-f.f3{background:var(--a3)}.bt-c.seg .f1{background:var(--b1)}.bt-c.seg .f2{background:var(--b2)}.bt-c.seg .f3{background:var(--b3)}.bt-forca .bt-f{flex:none;width:14px;height:18px;border-radius:4px}.bt-forca{flex:1}.bt-forca button{padding:0 2px!important;gap:5px!important}.bt-usos{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-usos p{flex:1;margin:0}.bt-usos button{flex:none}' +
-  '.bt-rep{display:flex;align-items:center;gap:8px;margin:4px 0 16px}.bt-rep label{flex:1;line-height:1.25}.bt-rep button{flex:none}.bt-chk input{flex:none}.bt-minha{margin:0 0 6px;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-minha .bt-lk{display:inline;min-height:32px;font-size:15px}.bt-ench{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.bt-ench b{flex:1 0 100%;font-size:17px}.bt-ench button{min-height:44px;padding:0 12px;border:1px solid var(--bl);border-radius:10px;background:var(--surface);font-size:15px}.bt-vz{padding:48px 0;text-align:center;color:var(--fg2)}' +
+  '.bt-rep{display:flex;align-items:center;gap:8px;margin:4px 0 16px}.bt-rep label{flex:1;line-height:1.25}.bt-rep button{flex:none}.bt-chk input{flex:none}.bt-minha{margin:0 0 6px;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-minha .bt-lk{display:inline;min-height:32px;font-size:15px}.bt-dica{margin:8px 0 0;font-size:15px;line-height:1.3;color:var(--fg2)}.bt-virs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border:1px solid var(--bl);border-radius:16px}.bt-virs.on{border-color:var(--ouro);box-shadow:inset 0 0 0 1px var(--ouro)}.bt-virs div{flex:1 1 130px;min-width:0}.bt-virs.on div{flex-basis:100%}.bt-virs.on button{flex:1}.bt-virs b{display:block;font-size:17px;line-height:1.2}.bt-virs span{font-size:15px;line-height:1.3;color:var(--fg2)}.bt-virs button{padding:0 12px}.bt-rot{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bt-rot.segura{background:linear-gradient(var(--ouro),var(--ouro)) 0 100%/0 3px no-repeat var(--bg);animation:btSegura 1s linear forwards}@keyframes btSegura{to{background-size:100% 3px}}.bt-pop{position:fixed;z-index:30;width:236px;padding:12px;border:1px solid var(--ouro);border-radius:16px;background:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.45)}.bt-pop[hidden]{display:none}.bt-pop b{display:block;margin:0 0 8px;font-size:17px}.bt-pop div{display:grid;gap:6px}.bt-pop button{min-height:44px;padding:0 12px;border:1px solid var(--bl);border-radius:10px;background:var(--surface);font-size:16px;font-weight:700;text-align:left}.bt-vz{padding:48px 0;text-align:center;color:var(--fg2)}' +
   '.bt-folha{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}.bt-fx{width:100%;max-width:640px;max-height:88%;overflow-y:auto;padding:12px 16px calc(24px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--bg)}.bt-fc{display:flex;align-items:center}.bt-fc h3{flex:1;margin:0;font:400 19px var(--marca);letter-spacing:.03em}.bt-fx h4{margin:16px 0 0;font-size:16px;color:var(--fg2)}.bt-fx ul{list-style:none;margin:0;padding:0}.bt-fx li{display:flex;align-items:center;gap:10px;min-height:64px;border-bottom:1px solid var(--bl)}.bt-fx li div{flex:1;min-width:0}.bt-fx li b{display:block;font-size:15px;line-height:1.3}.bt-fx li span{display:block;font-size:14px;line-height:1.3;color:var(--fg2)}.bt-fx .bt-mini{flex:none;width:84px;height:32px}.bt-ov{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--surface);color:var(--ourot)!important}.bt-ov.on{background:var(--ourog);color:var(--tinta)!important}' +
   '.bt-toc{max-width:560px}.bt-toc .bt-palco{margin-top:8px}.bt-conta{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;color:#fff;-webkit-text-stroke:10px #0c1026;paint-order:stroke fill;pointer-events:none}.bt-tempos{display:flex;gap:6px;margin:8px 0 10px}.bt-tempos span{flex:1;height:8px;border-radius:4px;background:var(--bl)}.bt-tempos .on{background:var(--ourot)}' +
   '.bt-toc .bt-palco{--r:var(--r0);height:clamp(80px,calc(100vh - 274px - var(--r)*68px),min(58vw,330px));height:clamp(80px,calc(100dvh - 274px - var(--r)*68px),min(58vw,330px))}.bt-toc .bt-kit{height:100%;max-width:none;padding:6px}' +
