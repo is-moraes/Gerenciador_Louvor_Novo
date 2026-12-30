@@ -1999,6 +1999,10 @@ try{ if(localStorage.getItem('usc_g_sessao')==='1') document.documentElement.cla
   }
 /* ══ Sequenciador de Acordes (12/2026) ══ */
 body:not(.tem-acordes) .ac-row{display:none!important}
+body:not(.tem-bateria) .ba-row{display:none!important}
+.link-row-icon.ba{background:#b84e1a22;color:#d9692f}
+.ba-abrir small{color:#d9692f!important}
+.ba-abrir.tem{border-color:#d9692f66!important}
 .link-row-icon.ac{background:#ec489922;color:#ec4899}
 .ac-abrir{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:38px;padding:0 .75rem;border-radius:var(--radius-sm);
   border:1px dashed var(--border);background:transparent;color:var(--fg);font:inherit;font-size:.84rem;cursor:pointer;text-align:left}
@@ -3839,6 +3843,10 @@ function adicionarLinha(dados){
         '<div class="link-row-icon ac"><i class="fa-solid fa-table-cells"></i></div>'+
         '<button type="button" class="ac-abrir" onclick="abrirAcordes(this)"><span class="ac-resumo">Sequenciador de Acordes</span><small>Montar</small></button>'+
       '</div>'+
+      '<div class="m-link-row ba-row">'+
+        '<div class="link-row-icon ba"><i class="fa-solid fa-drum-steelpan"></i></div>'+
+        '<button type="button" class="ac-abrir ba-abrir" onclick="abrirBateria(this)"><span class="ac-resumo">Bateria Automática</span><small>Montar</small></button>'+
+      '</div>'+
     '</div>'+
     '<div class="medley-secao">'+
       '<div class="medley-titulo"><i class="fa-solid fa-layer-group"></i> Medley — partes adicionais</div>'+
@@ -3851,6 +3859,8 @@ function adicionarLinha(dados){
   if(window.laMarcar) laMarcar(card,dados);
   if(dados.acordes && typeof acDoBanco==='function'){ var _ac=acDoBanco(dados.acordes); if(_ac) card.dataset.acordes=JSON.stringify(_ac); }
   if(typeof acResumo==='function') acResumo(card);
+  if(dados.bateria) card.dataset.bateria=JSON.stringify(dados.bateria);
+  if(typeof baResumo==='function') baResumo(card);
 
   /* preencher partes existentes */
   if(nPartes){
@@ -4172,6 +4182,7 @@ function coletarDados(){
       if(card.dataset.cifraKey) m.cifraKey=card.dataset.cifraKey;
       if(window.laColher) laColher(card,m);   /* autor e tipo (lista-musicas.js) */
       if(card.dataset.acordes){ try{ m.acordes=acParaBanco(JSON.parse(card.dataset.acordes)); }catch(e){} }
+      if(card.dataset.bateria){ try{ m.bateria=JSON.parse(card.dataset.bateria); }catch(e){} }   /* bateria.js já entrega no formato do banco */
       rep.push(m);
     }
   });
@@ -5607,7 +5618,8 @@ var CATALOGO_REC=[
   {k:'retorno',nome:'Meu Retorno (mesa Ui24R)',ic:'fa-headphones'},
   {k:'playlistYt',nome:'Lista YouTube',ic:'fa-brands fa-youtube'},
   {k:'playlistSp',nome:'Lista Spotify',ic:'fa-brands fa-spotify'},
-  {k:'acordes',nome:'Sequenciador de Acordes',ic:'fa-table-cells'}
+  {k:'acordes',nome:'Sequenciador de Acordes',ic:'fa-table-cells'},
+  {k:'bateria',nome:'Bateria Automática',ic:'fa-drum-steelpan'}
 ];
 var NOMES_RECURSO={}; CATALOGO_REC.forEach(function(x){ NOMES_RECURSO[x.k]=x.nome; });
 var recursosMin={}, _minDoc=null;
@@ -5864,6 +5876,7 @@ function plRender(){
 function aplicarRecursos(){
   document.body.classList.toggle('sem-separador',!temRecurso('separador'));
   document.body.classList.toggle('tem-acordes',temRecurso('acordes'));
+  document.body.classList.toggle('tem-bateria',temRecurso('bateria'));
   document.querySelectorAll('[data-recurso]').forEach(function(card){
     var k=card.getAttribute('data-recurso'), ok=temRecurso(k);
     card.classList.toggle('bloqueado',!ok);
@@ -7242,6 +7255,7 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
   #secao-ajuda .aj-tut{ background:var(--surface); }
 </style>
 <script src="acordes.js?v=1"></script>
+<script src="bateria.js?v=1"></script>
 <script src="cifra-leitor.js?v=1"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
@@ -7378,6 +7392,15 @@ _TITULOS_SECAO.config=['fa-sliders','Ajustes'];
       {t:publicarTxt, alvo:PUB}
      ], dica:'Se a cifra não abrir para os músicos, quase sempre é o compartilhamento do documento: confira se está como “Qualquer pessoa com o link”.'},
 
+    {id:'bateria', grupo:'Músicas', ico:'fa-solid fa-drum-steelpan', titulo:'Bateria Automática', resumo:'Ritmos de bateria para quando não há baterista', quando:function(){ return podeMus() && rec('bateria')(); },
+     passos:[
+      {t:'Toque no nome da música para abrir os <b>links</b> e depois em <b>Bateria Automática</b>.', alvo:primeiraMusica('.ba-abrir'), antes:abrirLinks},
+      'A música já abre com um exemplo de introdução, verso e refrão. Cada parte tem <b>blocos de ritmo</b>. O <b>−</b> e o <b>+</b> dizem quantos compassos o bloco dura.',
+      'Toque num bloco para mudar o ritmo. As peças da bateria têm <b>números</b>, que são os mesmos da grade. Toque nas casas da grade para pôr ou tirar um som, e escolha antes a força: <b>Fraco</b>, <b>Normal</b> ou <b>Forte</b>.',
+      'Prefere tocar? Use <b>Gravar tocando</b> e toque nas peças do desenho no tempo do clique. No computador, use as teclas 1 a 9 e 0.',
+      'Escolha uma <b>virada</b>: ela entra sozinha no último compasso antes de mudar de parte.',
+      {t:publicarTxt, alvo:PUB}
+     ]},
     {id:'acordes', grupo:'Músicas', ico:'fa-solid fa-table-cells', titulo:'Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return podeMus() && rec('acordes')(); },
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequenciador de Acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
@@ -7868,9 +7891,40 @@ function acSalvar(){
   acFechar();
   if(typeof uscAnima==='function') uscAnima(card.querySelector('.ac-abrir'),'usc-ok',900);
 }
+/* ══ BATERIA AUTOMÁTICA (12/2026) — o editor está em bateria.js; aqui só abre, guarda no cartão da música e mostra o resumo.
+   Sem bateria nesta música, vale a última salva para o mesmo nome (igual ao Sequenciador). ══ */
+function baDoCard(card){ try{ return card.dataset.bateria?JSON.parse(card.dataset.bateria):null; }catch(e){ return null; } }
+function baHistorico(nome){
+  var alvo=mtNorm(nome), melhor=null; if(!alvo) return null;
+  function ver(prog,onde){ ((prog&&prog.repertorio)||[]).forEach(function(m){ if(m&&m.bateria&&mtNorm(m.nome)===alvo){ var em=prog.atualizadoEm||0; if(!melhor||em>melhor.em) melhor={ba:m.bateria,em:em,onde:onde}; } }); }
+  Object.keys(programacoesPorSemana||{}).forEach(function(k){ ver(programacoesPorSemana[k],'semana '+String(k).split('-')[1]); });
+  Object.keys(avulsosPorId||{}).forEach(function(id){ var a=avulsosPorId[id]; ver(a&&a.programacao,(a&&a.nome)||'culto avulso'); });
+  return melhor;
+}
+function baResumo(card){
+  var b=card.querySelector('.ba-abrir'); if(!b||!window.USCBateria) return;
+  var ba=baDoCard(card), r=b.querySelector('.ac-resumo'), s=b.querySelector('small');
+  if(USCBateria.tem(ba)){ r.textContent='Bateria: '+USCBateria.resumo(ba); s.textContent=ba.c; b.classList.add('tem'); return; }
+  var nome=(card.querySelector('.nomeMusica')||{}).value||'', h=!ba&&nome&&baHistorico(nome);
+  r.textContent=h&&USCBateria.tem(h.ba)?'Usar a bateria da última vez: '+USCBateria.resumo(h.ba):'Bateria Automática'; s.textContent='Montar'; b.classList.remove('tem');
+}
+function abrirBateria(btn){
+  var card=btn.closest('.musica-card'); if(!card) return;
+  if(typeof acpParar==='function') acpParar();
+  var nome=card.querySelector('.nomeMusica').value.trim(), ba=baDoCard(card), h=ba?null:baHistorico(nome), ac=acDoCard(card);
+  USCBateria.abrirEditor({nome:nome||'Música', dados:ba||(h&&h.ba), compasso:ac&&ac.c, bpm:(card.querySelector('.seqMusica')||{}).value,
+    aviso:h&&USCBateria.tem(h.ba)?'Trouxe a bateria da última vez que esta música foi tocada ('+h.onde+'). Ajuste se precisar e salve.':'',
+    aoSalvar:function(novo,bpm){
+      /* vazia de propósito: guarda o "sem bateria" para não voltar a última salva */
+      if(novo||ba||h) card.dataset.bateria=JSON.stringify(novo||{v:1,c:'4/4',ritmos:[],linhas:[]}); else delete card.dataset.bateria;
+      var inp=card.querySelector('.seqMusica'); if(inp&&novo&&String(bpm)!==inp.value){ inp.value=bpm; inp.dispatchEvent(new Event('input',{bubbles:true})); }
+      baResumo(card);
+      if(typeof uscAnima==='function') uscAnima(card.querySelector('.ba-abrir'),'usc-ok',900);
+    }});
+}
 /* resumo de todas as músicas quando o culto carrega ou o nome muda */
-function acResumirTodos(){ document.querySelectorAll('#linhasRepertorio .musica-card').forEach(acResumo); }
-document.addEventListener('change', function(e){ if(e.target && e.target.classList && e.target.classList.contains('nomeMusica')){ var c=e.target.closest('.musica-card'); if(c) acResumo(c); } }, true);
+function acResumirTodos(){ document.querySelectorAll('#linhasRepertorio .musica-card').forEach(function(c){ acResumo(c); baResumo(c); }); }
+document.addEventListener('change', function(e){ if(e.target && e.target.classList && e.target.classList.contains('nomeMusica')){ var c=e.target.closest('.musica-card'); if(c){ acResumo(c); baResumo(c); } } }, true);
 ['carregarSemanaLocal','carregarAvulsoLocal'].forEach(function(n){
   var f=window[n]; if(typeof f!=='function') return;
   window[n]=function(){ var r=f.apply(this,arguments); try{ acResumirTodos(); }catch(e){} return r; };
@@ -8075,7 +8129,7 @@ function acpParar(){
   acpBotoes();
 }
 </script>
-<script src="lista-musicas.js?v=1"></script>
+<script src="lista-musicas.js?v=2"></script>
 
 </body>
 </html>

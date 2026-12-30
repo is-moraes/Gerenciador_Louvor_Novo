@@ -95,7 +95,7 @@
     var ordem=prim.concat(s.occ.filter(function(o){ return o.parte; }));
     d.nome=ordem[0].m.nome||s.titulo;
     ordem.forEach(function(o){
-      ['tom','seq','yt','sp','mt','acordes'].forEach(function(f){ if(!d[f] && o.m[f]) d[f]=o.m[f]; });
+      ['tom','seq','yt','sp','mt','acordes','bateria'].forEach(function(f){ if(!d[f] && o.m[f]) d[f]=o.m[f]; });
       if(!d.cifra && !d.cifraKey && (o.m.cifra||o.m.cifraKey)){ d.cifra=o.m.cifra||''; if(o.m.cifraKey) d.cifraKey=o.m.cifraKey; }
     });
     if(prim[0] && prim[0].m.partes && prim[0].m.partes.length) d.partes=prim[0].m.partes;
@@ -105,7 +105,7 @@
   }
   function levaJunto(d){
     var p=[]; if(d.tom) p.push('tom '+d.tom); if(d.seq) p.push(d.seq+' BPM');
-    if(d.yt) p.push('YouTube'); if(d.sp) p.push('Spotify'); if(d.cifra||d.cifraKey) p.push('cifra'); if(d.mt) p.push('multitrack'); if(d.acordes) p.push('acordes');
+    if(d.yt) p.push('YouTube'); if(d.sp) p.push('Spotify'); if(d.cifra||d.cifraKey) p.push('cifra'); if(d.mt) p.push('multitrack'); if(d.acordes) p.push('acordes'); if(d.bateria) p.push('bateria');
     return p;
   }
 
@@ -229,7 +229,7 @@
     var c=$('linhasRepertorio'), vazios=[];
     Array.prototype.forEach.call(c.querySelectorAll('.musica-card'), function(k){
       var cheio=Array.prototype.some.call(k.querySelectorAll('input'), function(i){ return i.value.trim(); });
-      if(!cheio && !k.dataset.cifraKey && !k.dataset.acordes){ vazios.push(k); k.remove(); }
+      if(!cheio && !k.dataset.cifraKey && !k.dataset.acordes && !k.dataset.bateria){ vazios.push(k); k.remove(); }
     });
     var antes=c.children.length;
     itens.forEach(function(d){ adicionarLinha(d); });
@@ -261,7 +261,7 @@
     var e=_usEd, s=achar(e.id); if(!s) return;
     var d=dadosDe(s), ed=pode('musicas'), corpo=$('usEdCorpo'), y=corpo.scrollTop, hoje=iso(new Date()), h='';
     var fatos=[]; if(d.tom) fatos.push('<span>Tom <b>'+eqEsc(d.tom)+'</b></span>'); if(d.seq) fatos.push('<span><b>'+eqEsc(d.seq)+'</b> BPM</span>');
-    if(d.acordes) fatos.push('<span>Acordes montados</span>'); if(d.mt) fatos.push('<span>Multitrack</span>'); if(d.cifraKey&&!d.cifra) fatos.push('<span>Cifra em texto</span>');
+    if(d.acordes) fatos.push('<span>Acordes montados</span>'); if(d.bateria) fatos.push('<span>Bateria montada</span>'); if(d.mt) fatos.push('<span>Multitrack</span>'); if(d.cifraKey&&!d.cifra) fatos.push('<span>Cifra em texto</span>');
     var links=linkHtml(d.yt,'fa-brands fa-youtube','YouTube')+linkHtml(d.sp,'fa-brands fa-spotify','Spotify')+linkHtml(d.cifra,'fa-solid fa-file-lines','Cifra');
     h+='<section class="la-bl"><h4>Vai junto quando você escolher</h4>'+(fatos.length||links?'<div class="la-fatos">'+fatos.join('')+links+'</div>':'<p class="la-nota">Esta música ainda não tem tom, links nem cifra em nenhum culto.</p>')+'</section>';
     if(ed){
@@ -365,7 +365,7 @@
   function completar(card){
     var v=function(c){ return card.querySelector('.musica-links '+c)||card.querySelector(c); };
     var nome=v('.nomeMusica').value.trim(), campos={tom:'.tomMusica',seq:'.seqMusica',yt:'.linkYt',sp:'.linkSp',cifra:'.linkCifra',mt:'.linkMt'};
-    if(!nome || card.dataset.cifraKey || card.dataset.acordes) return;
+    if(!nome || card.dataset.cifraKey || card.dataset.acordes || card.dataset.bateria) return;
     for(var f in campos){ var i=v(campos[f]); if(i && i.value.trim()) return; }
     ler();
     var p=separar(nome), l=_lista.filter(function(s){ return mtNorm(s.titulo)===mtNorm(p.t) && (!p.a||!s.autor||mtNorm(s.autor)===mtNorm(p.a)); });
@@ -374,11 +374,12 @@
     for(f in campos){ i=v(campos[f]); if(i && d[f]) i.value=d[f]; }
     if(d.cifraKey){ card.dataset.cifraKey=d.cifraKey; var bt=v('.btn-buscar.ci'); if(bt) bt.classList.add('tem'); }
     if(d.acordes){ var ac=acDoBanco(d.acordes); if(ac) card.dataset.acordes=JSON.stringify(ac); }
-    laMarcar(card,{nome:nome,autor:d.autor,tipos:d.tipos}); acResumo(card); atualizarContadorLinks(card);
+    if(d.bateria) card.dataset.bateria=JSON.stringify(d.bateria);
+    laMarcar(card,{nome:nome,autor:d.autor,tipos:d.tipos}); acResumo(card); if(window.baResumo) baResumo(card); atualizarContadorLinks(card);
     aviso('<b>'+eqEsc(p.t)+'</b> já foi usada: preenchi '+eqEsc(j.join(', '))+'.', function(){
       for(var f in campos){ var i=v(campos[f]); if(i) i.value=''; }
-      delete card.dataset.cifraKey; delete card.dataset.acordes; delete card.dataset.la;
-      var bt=v('.btn-buscar.ci'); if(bt) bt.classList.remove('tem'); acResumo(card); atualizarContadorLinks(card);
+      delete card.dataset.cifraKey; delete card.dataset.acordes; delete card.dataset.bateria; delete card.dataset.la;
+      var bt=v('.btn-buscar.ci'); if(bt) bt.classList.remove('tem'); acResumo(card); if(window.baResumo) baResumo(card); atualizarContadorLinks(card);
     });
   }
 

@@ -1,0 +1,17 @@
+Sons da Bateria Automática
+
+poprock.json  Kit Pop rock
+  DRSKit, de Lars Muldjord e Bent Bisballe Nyeng (equipe DrumGizmo), bateria de Jes Eiler (DRSDrums).
+  Licença Creative Commons Atribuição 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+  Fonte: https://github.com/sfzinstruments/DrumGizmo.DRSKit
+  Mudanças: microfones misturados, equalização, volume igualado, corte e conversão para MP3.
+  O som do aro vem do Virtuosity Drums (abaixo).
+
+suave.json  Kit Suave
+  Virtuosity Drums, da Versilian Studios, tocado por Austin McMahon. Domínio público (CC0 1.0).
+  Fonte: https://github.com/sfzinstruments/virtuosity_drums
+  O tom 2 é o tom 1 afinado mais grave.
+
+Cada .json é { peça_forçaN: MP3 em base64 }. Força: g = fraco, n = normal, f = forte. N = variação (o app alterna).
+Ao trocar os arquivos, subir SONS_VERSAO no bateria.js.
+A CC BY 4.0 pede o crédito visível: ele aparece no pé da tela da bateria ("Sons").

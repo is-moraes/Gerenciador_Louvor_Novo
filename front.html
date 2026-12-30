@@ -205,6 +205,7 @@ body.modo-avulso .c-nav{display:none}
 .ibtn.tr{background:#7c5cff;color:#fff}
 .ibtn.ac{background:#ec4899;color:#fff}
 .ibtn.pad{background:#0d9488;color:#fff}
+.ibtn.ba{background:#b84e1a;color:#fff}
 .ibtn.mt{background:#8b5cf6;color:#fff}
 .ibtn.play{background:var(--play-bg);color:var(--play-fg)}
 .ibtn.sm{width:28px;height:28px;font-size:.75rem}
@@ -235,6 +236,8 @@ body.modo-avulso .c-nav{display:none}
   .links:has(> .ibtn:nth-child(7):last-child)::after{content:'';background:var(--chip-bg)}
   .song-wrap.aberto .links:has(> .ibtn:nth-child(6)) .ibtn{background:var(--chip-bg) !important}
   .links .ibtn.ac{color:#ec4899}
+  .links .ibtn.ba{color:#e0743a}
+  .links:has(> .ibtn:nth-child(9)){grid-template-columns:repeat(3,1fr)}
   .links .ibtn.pad{color:#14b8a6}
   .links .ibtn.mt{color:#8b5cf6}
   .links .lbl{display:block;font-size:.62rem;font-weight:600;line-height:1;color:var(--fg2)}
@@ -1767,7 +1770,7 @@ function renderConteudo(d,tituloVazio,msgVazio){
 
 /* ══ REPERTÓRIO ══ */
 function temYt(m){return !!(m.yt&&extrairYtId(m.yt));}
-var ROTULOS={yt:'YouTube',bpm:'Metrônomo',pad:'Pad',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Sequenciador',mt:'Multitrack'};
+var ROTULOS={yt:'YouTube',bpm:'Metrônomo',pad:'Pad',sp:'Spotify',ci:'Cifra',tr:'Treinar',ac:'Sequenciador',ba:'Bateria',mt:'Multitrack'};
 function ibtn(cls,icone,acao,ativo,titulo,sm){
   var l=ROTULOS[cls]?'<span class="lbl">'+ROTULOS[cls]+'</span>':'';
   return '<button class="ibtn '+cls+(sm?' sm':'')+(ativo?'':' off')+'" title="'+esc(titulo)+'" aria-label="'+esc(titulo)+'" onclick="'+acao+'"><i class="'+icone+'"></i>'+l+'</button>';
@@ -1863,6 +1866,7 @@ function songHtml(m,i){
     ibtn('tr','fa-solid fa-dumbbell','acaoMusica('+i+',\'treino\')',!!(m.yt&&(m.cifra||cifraTxt(m))),'Treinar (cifra com o vídeo)')+
     /* recursos do plano: só aparecem quando a igreja tem o recurso */
     ((typeof _recursos!=='undefined'&&_recursos.acordes)?ibtn('ac','fa-solid fa-table-cells','abrirSeq('+i+')',!!(typeof seqDisponivel==='function'&&seqDisponivel(m)),'Sequenciador de Acordes'):'')+
+    ((typeof _recursos!=='undefined'&&_recursos.bateria)?ibtn('ba','fa-solid fa-drum-steelpan','abrirBateria('+i+')',!!(typeof bateriaDe==='function'&&bateriaDe(m)),'Bateria Automática'):'')+
     (mtAtivo()?ibtn('mt','fa-solid fa-sliders','acaoMusica('+i+',\'mt\')',!!m.mt,'Multitrack'):'')+
   '</div><div class="play-grp">'+ibtn('play','fa-solid fa-play','acaoMusica('+i+',\'play\')',podeTocar,'Tocar a partir daqui')+
     '<button class="s-chev" aria-label="Mais opções" onclick="toggleLinks(this)"><i class="fa-solid fa-chevron-down"></i></button></div>';
@@ -2193,7 +2197,7 @@ function mudResumo(d){
   function chaveDup(k){ vistos[k]=(vistos[k]||0)+1; return vistos[k]>1?k+'~'+vistos[k]:k; }
   var r={m:(d.repertorio||[]).map(function(m){
     return {k:chaveDup(mtNorm(m.nome)||'?'),n:tx(m.nome)||'Música sem nome',t:tx(m.tom),b:tx(m.seq),y:tx(m.yt),s:tx(m.sp),f:tx(m.mt),
-      c:m.cifra||cifraTxt(m)?mudHash(tx(m.cifra)+'|'+cifraTxt(m)):0, a:m.acordes?mudHash(mudEstavel(m.acordes)):0, p:(m.partes||[]).length?mudHash(mudEstavel(m.partes)):0};
+      c:m.cifra||cifraTxt(m)?mudHash(tx(m.cifra)+'|'+cifraTxt(m)):0, a:m.acordes?mudHash(mudEstavel(m.acordes)):0, b:m.bateria?mudHash(mudEstavel(m.bateria)):0, p:(m.partes||[]).length?mudHash(mudEstavel(m.partes)):0};
   }),e:{},a:(d.avisos||[]).map(function(a){ return {t:tx(a.titulo)||'Aviso',h:mudHash(mudEstavel(a))}; })};
   GRUPOS_ESCALA.forEach(function(g){
     var fs=(d.funcoes&&d.funcoes[g.key])||[], l=[];
@@ -2220,6 +2224,7 @@ function mudDif(a,b){
     if(x.b!==m.b) d.push(x.b&&m.b?'BPM de '+x.b+' para '+m.b:m.b?'BPM '+m.b:'Ficou sem BPM');
     if(x.c!==m.c) d.push(!x.c?'Cifra nova':!m.c?'Cifra retirada':'Cifra alterada');
     if(x.a!==m.a&&_recursos&&_recursos.acordes) d.push('Sequenciador alterado');
+    if((x.b||0)!==m.b&&_recursos&&_recursos.bateria) d.push('Bateria alterada');
     if(x.p!==m.p) d.push('Medley alterado');
     link('y','Vídeo'); link('s','Spotify'); if(mtAtivo()) link('f','Multitrack');
     if(d.length) o.push({t:m.n,d:d.map(function(z,q){ return q?z.replace(/^(Tom|Ficou|Cifra|Medley|Vídeo)/,function(w){ return w.toLowerCase(); }):z; }).join(', '),i:i});
@@ -2564,7 +2569,7 @@ function pararMetro(){
   var nu = document.getElementById('mtNucleo'); if(nu){ nu.style.setProperty('--p', 0); nu.classList.remove('forte'); }
   var b = document.getElementById('mtBatida'); if(b) b.textContent = '–';
 }
-function toggleMetro(){ if(MT.tocando || MT.iniciando) pararMetro(); else { miniPausar(); iniciarMetro(); } }
+function toggleMetro(){ if(MT.tocando || MT.iniciando) pararMetro(); else { miniPausar(); if(window.USCBateria) USCBateria.parar(); iniciarMetro(); } }
 /* troca andamento/compasso/som sem parar: o novo compasso entra exatamente na próxima batida */
 function mtReagendar(doComeco){
   if(!MT.tocando) return;
@@ -3080,7 +3085,7 @@ function seqMinistrar(){
 function seqPassoContagem(){ return 60 / SEQ.bpm * (SEQ.ac.c === '6/8' ? 3 : 1); }
 function seqTocar(l, contar){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
-  miniPausar();
+  miniPausar(); if(window.USCBateria) USCBateria.parar();
   var ctx = padMontar();
   if(PAD.tocando && !contar) padParar(1);
   SEQ.sel = l; SEQ.carregando = true; padTela();
@@ -3302,6 +3307,25 @@ function seqPreparar(i, m, modo){
   else if(PAD.modo === 'seq'){ try{ padMontar(); seqCarregar(padSom()).catch(function(){}); }catch(e){} }
 }
 function abrirSeq(i){ abrirPad(i, 'seq'); }
+/* ══ BATERIA AUTOMÁTICA (12/2026) — o tocador está em bateria.js. Sem bateria na música, usa a última salva com o mesmo nome.
+   O Pad pode tocar junto; metrônomo, Sequenciador e vídeo param, porque cada um tem o seu tempo. ══ */
+function bateriaDe(m){
+  if(!m) return null;
+  /* não usa o bateria.js aqui: a lista pode ser desenhada antes de ele carregar */
+  function tem(x){ return !!(x && x.linhas && x.linhas.some(function(l){ return l && l.blocos && l.blocos.length; })); }
+  if(m.bateria) return tem(m.bateria) ? m.bateria : null;
+  var alvo = mtNorm(m.nome), melhor = null; if(!alvo || !_docPortal) return null;
+  function ver(p){ ((p && p.repertorio) || []).forEach(function(x){ if(x && x.bateria && mtNorm(x.nome) === alvo){ var em = p.atualizadoEm || 0; if(!melhor || em > melhor.em) melhor = {b:x.bateria, em:em}; } }); }
+  var ps = _docPortal.programacoes || {}, av = _docPortal.avulsos || {};
+  Object.keys(ps).forEach(function(k){ ver(ps[k]); }); Object.keys(av).forEach(function(k){ ver(av[k] && av[k].programacao); });
+  return melhor && tem(melhor.b) ? melhor.b : null;
+}
+function abrirBateria(i){
+  var m = _repertorioAtual[i], b = bateriaDe(m); if(!b || !window.USCBateria) return;
+  USCBateria.abrirTocador({nome:m.nome, dados:b, bpm:m.seq, chave:mtNorm(m.nome) + '|' + mudHash(mudEstavel(b)), ctx:uscAudio(),
+    aoTocar:function(){ miniPausar(); if(MT.tocando || MT.iniciando) pararMetro(); if(SEQ.tocando || SEQ.carregando) seqParar(1); uscManterTela('bateria', true); },
+    aoParar:function(){ uscManterTela('bateria', false); }});
+}
 
 /* fechar com Esc */
 document.addEventListener('keydown', function(e){
@@ -3317,7 +3341,7 @@ var _treinoYtPlayer = null;
 var _treinoVideoVisivel = true;
 
 function abrirTreino(ytUrl, cifraUrl, titulo, m){
-  miniPausar();
+  miniPausar(); if(window.USCBateria) USCBateria.parar();
   cifraUrl=linkOk(cifraUrl);
   document.getElementById('treinoTitulo').textContent = titulo || 'Treino';
   document.getElementById('treinoCifraExt').href = cifraUrl || '#';
@@ -4064,7 +4088,7 @@ var GOOGLE_API_KEY='AIzaSyCXHD3ZViDVWXNrIyy28QT0f9ZdVe_jXhA';
 function bannerPermitido(d){ return (d&&d.recursos&&d.recursos.banner===false)?null:(d&&d.banner); }
 function setRecursos(d){
   var r=(d&&d.recursos)?d.recursos:RECURSOS_LEGADO;
-  _recursos={separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp,acordes:!!r.acordes};
+  _recursos={separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp,acordes:!!r.acordes,bateria:!!r.bateria};
   _docPortal=d||null;
   var cfg=d&&d.multitrack;
   var semPartes=function(c){ if(!c) return 'null'; var o={}; for(var k in c){ if(k!=='partes') o[k]=c[k]; } return JSON.stringify(o); };
@@ -4385,7 +4409,7 @@ function mtCifraHtml(n){
   }).join('\n');
 }
 function abrirMultitrack(m){
-  miniPausar();
+  miniPausar(); if(window.USCBateria) USCBateria.parar();
   _mtPasta=m.mt; _mtMus=m;
   el('mtOverlay').classList.add('aberto');
   document.body.style.overflow='hidden';
@@ -4705,6 +4729,7 @@ function alternarOrdem(){
 @media(max-width:400px){.topbar-in{gap:.1rem;padding-right:.4rem}.topbar-in .icon-btn{width:31px}.usc-sym{flex-shrink:0}}
 </style>
 <script src="acordes.js?v=1"></script>
+<script src="bateria.js?v=1"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais para os membros, com "Mostrar na tela" ══ */
@@ -4818,6 +4843,14 @@ function alternarOrdem(){
       'Toque em outra linha: ela fica <b>na fila</b> (amarela) e entra quando a linha atual terminar. Toque de novo nela para desistir.',
       'Se o líder programou a passagem automática e o ministro quer improvisar, toque na linha que está <b>soando</b>: ela repete até você tocar de novo, e aí a música segue o caminho programado.',
       'O <b>− e +</b> do alto mudam o <b>tom</b> e os de baixo mudam o <b>BPM</b>, só no seu aparelho. Em <b>Trocar som</b> você escolhe o timbre.'
+     ]},
+    {id:'bateria', grupo:'Ouvir e estudar', ico:'fa-solid fa-drum-steelpan', titulo:'Tocar a Bateria Automática', resumo:'Ritmos prontos em cada parte da música, para quando não há baterista', quando:function(){ return !!(_recursos&&_recursos.bateria); },
+     passos:[
+      {t:'Toque na música e depois em <b>Bateria</b>. Ela fica acesa nas músicas que o líder preparou.', alvo:botao('ba'), antes:abrirMusica('ba')},
+      'Escolha a parte por onde a música começa. Com <b>Contar um compasso antes</b> ligado, as baquetas contam e a banda entra junto.',
+      'Tocando, toque em outra parte: ela entra no fim da parte atual, com a virada. Em <b>No próximo compasso</b>, a troca vem logo em seguida.',
+      '<b>Finalizar</b> fecha a música com um ataque no próximo compasso. <b>Parar</b> corta na hora.',
+      'Pode fechar a janela: a bateria continua, e uma barrinha embaixo leva de volta ou para o som.'
      ]},
     {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
      passos:[
