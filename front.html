@@ -876,6 +876,12 @@ body[data-theme="claro"]{--tom-mudou:#92500a}
 .seq-linha.tocando .sl-prog{opacity:.9}
 .seq-info{display:flex;align-items:center;justify-content:center;gap:.7rem;padding:.7rem 1.2rem 0;font:700 .8rem var(--fd);color:rgba(233,237,246,.62)}
 .seq-fade{padding:.7rem 1.3rem 0}
+.sl-bat{display:flex;align-items:center;gap:.4rem;min-width:0;font:600 .8rem var(--fd);color:#ffcf6e}.sl-bat[hidden]{display:none}.sl-bat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seq-bat{margin:.85rem 1.2rem 0;color:#e9edf6;font-family:var(--fd)}.seq-bat[hidden]{display:none}
+.sb-liga{display:flex;align-items:center;gap:.7rem;width:100%;min-height:50px;padding:0 1rem;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;font:700 1rem var(--fd);text-align:left;cursor:pointer}.sb-liga span{flex:1}.sb-liga i{color:#ffcf6e}.sb-liga:disabled{opacity:.5;cursor:default}
+.sb-liga em{position:relative;flex:none;width:44px;height:26px;border-radius:13px;background:rgba(255,255,255,.18);transition:background .15s}.sb-liga em::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}.sb-liga[aria-pressed=true]{border-color:#ffcf6e}.sb-liga[aria-pressed=true] em{background:#d9991c}.sb-liga[aria-pressed=true] em::after{transform:translateX(18px)}
+.seq-bat p{margin:.6rem 0 0;font-size:.9rem;line-height:1.4;color:rgba(233,237,246,.75)}.sb-de{display:block;margin:.9rem 0 .4rem;font-size:1.05rem}
+.sb-campos{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.sb-campos label,.sb-vol{display:flex;flex-direction:column;gap:.35rem;min-width:0;font-size:.95rem;font-weight:700}.sb-campos select{width:100%;min-width:0;height:44px;padding:0 .5rem;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#1d2130;color:#e9edf6;font:600 .95rem var(--fd);text-overflow:ellipsis}.sb-vol{margin-top:.8rem}.sb-vol input{width:100%;height:28px;accent-color:#ffcf6e}
 .seq-fade span{font:700 .66rem var(--fd);letter-spacing:.06em;text-transform:uppercase;width:2.6rem}
 .seq-fade b{font:700 .74rem var(--fd);min-width:2.6rem;text-align:right;color:rgba(233,237,246,.75)}
 .seq-info button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#e9edf6;font-size:.8rem;cursor:pointer}
@@ -1844,7 +1850,7 @@ function tomAplicar(m,i,n){
   }
   /* vários toques seguidos: o som só troca depois do último */
   clearTimeout(_tomTimer);
-  _tomTimer=setTimeout(function(){ if(PAD.tocando&&PAD.info) padTrocar(); if(SEQ.ac&&PAD.modo==='seq') seqSomMudou(); if(window.USCBateria) USCBateria.acordesMudou(); },280);
+  _tomTimer=setTimeout(function(){ if(PAD.tocando&&PAD.info) padTrocar(); if(SEQ.ac&&PAD.modo==='seq') seqSomMudou(); },280);
 }
 function toggleLinks(b){var w=b.closest('.song-wrap');if(w)w.classList.toggle('aberto');}
 function songHtml(m,i){
@@ -2835,7 +2841,6 @@ function padTocar(){
   if(!PAD.info) return;
   miniPausar();
   if(typeof SEQ !== 'undefined' && (SEQ.tocando || SEQ.carregando)) seqParar(1);
-  if(window.USCBateria) USCBateria.semAcordes();         /* a bateria continua, só os acordes dela dão lugar ao pad */
   var ctx = padMontar();
   var vai = function(){
     if(PAD.atual) PAD.atual.parar(1.5);
@@ -2942,6 +2947,7 @@ function acDoBanco(x){
   if(Array.isArray(x.linhas)) return {c:x.c || '4/4', loop:!!x.loop,
     l:x.linhas.map(function(o){ return (o && o.acordes) || []; }),
     nm:x.linhas.map(function(o){ return String((o && o.nome) || ''); }),
+    bt:x.linhas.map(function(o){ return String((o && o.bat) || ''); }), vr:x.linhas.map(function(o){ return String((o && o.repique) || ''); }),   /* ritmo e repique da bateria em cada linha */
     r:x.linhas.map(function(o){ var n = o && +o.rep > 0 ? Math.min(8, Math.round(+o.rep)) : 0; return {n:n, p:n && o.prox >= 0 ? +o.prox : -1}; })};
   if(Array.isArray(x.l)) return x;
   return null;
@@ -3012,30 +3018,34 @@ function seqAgendar(){
     if(PAD.ctx.currentTime >= SEQ.cont.go + .25){ SEQ.cont = null; padTela(); }
   }
   var ctx = PAD.ctx, lim = ctx.currentTime + (document.hidden ? 2.5 : .2), n = 0;
+  var bt = SEQ.bat; if(bt) bt.tique(SEQ.prox ? Math.min(lim, SEQ.prox.t) : lim);
   if(!SEQ.prox){ if(SEQ.fimT && ctx.currentTime >= SEQ.fimT) seqParar(2, false, true); return; }
   while(SEQ.prox && SEQ.prox.t < lim && n++ < 48){
     var p = SEQ.prox;
     /* fim da volta: a próxima linha só é decidida agora, logo antes do 1º acorde dela, então um toque
        durante o último acorde da linha ainda vale (antes a decisão era tomada quando o último acorde começava) */
     if(p.i >= SEQ.ac.l[p.l].length){
+      if(bt) bt.tique(p.t);                              /* o repique é decidido antes da troca */
       var rg0 = seqRegra(p.l), l2 = p.l, v2 = p.v + 1;
       if(SEQ.fila >= 0){ l2 = SEQ.fila; SEQ.fila = -1; SEQ.segura = -1; v2 = 1; }
       else if(SEQ.segura === p.l){ /* o músico segurou a linha: repete até soltar */ }
       else if(rg0.n && p.v >= rg0.n){
         var d = seqDestino(rg0);
-        if(d < 0){ SEQ.prox = null; seqFimEm(p.t); break; }
+        if(d < 0){ SEQ.prox = null; seqFimEm(p.t); if(bt) bt.fim(p.t); break; }
         l2 = d; v2 = 1;
       }
       p = SEQ.prox = {l:l2, i:0, t:p.t, v:v2};
     }
     var linha = SEQ.ac.l[p.l], c = linha[p.i], bar = seqCompasso(), dur = c.d * bar;
-    if(p.i === 0){ SEQ.ciclo = p.t; SEQ.k = 0; var tot = 0; linha.forEach(function(x){ tot += x.d; }); SEQ.cicloDur = tot * bar; }
+    if(p.i === 0){ SEQ.ciclo = p.t; SEQ.k = 0; var tot = 0; linha.forEach(function(x){ tot += x.d; }); SEQ.cicloDur = tot * bar; SEQ.cicloTot = tot; }
+    if(bt) bt.trecho({t:p.t, bar:bar, pos:SEQ.k / seqBatidasPorCompasso(), d:c.d, tot:SEQ.cicloTot, l:p.l, v:p.v});
     seqAcorde(c.a, p.t);
     var rg = seqRegra(p.l), ult = rg.n && p.v >= rg.n;
     SEQ.ev.push({t:p.t, fim:p.t + dur, l:p.l, i:p.i, a:c.a, k0:SEQ.k, b:60 / SEQ.bpm, c0:SEQ.ciclo, cd:SEQ.cicloDur,
                  v:p.v, n:rg.n, dst:ult ? seqDestino(rg) : -2});
     SEQ.k += c.d * seqBatidasPorCompasso();
     SEQ.prox = {l:p.l, i:p.i + 1, t:p.t + dur, v:p.v};
+    if(bt) bt.tique(Math.min(lim, SEQ.prox.t));
   }
   while(SEQ.ev.length > 3 && SEQ.ev[1].fim < ctx.currentTime - 1) SEQ.ev.shift();
 }
@@ -3088,7 +3098,8 @@ function seqPassoContagem(){ return 60 / SEQ.bpm * (SEQ.ac.c === '6/8' ? 3 : 1);
 function seqTocar(l, contar){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
   miniPausar(); if(window.USCBateria) USCBateria.parar();
-  var ctx = padMontar();
+  var ctx = padMontar(), bt = SEQ.bat && SEQ.bat.ligada() ? SEQ.bat : null;
+  if(bt && !contar && bt.contar()) contar = true;       /* com a bateria, as baquetas contam e todos entram juntos */
   if(PAD.tocando && !contar) padParar(1);
   SEQ.sel = l; SEQ.carregando = true; padTela();
   var som = padSom(), ac0 = SEQ.ac;
@@ -3097,8 +3108,10 @@ function seqTocar(l, contar){
     SEQ.carregando = false; SEQ.tocando = true; SEQ.bufs = bufs; SEQ.somAtivo = som;
     SEQ.fila = -1; SEQ.segura = -1; SEQ.ultimo = ''; SEQ.ev = []; SEQ.voz = null; SEQ.inicio = SEQ.sel; SEQ.fimT = 0;
     SEQ.prox = {l:SEQ.sel, i:0, t:ctx.currentTime + .08, v:1}; SEQ.cont = null; SEQ.vis = '';
+    if(SEQ.bat) SEQ.bat.comeca();
     if(contar){
       var ps = seqPassoContagem(); var ini = SEQ.prox.t + .15; SEQ.cont = {t:ini, passo:ps, pulso:60 / SEQ.bpm, go:ini + ps * 4}; SEQ.prox.t = SEQ.cont.go;
+      if(SEQ.bat) for(var q = 0; q < 4; q++) SEQ.bat.conta(ini + ps * q, !q);
       document.getElementById('padBox').scrollTo({top:0, behavior:'smooth'});
     }
     var e = ctx.createGain(); e.connect(PAD.direto); SEQ.entrada = e;
@@ -3107,13 +3120,15 @@ function seqTocar(l, contar){
     uscManterTela('seq', true); seqVisual(); padTela();
     if(SEQ.ac !== ac0) seqSomMudou();                    /* mudaram o tom enquanto carregava */
   };
-  var vai = function(){ seqCarregar(som).then(inicia, function(){ inicia(null); }); };
+  var vai = function(){ var kit = bt ? bt.carregar().then(function(){ seqBatErro(''); }, function(){ seqBatErro('Não consegui baixar os sons da bateria. Confira a internet.'); }) : 0;
+    Promise.all([seqCarregar(som).catch(function(){ return null; }), kit]).then(function(x){ inicia(x[0]); }); };
   if(ctx.state !== 'running' && ctx.resume) ctx.resume().then(vai, vai); else vai();
 }
 function seqParar(seg, comFade, jaSolto){
   var estava = SEQ.tocando || SEQ.carregando;
   SEQ.carregando = false; SEQ.tocando = false; SEQ.cont = null; clearInterval(SEQ.timer); cancelAnimationFrame(SEQ.raf);
   var e = SEQ.entrada; SEQ.entrada = null; SEQ.fimT = 0;
+  if(SEQ.bat && estava && !jaSolto) SEQ.bat.para();
   if(jaSolto) SEQ.voz = null;                            /* fim da passagem automática: o último acorde já foi solto em seqFimEm */
   if(SEQ.voz && PAD.ctx){
     var ctx = PAD.ctx, t = ctx.currentTime;
@@ -3149,6 +3164,58 @@ function seqLinha(l){
     else if(seqRegra(l).n) SEQ.segura = SEQ.segura === l ? -1 : l;
   } else SEQ.fila = SEQ.fila === l ? -1 : l;
   SEQ.sel = l; SEQ.vis = ''; seqVisualQuadro();
+}
+/* ══ BATERIA NO SEQUENCIADOR (31/12/2026): a linha manda nas repetições e na troca; o ritmo e o repique vêm da Bateria Automática da mesma música.
+   O líder escolhe no gerenciador (linhas[].bat e .repique); aqui dá para trocar só neste aparelho. O som está em bateria.js (USCBateria.seguir). ══ */
+function seqBatGuardado(v){
+  var o = {}; try{ o = JSON.parse(localStorage.getItem('usc_seq_ritmos') || '{}') || {}; }catch(e){}
+  var m = _repertorioAtual[SEQ.idx], k = mtNorm(m && m.nome) + '|' + ((SEQ.ac && SEQ.ac.nm) || []).join(',');
+  if(v === undefined) return o[k] || {};
+  delete o[k]; if(Object.keys(v).length) o[k] = v; var ks = Object.keys(o); while(ks.length > 20) delete o[ks.shift()];
+  try{ localStorage.setItem('usc_seq_ritmos', JSON.stringify(o)); }catch(e){}
+}
+/* os acordes com as escolhas de ritmo deste aparelho por cima das do líder */
+function seqBatAc(){
+  var ac = SEQ.ac; if(!ac) return null; var meu = SEQ.batMeu || {}, o = {c:ac.c || '4/4', l:ac.l, nm:ac.nm, bt:(ac.bt || []).slice(), vr:(ac.vr || []).slice()};
+  Object.keys(meu).forEach(function(l){ if(meu[l].b) o.bt[l] = meu[l].b; if(meu[l].v) o.vr[l] = meu[l].v; });
+  return o;
+}
+/* a linha l vai dar lugar a outra no fim desta volta? */
+function seqVaiMudar(l, v){
+  if(SEQ.fila >= 0) return SEQ.fila !== l; if(SEQ.segura === l) return false;
+  var rg = seqRegra(l); if(!rg.n || v < rg.n) return false; var d = seqDestino(rg); return d >= 0 && d !== l;
+}
+function seqBatPreparar(m){
+  SEQ.bat = null; SEQ.batErro = ''; var b = _recursos.bateria && SEQ.ac && window.USCBateria && bateriaDe(m); if(!b) return;
+  SEQ.batMeu = seqBatGuardado();
+  SEQ.bat = USCBateria.seguir({dados:b, chave:mtNorm(m.nome) + '|' + mudHash(mudEstavel(b)), ctx:uscAudio(), ac:seqBatAc, muda:seqVaiMudar}); if(!SEQ.bat) return;
+  if(SEQ.bat.serve() && localStorage.getItem('usc_seq_bateria') === '1') SEQ.bat.liga(true);
+}
+function seqBatErro(t){ SEQ.batErro = t; seqBatTela(); }
+function seqBatLigar(){
+  var b = SEQ.bat; if(!b || !b.serve()) return; var v = !b.ligada();
+  try{ localStorage.setItem('usc_seq_bateria', v ? '1' : '0'); }catch(e){}
+  if(v){ padMontar(); b.carregar().then(function(){ seqBatErro(''); b.liga(b.ligada()); }, function(){ seqBatErro('Não consegui baixar os sons da bateria. Confira a internet.'); }); }
+  b.liga(v); seqBatTela();
+}
+function seqBatEscolher(l, k, v){
+  var g = seqBatGuardado(), o = g[l] || {}; if(v) o[k] = v; else delete o[k]; if(o.b || o.v) g[l] = o; else delete g[l];
+  SEQ.batMeu = g; seqBatGuardado(g); seqBatTela(true);
+}
+function seqBatTela(forca){
+  var cx = document.getElementById('seqBat'); if(!cx) return; var b = SEQ.bat, on = !!b && b.ligada() && b.serve();
+  document.querySelectorAll('.seq-linha').forEach(function(x){ var t = x.querySelector('.sl-bat'); if(t){ t.hidden = !on; if(on) t.lastChild.textContent = b.texto(+x.dataset.l); } });
+  cx.hidden = !b; if(!b) return;
+  if(!forca && cx.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;   /* está escolhendo: não troca o campo na mão da pessoa */
+  var ev = SEQ.tocando ? seqEventoAgora() : null, l = ev ? ev.l : SEQ.sel, h = '<button type="button" class="sb-liga" onclick="seqBatLigar()" aria-pressed="' + on + '"' + (b.serve() ? '' : ' disabled') + '><i class="fa-solid fa-drum-steelpan"></i><span>Tocar com a bateria</span><em></em></button>';
+  if(!b.serve()) h += '<p>Os acordes estão em ' + esc(SEQ.ac.c || '4/4') + ' e a bateria em ' + esc(b.c) + '. Para tocar juntos, o compasso precisa ser o mesmo.</p>';
+  else if(on){
+    var op = b.opcoes(l, {r:'do líder', v:'Do líder', base:SEQ.ac}), nm = seqNome(l); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+    if(SEQ.batErro) h += '<p role="alert">' + esc(SEQ.batErro) + '</p>';
+    h += '<b class="sb-de">' + esc(nm) + '</b><div class="sb-campos"><label>Ritmo<select onchange="seqBatEscolher(' + l + ',\'b\',this.value)">' + op.ritmo + '</select></label><label>Repique<select onchange="seqBatEscolher(' + l + ',\'v\',this.value)">' + op.repique + '</select></label></div>' +
+      '<label class="sb-vol">Volume da bateria<input type="range" min="0" max="1.5" step=".05" value="' + b.volume() + '" oninput="SEQ.bat&&SEQ.bat.volume(this.value)"></label>';
+  }
+  cx.innerHTML = h;
 }
 function seqBpm(d){
   if(SEQ.cont) return;                                   /* durante a contagem o andamento não muda */
@@ -3202,7 +3269,7 @@ function seqVisualQuadro(){
   if(est !== SEQ.vis){
     SEQ.vis = est;
     if(ev && ev.l !== SEQ.visL){                          /* mudou de linha: traz para a tela se estiver escondida */
-      SEQ.visL = ev.l; var bl = document.querySelector('.seq-linha[data-l="' + ev.l + '"]'), bx = document.getElementById('padBox');
+      SEQ.visL = ev.l; seqBatTela(); var bl = document.querySelector('.seq-linha[data-l="' + ev.l + '"]'), bx = document.getElementById('padBox');
       if(bl && bx){ var rl = bl.getBoundingClientRect(), rb = bx.getBoundingClientRect(); if(rl.top < rb.top + 10 || rl.bottom > rb.bottom - 10) bx.scrollTo({top: bx.scrollTop + rl.top - rb.top - 90, behavior:'smooth'}); }
     }
     var ac = document.getElementById('seqAcorde'), px = document.getElementById('seqProx');
@@ -3248,7 +3315,7 @@ function seqRender(){
     return '<button type="button" class="seq-linha' + (li === SEQ.sel && !SEQ.tocando ? ' escolhida' : '') + '" data-l="' + li + '" onclick="seqLinha(' + li + ')">' +
       '<span class="sl-col"><span class="sl-n">' + (li + 1) + '</span><small class="sl-regra">' + esc(seqRegraTexto(li, 0)) + '</small></span><span class="sl-corpo">' + (SEQ.ac.nm && SEQ.ac.nm[li] ? '<b class="sl-nome">' + esc(SEQ.ac.nm[li]) + '</b>' : '') + '<span class="sl-acordes' + (l.length > 6 ? ' muitos' : '') + '">' +
       l.map(function(x){ return '<span class="sl-a' + (x.a.length > 3 ? ' longo' : '') + '" style="flex-grow:' + x.d + '">' + esc(x.a) + '</span>'; }).join('') +
-      '</span></span><span class="sl-tag">Próxima</span><span class="sl-prog"></span></button>';
+      '</span><small class="sl-bat" hidden><i class="fa-solid fa-drum-steelpan"></i><span></span></small></span><span class="sl-tag">Próxima</span><span class="sl-prog"></span></button>';
   }).join('');
   var bt = document.getElementById('seqBatidas'), n = seqBatidasPorCompasso(), h = '';
   for(var i = 0; i < n; i++) h += '<span' + (i === 0 ? ' class="forte"' : '') + '></span>';
@@ -3263,7 +3330,7 @@ function seqRender(){
   if(dc) dc.textContent = seqTemRegras()
     ? 'As linhas passam sozinhas como o líder programou (ex.: 2× → 3 = toca 2 vezes e vai para a linha 3). Para o improviso, toque na linha que está soando: ela repete até você tocar de novo. Tocar em outra linha muda o caminho no fim da volta.'
     : 'Toque em outra linha: ela entra quando a linha atual terminar. A linha atual fica em loop até lá.';
-  seqInfo(); SEQ.vis = '';
+  seqInfo(); SEQ.vis = ''; seqBatTela();
 }
 function seqTela(){
   var box = document.getElementById('padBox'); if(!box) return;
@@ -3301,6 +3368,7 @@ function seqPreparar(i, m, modo){
   if((SEQ.tocando || SEQ.carregando) && SEQ.idx !== i) seqParar(1.2);
   if(!(SEQ.tocando && SEQ.idx === i)){
     SEQ.idx = i; SEQ.ac = ac; SEQ.acNovo = null; SEQ.carga++; SEQ.bpm = Math.max(40, Math.min(220, parseInt(m.seq, 10) || 70)); SEQ.sel = seqPrimeiraLinha();
+    seqBatPreparar(m);
   }
   PAD.modo = ac && modo === 'seq' ? 'seq' : 'pad';
   if(PAD.modo === 'pad' && (SEQ.tocando || SEQ.carregando)) seqParar(1.2);
@@ -3327,23 +3395,8 @@ function abrirBateria(i){
   USCBateria.abrirTocador({nome:m.nome, dados:b, bpm:m.seq, chave:mtNorm(m.nome) + '|' + mudHash(mudEstavel(b)), ctx:uscAudio(),
     faixa:m.mt && mtAtivo() && window.MultitrackUSC ? function(){ return USCBateria.faixaDoMultitrack(mtFonteDrive(), m.mt, _mtCfg.partes && _mtCfg.partes[mtChaveEq(m.mt)]); } : null,
     aoTocar:function(){ miniPausar(); if(MT.tocando || MT.iniciando) pararMetro(); if(SEQ.tocando || SEQ.carregando) seqParar(1); uscManterTela('bateria', true); },
-    aoParar:function(){ uscManterTela('bateria', false); }, acordes:seqDisponivel(m) ? acordesDaBateria(m) : null});
+    aoParar:function(){ uscManterTela('bateria', false); }});
 }
-/* os acordes do Sequenciador tocando junto: a bateria manda no tempo e na parte (ver bateria.js); aqui só o som, com o tom, o timbre e o volume deste aparelho */
-function acordesDaBateria(m){
-  var bufs = null, som = null, ac = function(){ return tomAcordes(acordesDe(m), m); };
-  return {ac:ac, sons:PAD_SONS,
-    final:function(){ var t = padTom(tomDaMusica(m)); return t && t.rotulo; },
-    aoLigar:function(){ padMontar(); if(PAD.tocando) padParar(1); },
-    carregar:function(){
-      var s = padSom(), a = ac(), f = this.final(); if(f) a = {l:a.l.concat([[{a:f, d:1}]])};   /* o acorde do último toque também precisa estar pronto */
-      return seqCarregar(s, a).then(function(b){ som = s; bufs = b; }, function(){ som = s; bufs = null; });
-    },
-    voz:function(nome, t){ return USCAcordes.voz(PAD.ctx, PAD.direto, nome, t, function(c){ return bufs && bufs[som.arq + '_' + c]; }); },
-    vol:function(v){ if(v === undefined) return PAD.vol; padVolume(v * 100); },
-    som:function(id){ if(id === undefined) return padSom().id; padEscolher(id); }};
-}
-
 /* fechar com Esc */
 document.addEventListener('keydown', function(e){
   if(e.key !== 'Escape') return;
@@ -4557,6 +4610,7 @@ function alternarOrdem(){
         <div class="seq-batidas" id="seqBatidas"></div>
       </div>
       <div class="seq-linhas" id="seqLinhas"></div>
+      <div class="seq-bat" id="seqBat" hidden></div>
       <div class="seq-info"><button type="button" onclick="seqBpm(-1)" aria-label="Diminuir BPM"><i class="fa-solid fa-minus"></i></button><span id="seqInfo">4/4 · 70 BPM</span><button type="button" onclick="seqBpm(1)" aria-label="Aumentar BPM"><i class="fa-solid fa-plus"></i></button></div>
       <label class="mt-vol pad-vol seq-fade"><span>Fade</span><input type="range" id="seqFadeR" min="0" max="4" step="0.25" value="0" oninput="seqFadeEscolher(this.value)" aria-label="Fade: tempo para o som surgir e sumir"><b id="seqFadeSeg">Sem</b></label>
       <p class="seq-dica" id="seqDica">Toque em outra linha: ela entra quando a linha atual terminar. Toque de novo para desistir.</p>
@@ -4758,7 +4812,7 @@ function alternarOrdem(){
 @media(max-width:400px){.topbar-in{gap:.1rem;padding-right:.4rem}.topbar-in .icon-btn{width:31px}.usc-sym{flex-shrink:0}}
 </style>
 <script src="acordes.js?v=1"></script>
-<script src="bateria.js?v=4"></script>
+<script src="bateria.js?v=5"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais para os membros, com "Mostrar na tela" ══ */
@@ -4878,7 +4932,7 @@ function alternarOrdem(){
       {t:'Toque na música e depois em <b>Bateria</b>. Ela fica acesa nas músicas que o líder preparou.', alvo:botao('ba'), antes:abrirMusica('ba')},
       'Escolha a parte por onde a música começa. Com <b>Contar um compasso antes</b> ligado, as baquetas contam e a banda entra junto.',
       'Tocando, toque em outra parte: ela entra no fim da parte atual, com o repique da parte que está terminando, se ele estiver ligado. Em <b>No próximo compasso</b>, a troca vem logo em seguida.',
-      'Se a música também tem o Sequenciador, ligue <b>Tocar com os acordes</b>: os dois começam e trocam de parte juntos. O passo a passo está em <b>Bateria junto com os acordes</b>.',
+      'Se a música também tem o Sequenciador, é nele que os dois tocam juntos. O passo a passo está em <b>Bateria junto com os acordes</b>.',
       '<b>Finalizar</b> fecha a música com um ataque no próximo compasso. <b>Parar</b> corta na hora.',
       'Em <b>Reverbe</b>, escolha o tipo e a <b>Quantidade</b>. O que você muda vale só no seu aparelho, e <b>Voltar ao ajuste do líder</b> desfaz.',
       'Em <b>Editar</b>, você muda os ritmos só no seu aparelho. <b>Voltar à do líder</b> desfaz.',
@@ -4886,13 +4940,12 @@ function alternarOrdem(){
      ]},
     {id:'bateriaAcordes', grupo:'Ouvir e estudar', ico:'fa-solid fa-drum-steelpan', titulo:'Bateria junto com os acordes', resumo:'Bateria e pad no mesmo tempo, para tocar sem baterista e sem tecladista', chaves:'sequenciador pad sincronizar juntos', quando:function(){ return !!(_recursos&&_recursos.bateria&&_recursos.acordes); },
      passos:[
-      {t:'Toque na música e depois em <b>Bateria</b>. A música precisa ter também os acordes do <b>Sequenciador</b>, preparados pelo líder.', alvo:botao('ba'), antes:abrirMusica('ba')},
-      'Ligue <b>Tocar com os acordes</b>, logo abaixo das partes. O botão fica com a bolinha dourada.',
-      'Escolha a parte por onde a música começa e toque em <b>Tocar</b>. A bateria conta e os dois entram juntos no tempo 1. O acorde que está soando fica dourado.',
-      'Tocando, toque em outra parte: bateria e acordes trocam juntos. Se os acordes forem mais longos que o ritmo, a troca espera eles terminarem. Em <b>No próximo compasso</b>, a troca é logo em seguida.',
-      'Os acordes não são os daquela parte? Em <b>Acordes desta parte</b>, escolha outros ou <b>Sem acordes</b>. Vale só no seu aparelho.',
-      'Em <b>Som</b> você troca o timbre, e em <b>Volume dos acordes</b> acerta a altura deles com a bateria. O tom é o que está escolhido no seu aparelho.',
-      '<b>Finalizar</b> fecha a música com um ataque da bateria e o acorde do tom.'
+      {t:'Toque na música e depois em <b>Sequenciador</b>. A música precisa ter também a <b>Bateria</b>, preparada pelo líder.', alvo:botao('ac'), antes:abrirMusica('ac')},
+      'Ligue <b>Tocar com a bateria</b>, logo abaixo das linhas. Cada linha passa a mostrar o ritmo dela.',
+      'Toque numa linha para começar. As baquetas contam e os dois entram juntos no tempo 1.',
+      'Quem manda é o Sequenciador: a bateria repete enquanto a linha durar e faz o <b>repique</b> no último compasso, quando a música vai para outra linha.',
+      'Quer outro ritmo? Toque na linha e escolha em <b>Ritmo</b> e em <b>Repique</b>, ou deixe <b>Sem bateria</b>. Vale só no seu aparelho, e <b>Do líder</b> desfaz.',
+      'Em <b>Volume da bateria</b> você acerta a altura dela com os acordes.'
      ], dica:'O botão só aparece nas músicas que têm bateria e acordes. Se ele estiver apagado, os dois estão em compassos diferentes: peça ao líder para acertar.'},
     {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
      passos:[

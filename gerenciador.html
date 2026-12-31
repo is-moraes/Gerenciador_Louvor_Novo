@@ -2046,6 +2046,8 @@ body:not(.tem-bateria) .ba-row{display:none!important}
 .ac-campo.ac-loop input{width:18px;min-width:0;height:18px;padding:0;flex:none;accent-color:#ec4899;margin:0}
 .ac-hist{margin:.1rem 0 .4rem;font-size:.78rem;color:#ec4899}
 .ac-hist:empty{display:none}
+.ac-batt{display:flex;align-items:center;gap:.6rem;margin:0 0 .7rem;padding:.6rem .8rem;border:1px solid var(--border);border-radius:10px;font-size:.9rem;line-height:1.4;color:var(--fg)}.ac-batt[hidden]{display:none}.ac-batt>i{font-size:1.1rem;color:#d9991c}.ac-batt label{display:flex;align-items:center;gap:.5rem;font-weight:700;cursor:pointer}.ac-batt input{width:20px;height:20px;accent-color:#d9991c}
+.ac-bat{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.55rem;padding-top:.55rem;border-top:1px dashed var(--border)}.ac-bat label{display:flex;flex-direction:column;gap:.3rem;min-width:0;font-size:.88rem;font-weight:700;color:var(--fg)}.ac-bat select{width:100%;min-width:0;height:40px;padding:0 .45rem;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:600 .88rem var(--font);text-overflow:ellipsis}
 .ac-lcab{align-items:center}
 .ac-lcab .ac-esq{display:flex;align-items:center;gap:.55rem}
 .ac-ouvir{display:inline-flex;align-items:center;gap:.35rem;height:30px;padding:0 .8rem;border-radius:999px;border:0;background:#ec4899;color:#fff;font:700 .78rem var(--font);cursor:pointer;box-shadow:0 2px 8px #ec489955}
@@ -2986,6 +2988,7 @@ body:not(.tem-bateria) .ba-row{display:none!important}
     <button type="button" class="ac-puxar" onclick="cfaAbrir()"><i class="fa-solid fa-wand-magic-sparkles"></i><span><b>Puxar da cifra</b><small id="cfaSub">Lê a cifra da música e monta um rascunho das linhas</small></span></button>
     <p class="ac-dica" style="margin-bottom:.7rem">Escreva o acorde (C, F#m, A4, Bm7, D/F#) e toque na barra para dizer quanto ele dura. Em <b>Repetir</b>, a linha toca as vezes escolhidas e passa sozinha para a próxima; em "Sempre", fica em loop.</p>
     <p class="ac-hist" id="acHist"></p>
+    <div class="ac-batt" id="acBat" hidden></div>
     <div id="acLinhas"></div>
     <p class="ctx-status" id="acStatus"></p>
     <div class="modal-btns" style="flex-wrap:wrap;">
@@ -7356,7 +7359,7 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
   #secao-ajuda .aj-tut{ background:var(--surface); }
 </style>
 <script src="acordes.js?v=1"></script>
-<script src="bateria.js?v=4"></script>
+<script src="bateria.js?v=5"></script>
 <script src="cifra-leitor.js?v=1"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
@@ -7513,11 +7516,12 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b> e monte a <b>Bateria Automática</b>, com uma parte para cada trecho da música.', alvo:primeiraMusica('.ba-abrir'), antes:abrirLinks},
       {t:'Na mesma música, monte o <b>Sequenciador de Acordes</b>, com uma linha para cada parte.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
-      'Use os <b>mesmos nomes</b> nos dois: Verso com Verso, Refrão com Refrão. É pelo nome que o portal junta os acordes com a bateria.',
+      'Em cada linha dos acordes, escolha o <b>Ritmo da bateria</b> e o <b>Repique ao trocar</b>. Em <b>Automático</b>, a linha usa a parte da bateria com o mesmo nome: Verso com Verso, Refrão com Refrão.',
+      'Quem manda nas repetições são os acordes. O ritmo toca enquanto a linha durar, e o repique entra no último compasso antes de trocar de linha. A quantidade de vezes que está na bateria não conta aqui.',
+      'Ligue <b>Ouvir com a bateria</b> e toque em <b>Ouvir</b> na linha para conferir os dois juntos.',
       'Deixe os dois no <b>mesmo compasso</b> (4/4 com 4/4, por exemplo). Se forem diferentes, eles não tocam juntos. O BPM é um só, o da música.',
-      'Se a parte da bateria tem número de repetições, confira se os acordes cabem nela. Exemplo: 8 compassos de acordes pedem 8 compassos de bateria, ou 4 repetidos 2 vezes.',
       {t:publicarTxt, alvo:PUB},
-      'No portal, a equipe abre a <b>Bateria</b>, liga <b>Tocar com os acordes</b> e toca em <b>Tocar</b>.'
+      'No portal, a equipe abre o <b>Sequenciador</b>, liga <b>Tocar com a bateria</b> e toca numa linha.'
      ]},
     {id:'acordes', grupo:'Músicas', ico:'fa-solid fa-table-cells', titulo:'Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return podeMus() && rec('acordes')(); },
      passos:[
@@ -7823,6 +7827,7 @@ function acParaBanco(ac){
     var r=(ac.r||[])[i], x={acordes:l||[]};
     if(r&&r.n>0&&l&&l.length){ x.rep=r.n; x.prox=r.p>=0?r.p:-1; }
     if((ac.nm||[])[i]) x.nome=ac.nm[i];
+    if(l&&l.length){ if((ac.bt||[])[i]) x.bat=ac.bt[i]; if((ac.vr||[])[i]) x.repique=ac.vr[i]; }   /* ritmo e repique da bateria nesta linha */
     return x;
   })};
   if(ac.loop) o.loop=true;
@@ -7831,6 +7836,7 @@ function acParaBanco(ac){
 function acDoBanco(x){
   if(!x) return null;
   if(Array.isArray(x.linhas)) return {c:x.c||'4/4', loop:!!x.loop, l:x.linhas.map(function(o){ return (o&&o.acordes)||[]; }), nm:x.linhas.map(function(o){ return String((o&&o.nome)||''); }),
+    bt:x.linhas.map(function(o){ return String((o&&o.bat)||''); }), vr:x.linhas.map(function(o){ return String((o&&o.repique)||''); }),
     r:x.linhas.map(function(o){ var n=o&&+o.rep>0?Math.min(8,Math.round(+o.rep)):0; return {n:n, p:n&&o.prox>=0?+o.prox:-1}; })};
   if(Array.isArray(x.l)) return x;
   return null;
@@ -7887,6 +7893,7 @@ function abrirAcordes(btn){
   document.getElementById('acBpm').value=(card.querySelector('.seqMusica')||{}).value||'';
   document.getElementById('acHist').textContent=hist&&acTem(hist.ac)?'Trouxe a sequência da última vez que esta música foi tocada ('+hist.onde+'). Ajuste se precisar e salve.':'';
   acStatus('');
+  acBatPreparar(card,nome);
   acRender();
   document.getElementById('modalAcordes').classList.remove('oculto');
 }
@@ -7894,7 +7901,8 @@ function acStatus(t,erro){ var s=document.getElementById('acStatus'); s.textCont
 function acCompassos(l){ var t=0; (l||[]).forEach(function(x){ t+=x.d; }); return t; }
 function acAcertar(){
   var n=_acRasc.l.length;
-  if(!Array.isArray(_acRasc.r)) _acRasc.r=[]; if(!Array.isArray(_acRasc.nm)) _acRasc.nm=[]; if(!Array.isArray(_acRasc.ab)) _acRasc.ab=[];
+  if(!Array.isArray(_acRasc.r)) _acRasc.r=[]; if(!Array.isArray(_acRasc.nm)) _acRasc.nm=[]; if(!Array.isArray(_acRasc.ab)) _acRasc.ab=[]; if(!Array.isArray(_acRasc.bt)) _acRasc.bt=[]; if(!Array.isArray(_acRasc.vr)) _acRasc.vr=[];
+  while(_acRasc.bt.length<n) _acRasc.bt.push(''); while(_acRasc.vr.length<n) _acRasc.vr.push('');
   while(_acRasc.r.length<n) _acRasc.r.push({n:0,p:-1});
   while(_acRasc.nm.length<n) _acRasc.nm.push('');
   while(_acRasc.ab.length<n) _acRasc.ab.push(true);
@@ -7933,15 +7941,38 @@ function acRender(){
         dp+='<option value="-1"'+(r.p<0?' selected':'')+'>'+(_acRasc.loop?'Fim (volta ao início)':'Fim (para)')+'</option>';
         h+='<label>depois vai para<select onchange="acRegra('+li+',\'p\',this.value)">'+dp+'</select></label>';
       }
-      h+='</div>';
+      h+='</div>'+acBatCampos(li);
     }
     h+='</div>';
   });
   if(_acRasc.l.length<AC_MAX_LINHAS) h+='<button type="button" class="ac-mais" onclick="acNovaLinha()"><i class="fa-solid fa-plus"></i> Adicionar linha</button>';
-  document.getElementById('acLinhas').innerHTML=h;
+  document.getElementById('acLinhas').innerHTML=h; acBatTopo();
   if(typeof acpBotoes==='function') acpBotoes();
 }
-function acNomear(li,v){ _acRasc.nm[li]=v; }
+function acNomear(li,v){ _acRasc.nm[li]=v; var b=document.querySelector('#acLinhas .ac-linha[data-l="'+li+'"] .ac-bat'); if(b) b.outerHTML=acBatCampos(li); }
+/* ══ BATERIA EM CADA LINHA (31/12/2026): o ritmo e o repique vêm da Bateria Automática da mesma música (ou da última vez que ela foi tocada).
+   As repetições são as da linha. '' = automático (pelo nome da linha), '-' = sem bateria. O som e as opções estão em bateria.js (USCBateria.seguir). ══ */
+var _acBat=null;
+function acBatRasc(){ return {c:document.getElementById('acComp').value||'4/4', l:_acRasc?_acRasc.l:[], nm:_acRasc?_acRasc.nm:[], bt:_acRasc?_acRasc.bt:[], vr:_acRasc?_acRasc.vr:[]}; }
+function acBatPreparar(card,nome){
+  _acBat=null; if(!window.USCBateria||!temRecurso('bateria')) return;
+  var ba=baDoCard(card), h=ba?null:baHistorico(nome); ba=ba||(h&&h.ba);
+  if(ba) _acBat=USCBateria.seguir({dados:ba, ctx:acpCtx(), ac:acBatRasc, muda:function(){ return true; }});   /* no Ouvir, o repique toca no fim de cada volta para dar para conferir */
+  var v; try{ v=localStorage.getItem('usc_ac_bateria'); }catch(e){} if(_acBat) _acBat.liga(v!=='0');
+}
+function acBatTopo(){
+  var e=document.getElementById('acBat'); if(!e) return; var pode=window.USCBateria&&temRecurso('bateria'); e.hidden=!pode; if(!pode) return;
+  e.innerHTML='<i class="fa-solid fa-drum-steelpan"></i>'+(!_acBat?'<span>Para a bateria acompanhar os acordes, monte antes a <b>Bateria Automática</b> desta música.</span>'
+    :!_acBat.serve()?'<span>A bateria desta música está em <b>'+_acBat.c+'</b>. Para tocar junto, deixe os acordes no mesmo compasso.</span>'
+    :'<label><input type="checkbox" onchange="acBatOuvir(this.checked)"'+(_acBat.ligada()?' checked':'')+'> Ouvir com a bateria</label>');
+}
+function acBatOuvir(v){ try{ localStorage.setItem('usc_ac_bateria',v?'1':'0'); }catch(e){} acpParar(); _acBat.liga(v); }
+function acBatCampos(li){
+  if(!_acBat||!_acBat.serve()) return '';
+  var o=_acBat.opcoes(li,{r:'automático',v:'Do próprio ritmo'});
+  return '<div class="ac-bat"><label>Ritmo da bateria<select onchange="acBatMudar('+li+',\'bt\',this.value)">'+o.ritmo+'</select></label><label>Repique ao trocar<select onchange="acBatMudar('+li+',\'vr\',this.value)">'+o.repique+'</select></label></div>';
+}
+function acBatMudar(li,k,v){ _acRasc[k][li]=v; }
 function acAbrir(li){ _acRasc.ab[li]=!_acRasc.ab[li]; acRender(); }
 function acDurTodos(li,d){ _acRasc.l[li].forEach(function(x){ x.d=d; }); acRender(); }
 function acNovaLinha(){
@@ -7952,7 +7983,7 @@ function acNovaLinha(){
 /* apaga a linha e acerta para onde as outras vão */
 function acTirarLinha(li){
   if(typeof acpParar==='function') acpParar();
-  ['l','r','nm','ab'].forEach(function(k){ _acRasc[k].splice(li,1); });
+  ['l','r','nm','ab','bt','vr'].forEach(function(k){ _acRasc[k].splice(li,1); });
   _acRasc.r.forEach(function(r){ if(r.p===li){ r.p=-1; } else if(r.p>li) r.p--; });
   acRender();
 }
@@ -7973,11 +8004,11 @@ function acAdicionar(li){
   l.push({a:'', d:l.length?l[l.length-1].d:1}); acRender();
   var s=document.querySelectorAll('.ac-linha[data-l="'+li+'"] .ac-slot input'); if(s.length) s[s.length-1].focus();
 }
-function acLimpar(){ if(typeof acpParar==='function') acpParar(); _acRasc.l=[[]]; _acRasc.r=[]; _acRasc.nm=[]; _acRasc.ab=[true]; acAcertar(); _acRasc.loop=false; document.getElementById('acLoop').checked=false; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
+function acLimpar(){ if(typeof acpParar==='function') acpParar(); _acRasc.l=[[]]; _acRasc.r=[]; _acRasc.nm=[]; _acRasc.bt=[]; _acRasc.vr=[]; _acRasc.ab=[true]; acAcertar(); _acRasc.loop=false; document.getElementById('acLoop').checked=false; acRender(); acStatus('As linhas foram esvaziadas. Toque em Salvar para confirmar.'); }
 function acFechar(){ if(typeof acpParar==='function') acpParar(); document.getElementById('modalAcordes').classList.add('oculto'); _acCard=null; _acRasc=null; }
 function acSalvar(){
   if(!_acCard||!_acRasc) return;
-  var ruim=0, saida={c:document.getElementById('acComp').value||'4/4', l:[], nm:[]};
+  var ruim=0, saida={c:document.getElementById('acComp').value||'4/4', l:[], nm:[], bt:[], vr:[]};
   _acRasc.l.forEach(function(l,li){
     var nova=[];
     l.forEach(function(x,i){
@@ -7985,7 +8016,7 @@ function acSalvar(){
       if(a===null){ ruim++; if(!_acRasc.ab[li]){ _acRasc.ab[li]=true; acRender(); } var el=document.querySelector('.ac-linha[data-l="'+li+'"] .ac-slot[data-i="'+i+'"]'); if(el) el.classList.add('erro'); }
       else if(a) nova.push({a:a, d:AC_DURS.indexOf(x.d)>-1?x.d:1});
     });
-    saida.l.push(nova); saida.nm.push(nova.length?String(_acRasc.nm[li]||'').trim().slice(0,30):'');
+    saida.l.push(nova); saida.nm.push(nova.length?String(_acRasc.nm[li]||'').trim().slice(0,30):''); saida.bt.push(nova.length&&_acRasc.bt[li]||''); saida.vr.push(nova.length&&_acRasc.vr[li]||'');
   });
   if(ruim){ acStatus('Não reconheci os acordes marcados em vermelho. Escreva como C, F#m, A4, Bm7, F7M ou D/F#.', true); return; }
   /* passagem automática: só vale em linha com acordes; se apontar para uma linha que ficou vazia, avisa */
@@ -8032,7 +8063,7 @@ function abrirBateria(btn){
   var nome=card.querySelector('.nomeMusica').value.trim(), ba=baDoCard(card), h=ba?null:baHistorico(nome), ac=acDoCard(card);
   /* faixa da bateria no Multitrack desta música, para o botão "Criar a partir do Multitrack" */
   var pasta=((card.querySelector('.linkMt')||{}).value||'').trim(), temMt=pasta&&window.MultitrackUSC&&temRecurso('separador')&&mtCfg&&(mtCfg.url||mtCfg.pastaId);
-  USCBateria.abrirEditor({faixa:temMt?function(){ return USCBateria.faixaDoMultitrack(estFonteGer(),pasta,mtCfg.partes&&mtCfg.partes[mtChaveEq(pasta)]); }:null, nome:nome||'Música', dados:ba||(h&&h.ba), compasso:ac&&ac.c, bpm:(card.querySelector('.seqMusica')||{}).value,
+  USCBateria.abrirEditor({ctx:acpCtx(), faixa:temMt?function(){ return USCBateria.faixaDoMultitrack(estFonteGer(),pasta,mtCfg.partes&&mtCfg.partes[mtChaveEq(pasta)]); }:null, nome:nome||'Música', dados:ba||(h&&h.ba), compasso:ac&&ac.c, bpm:(card.querySelector('.seqMusica')||{}).value,
     aviso:h&&USCBateria.tem(h.ba)?'Trouxe a bateria da última vez que esta música foi tocada ('+h.onde+'). Ajuste se precisar e salve.':'',
     aoSalvar:function(novo,bpm){
       /* vazia de propósito: guarda o "sem bateria" para não voltar a última salva */
@@ -8133,7 +8164,7 @@ function cfaUsar(){
       nm.push(p.nome.slice(0,30-(i?5:0))+(i?' (2)':''));
     }
   });
-  _acRasc.l=l; _acRasc.nm=nm; _acRasc.r=[]; _acRasc.ab=l.map(function(x,i){ return i===0; }); acAcertar();
+  _acRasc.l=l; _acRasc.nm=nm; _acRasc.r=[]; _acRasc.bt=[]; _acRasc.vr=[]; _acRasc.ab=l.map(function(x,i){ return i===0; }); acAcertar();
   cfaFechar(); acRender(); acStatus('');
   document.getElementById('acHist').textContent='Rascunho da cifra. Todo acorde entrou com 1 compasso: ajuste a duração, toque em Ouvir e depois em Salvar.';
   document.getElementById('acHist').scrollIntoView({block:'nearest'});
@@ -8145,7 +8176,7 @@ var ACP={ctx:null, bus:null, cache:{}, linha:-1, timer:0, raf:0, prox:null, voz:
 var ACP_SONS=['aurora','santuario','ceu','piano','cordas','oracao'], ACP_LACO=16;
 function acpCtx(){
   if(!ACP.ctx){
-    var C=window.AudioContext||window.webkitAudioContext; try{ ACP.ctx=new C({latencyHint:'playback'}); }catch(e){ ACP.ctx=new C(); }
+    var C=window.AudioContext||window.webkitAudioContext; try{ ACP.ctx=new C({latencyHint:'interactive'}); }catch(e){ ACP.ctx=new C(); }
     var comp=ACP.ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=3;
     ACP.bus=ACP.ctx.createGain(); ACP.bus.gain.value=1.6; ACP.bus.connect(comp); comp.connect(ACP.ctx.destination);
   }
@@ -8181,9 +8212,13 @@ function acpTocarAcorde(a,t){
 function acpAgendar(){
   if(ACP.linha<0) return;
   var ctx=ACP.ctx, lim=ctx.currentTime+(document.hidden?2.5:.2), n=0;
+  if(_acBat) _acBat.tique(Math.min(lim,ACP.prox.t));
   while(ACP.prox.t<lim&&n++<32){
     var l=acpLinha(ACP.linha); if(!l.length){ acpParar(); return; }
     var p=ACP.prox, c=l[p.i%l.length], dur=c.d*acpCompasso();
+    if(p.i%l.length===0) ACP.pos=0;
+    if(_acBat){ _acBat.trecho({t:p.t,bar:acpCompasso(),pos:ACP.pos,d:c.d,tot:acCompassos(l),l:ACP.linha,v:1}); _acBat.tique(Math.min(lim,p.t+dur)); }
+    ACP.pos+=c.d;
     acpTocarAcorde(c.a,p.t);
     ACP.ev.push({t:p.t,fim:p.t+dur,l:ACP.linha,i:c.i});
     ACP.prox={i:(p.i%l.length)+1,t:p.t+dur};
@@ -8226,11 +8261,12 @@ function acOuvir(li){
   var chaves={}; (_acRasc.l[li]||[]).forEach(function(x){ var a=acNormal(x.a); if(a) USCAcordes.chaves(a).forEach(function(k){ chaves[k]=1; }); });
   var ks=Object.keys(chaves);
   ACP.carregando=li; acpBotoes();
-  Promise.all(ks.map(acpBuf)).then(function(bs){
+  var kit=_acBat&&_acBat.ligada()&&_acBat.serve()?_acBat.carregar().catch(function(){ acStatus('Não consegui baixar os sons da bateria. Tocando só os acordes.', true); }):0;
+  Promise.all(ks.map(acpBuf)).then(function(bs){ return Promise.resolve(kit).then(function(){ return bs; }); }).then(function(bs){
     if(ACP.carregando!==li) return;
     ACP.bufs={}; ks.forEach(function(k,i){ ACP.bufs[k]=bs[i]; });
     ACP.carregando=-1; ACP.linha=li; ACP.ultimo=''; ACP.voz=null; ACP.ev=[];
-    ACP.prox={i:0,t:ctx.currentTime+.08};
+    ACP.prox={i:0,t:ctx.currentTime+.08}; if(_acBat&&_acBat.serve()) _acBat.comeca();
     acpAgendar(); ACP.timer=setInterval(acpAgendar,40); acpVisual(); acpBotoes();
   },function(){
     if(ACP.carregando!==li) return;
@@ -8241,7 +8277,7 @@ function acOuvir(li){
 function acpParar(){
   ACP.carregando=-1;
   if(ACP.linha>=0||ACP.voz){
-    clearInterval(ACP.timer); cancelAnimationFrame(ACP.raf);
+    clearInterval(ACP.timer); cancelAnimationFrame(ACP.raf); if(_acBat) _acBat.para();
     if(ACP.voz&&ACP.ctx) ACP.voz.soltar(ACP.ctx.currentTime,.35);
   }
   ACP.linha=-1; ACP.voz=null; ACP.ultimo=''; ACP.ev=[];
