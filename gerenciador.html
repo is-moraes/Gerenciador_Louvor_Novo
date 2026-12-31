@@ -3069,7 +3069,7 @@ body:not(.tem-bateria) .ba-row{display:none!important}
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-<script src="multitrack.js?v=5" defer></script>
+<script src="multitrack.js?v=6" defer></script>
 <script>
 var firebaseConfig = {
   apiKey:"AIzaSyASRX7kZJUmp7jfx_C7buYnLfpz0reby4E",
@@ -6246,13 +6246,22 @@ function estOverlay(){
   var ov=document.getElementById('estOverlay'); if(ov) return ov;
   var st=document.createElement('style');
   st.textContent='#estOverlay{position:fixed;inset:0;z-index:5000;background:rgba(5,7,14,.8);display:none;align-items:center;justify-content:center;padding:2vh 2vw}'+
-    '#estOverlay.aberto{display:flex}#estOverlay .est-box{width:100%;max-width:1180px;height:96vh;height:96dvh;border-radius:20px;overflow:hidden;background:#0b1322;box-shadow:0 24px 70px rgba(0,0,0,.55)}'+
+    '#estOverlay.aberto{display:flex}#estOverlay .est-box{width:100%;max-width:1480px;height:96vh;height:96dvh;border-radius:20px;overflow:hidden;background:#0c0f13;box-shadow:0 24px 70px rgba(0,0,0,.55)}'+
     '#estHost{height:100%}@media(max-width:760px){#estOverlay{padding:0}#estOverlay .est-box{max-width:none;height:100%;border-radius:0}}';
   document.head.appendChild(st);
   ov=document.createElement('div'); ov.id='estOverlay';
   ov.innerHTML='<div class="est-box"><div id="estHost"></div></div>';
   document.body.appendChild(ov);
   return ov;
+}
+/* cartões no alto do estúdio: as músicas do repertório que têm a pasta do multitrack */
+var _estCard=null;
+function estCartoes(){
+  return [].slice.call(document.querySelectorAll('#linhasRepertorio .musica-card')).filter(function(c){ var i=c.querySelector('.linkMt'); return i&&i.value.trim(); }).map(function(c){
+    var v=function(s){ return ((c.querySelector(s)||{}).value||'').trim(); };
+    var id=(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/.exec(v('.linkYt'))||[])[1];
+    return {titulo:v('.nomeMusica')||v('.linkMt'), bpm:parseInt(v('.seqMusica'))||0, tom:v('.tomMusica'), capa:id?'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg':'', atual:c===_estCard, abrir:function(){ abrirEstudioGer(c.querySelector('.linkMt')); }};
+  });
 }
 function abrirEstudioGer(btn){
   if(!temRecurso('separador')||!mtCfg||!(mtCfg.url||mtCfg.pastaId)){ alert('Conecte o Google Drive em Configuração → Multitrack primeiro.'); return; }
@@ -6264,15 +6273,16 @@ function abrirEstudioGer(btn){
   var tom=((card.querySelector('.tomMusica')||{}).value||'').trim();
   var seq=parseInt((card.querySelector('.seqMusica')||{}).value)||0;
   var ov=estOverlay(); ov.classList.add('aberto'); document.body.style.overflow='hidden';
-  if(!_estGer) _estGer=new MultitrackUSC.Player(document.getElementById('estHost'),{aoFechar:fecharEstudioGer, podeSalvarPartes:true, aoSalvarPartes:salvarPartesEquipe});
+  if(!_estGer) _estGer=new MultitrackUSC.Player(document.getElementById('estHost'),{aoFechar:fecharEstudioGer, podeSalvarPartes:true, aoSalvarPartes:salvarPartesEquipe, aoMusicas:estCartoes});
   _estGer.op.podeSalvarPartes = !permissoes || pode('multitrack');
-  _estChave=mtChaveEq(pasta);
+  _estChave=mtChaveEq(pasta); _estCard=card;
   _estGer.definirMusica({chave:'ger:'+ministerioId+':'+mtNorm(pasta), titulo:nome.trim()||pasta, bpm:seq, tom:tom, equipe:(mtCfg.partes&&mtCfg.partes[_estChave])||null});
   estFonteGer();
   _estGer.descarregar(); _estGer._vazio('Procurando as faixas…');
   _estFonte.listar().then(function(lista){
     var alvo=mtNorm(pasta), mus=lista.filter(function(x){ return mtNorm(x.musica)===alvo; })[0];
     if(!mus){ _estGer._vazio('As faixas de “'+pasta+'” ainda não estão no Drive.'); return; }
+    if(_estCard!==card) return;   /* já abriu outra música */
     return _estGer.carregarDoDrive(mus,_estFonte);
   }).catch(function(e){ _estGer._vazio('Não foi possível abrir: '+(e&&e.message||e)); });
 }

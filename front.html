@@ -1180,7 +1180,7 @@ footer .usc-wm{color:var(--fg2)}
 body[data-theme="claro"] .tag-mt{color:#6d3fd4}
 .mt-ov{position:fixed;inset:0;z-index:3100;background:rgba(5,7,14,.8);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:2vh 2vw}
 .mt-ov.aberto{display:flex}
-.mt-box{width:100%;max-width:1180px;height:96vh;height:96dvh;overflow:hidden;border-radius:20px;border:1px solid var(--line2);box-shadow:0 24px 70px rgba(0,0,0,.55);background:#0b1322}
+.mt-box{width:100%;max-width:1480px;height:96vh;height:96dvh;overflow:hidden;border-radius:20px;border:1px solid var(--line2);box-shadow:0 24px 70px rgba(0,0,0,.55);background:#0c0f13}
 #mtPlayer{height:100%}
 @media(max-width:760px){.mt-ov{padding:0}.mt-box{max-width:none;height:100%;border-radius:0;border:none}}
 
@@ -1553,7 +1553,7 @@ html.app-nativo .ua-pe{padding-bottom:calc(.9rem + var(--safe-area-inset-bottom,
   </div>
 </div>
 
-<script src="multitrack.js?v=5"></script>
+<script src="multitrack.js?v=6"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 <script>
@@ -4430,6 +4430,13 @@ function mtFonteDrive(){
                                         : MultitrackUSC.drive({url:_mtCfg.url,token:_mtCfg.token||''});
   return _mtFonte;
 }
+/* cartões no alto do estúdio: as músicas deste culto que têm multitrack */
+function mtCartoes(){
+  return (_repertorioAtual||[]).filter(function(m){ return m && m.mt; }).map(function(m){
+    var id=m.yt?extrairYtId(m.yt):'';
+    return {titulo:m.nome||m.mt, bpm:parseInt(m.seq)||0, tom:m.tom||'', capa:id?'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg':'', atual:m===_mtMus, abrir:function(){ abrirMultitrack(m); }};
+  });
+}
 function abrirMultitrack(m){
   miniPausar(); if(window.USCBateria) USCBateria.parar();
   _mtPasta=m.mt; _mtMus=m;
@@ -4438,7 +4445,8 @@ function abrirMultitrack(m){
   if(!_mtPlayer) _mtPlayer=new MultitrackUSC.Player(el('mtPlayer'),{
     aoMudar:function(mix){ try{localStorage.setItem(mtChaveMix(),JSON.stringify(mix));}catch(e){} },
     aoFechar:function(){ fecharMultitrack(); },
-    aoCifra:function(n){ return mtCifraHtml(n); }
+    aoCifra:function(n){ return mtCifraHtml(n); },
+    aoMusicas:mtCartoes
   });
   var eq=(_mtCfg&&_mtCfg.partes&&_mtCfg.partes[mtChaveEq(m.mt)])||null;
   var temCifra=false; try{ temCifra=!!cifraTxt(m); }catch(e){}
