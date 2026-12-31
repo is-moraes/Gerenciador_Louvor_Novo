@@ -191,6 +191,8 @@
   .fld-linha { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
   .chk-linha { display:flex; gap:1.2rem; flex-wrap:wrap; margin:.2rem 0 .8rem; font-size:.86rem; }
   .chk-linha label { display:flex; align-items:center; gap:.4rem; cursor:pointer; }
+  .rec-item.preso { cursor:not-allowed; border-style:dashed; }
+  .rec-item.preso .ri-ic, .rec-item.preso .switch { opacity:.4; }
   .nuvem-lim { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:.82rem; color:var(--fg2); padding:.5rem .85rem; margin-top:.55rem; border:1.5px dashed var(--border); border-radius:var(--radius-sm); }
   .nuvem-lim input { width:80px; padding:.4rem .5rem; background:var(--bg); border:1.5px solid var(--border); border-radius:8px; color:var(--fg); font-family:var(--font); }
   .modal-scroll { max-height:calc(100vh - 2rem); overflow-y:auto; }
@@ -501,7 +503,7 @@
     { k:'nuvem',      nome:'Separação na nuvem',       icone:'fa-solid fa-cloud',       cor:'#6366f1', desc:'Separa as faixas em servidor (rápido, alta qualidade, violão). Precisa do Multitrack', requer:'separador' },
     { k:'retorno',    nome:'Meu Retorno (Ui24R)',      icone:'fa-solid fa-headphones',  cor:'#10b981', desc:'App para cada músico controlar o próprio retorno na mesa Soundcraft Ui24R' },
     { k:'acordes',    nome:'Sequenciador de Acordes',  icone:'fa-solid fa-table-cells', cor:'#e23c80', desc:'Pad tocando os acordes de cada parte da música, no tempo — para igrejas sem tecladista' },
-    { k:'bateria',    nome:'Bateria Automática',       icone:'fa-solid fa-drum-steelpan',        cor:'#b84e1a', desc:'Ritmos de bateria para cada parte da música, com editor e virada, para quando não há baterista' },
+    { k:'bateria',    nome:'Bateria Automática',       icone:'fa-solid fa-drum-steelpan',        cor:'#b84e1a', desc:'Ritmos de bateria para cada parte da música, com editor e virada, para quando não há baterista. Precisa do Multitrack', requer:'separador', trava:true },
     { k:'playlistYt', nome:'Lista YouTube',            icone:'fa-brands fa-youtube',    cor:'#ff0000', desc:'Gerar a playlist da semana no YouTube' },
     { k:'playlistSp', nome:'Lista Spotify',            icone:'fa-brands fa-spotify',    cor:'#1db954', desc:'Gerar a playlist da semana no Spotify' }
   ];
@@ -531,14 +533,14 @@
   function recursosDe(u){
     var r = u && u.recursos ? u.recursos : RECURSOS_LEGADO, o = {};
     RECURSOS.forEach(function(x){ o[x.k] = (x.k in r) ? !!r[x.k] : padraoNovo(x.k, r); });
-    if (!o.separador) o.nuvem = false;
+    if (!o.separador) { o.nuvem = false; o.bateria = false; }
     o.nuvemLimite = Number.isFinite(r.nuvemLimite) ? r.nuvemLimite : LIMITE_NUVEM_PADRAO;
     return o;
   }
   function recursosDoPlano(p){
     var pl = PLANOS[p] || {}, o = {}, r = pl.recursos || {};
     RECURSOS.forEach(function(x){ o[x.k] = !!r[x.k]; });
-    if (!o.separador) o.nuvem = false;
+    if (!o.separador) { o.nuvem = false; o.bateria = false; }
     o.nuvemLimite = Number.isFinite(pl.nuvemLimite) ? pl.nuvemLimite : LIMITE_NUVEM_PADRAO;
     return o;
   }
@@ -963,11 +965,11 @@
     document.getElementById('recNuvemBox').style.display = _recEdit.nuvem ? '' : 'none';
     document.getElementById('recNuvemLim').value = _recEdit.nuvemLimite;
     document.getElementById('recLista').innerHTML = RECURSOS.map(function(x){
-      var on = !!_recEdit[x.k];
-      return '<label class="rec-item'+(on?' on':'')+'">'+
+      var on = !!_recEdit[x.k], preso = x.trava && !_recEdit[x.requer];
+      return '<label class="rec-item'+(on?' on':'')+(preso?' preso':'')+'">'+
         '<span class="ri-ic" style="background:'+x.cor+'"><i class="'+x.icone+'"></i></span>'+
-        '<span class="ri-txt"><b>'+x.nome+'</b><small>'+x.desc+'</small></span>'+
-        '<span class="switch"><input type="checkbox" data-rec="'+x.k+'"'+(on?' checked':'')+' onchange="recAlternar(this)"><span></span></span>'+
+        '<span class="ri-txt"><b>'+x.nome+'</b><small>'+(preso?'Ligue o Multitrack primeiro para poder ativar.':x.desc)+'</small></span>'+
+        '<span class="switch"><input type="checkbox" data-rec="'+x.k+'"'+(on?' checked':'')+(preso?' disabled':'')+' onchange="recAlternar(this)"><span></span></span>'+
       '</label>';
     }).join('');
   }
@@ -979,7 +981,7 @@
     var k = inp.getAttribute('data-rec');
     _recEdit[k] = inp.checked;
     if (k==='nuvem' && inp.checked) _recEdit.separador = true;      // nuvem precisa do Multitrack
-    if (k==='separador' && !inp.checked) _recEdit.nuvem = false;
+    if (k==='separador' && !inp.checked) { _recEdit.nuvem = false; _recEdit.bateria = false; }   // a bateria usa a faixa do Multitrack
     recRender();
     document.getElementById('recPlano').value = planoQueBate(_recEdit);
   }
@@ -1118,11 +1120,11 @@
     document.getElementById('mpNuvemBox').style.display = _mpRec.nuvem ? '' : 'none';
     document.getElementById('mpNuvemLim').value = _mpRec.nuvemLimite;
     document.getElementById('mpRecursos').innerHTML = RECURSOS.map(function(x){
-      var on = !!_mpRec[x.k];
-      return '<label class="rec-item'+(on?' on':'')+'">'+
+      var on = !!_mpRec[x.k], preso = x.trava && !_mpRec[x.requer];
+      return '<label class="rec-item'+(on?' on':'')+(preso?' preso':'')+'">'+
         '<span class="ri-ic" style="background:'+x.cor+'"><i class="'+x.icone+'"></i></span>'+
-        '<span class="ri-txt"><b>'+x.nome+'</b><small>'+x.desc+'</small></span>'+
-        '<span class="switch"><input type="checkbox" data-mp="'+x.k+'"'+(on?' checked':'')+' onchange="mpAlternar(this)"><span></span></span>'+
+        '<span class="ri-txt"><b>'+x.nome+'</b><small>'+(preso?'Ligue o Multitrack primeiro para poder ativar.':x.desc)+'</small></span>'+
+        '<span class="switch"><input type="checkbox" data-mp="'+x.k+'"'+(on?' checked':'')+(preso?' disabled':'')+' onchange="mpAlternar(this)"><span></span></span>'+
       '</label>';
     }).join('');
   }
@@ -1131,7 +1133,7 @@
     _mpRec.nuvemLimite = parseInt(document.getElementById('mpNuvemLim').value,10);
     _mpRec[k] = inp.checked;
     if (k==='nuvem' && inp.checked) _mpRec.separador = true;
-    if (k==='separador' && !inp.checked) _mpRec.nuvem = false;
+    if (k==='separador' && !inp.checked) { _mpRec.nuvem = false; _mpRec.bateria = false; }
     mpRender();
   }
   function slugPlano(nome){

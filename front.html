@@ -4090,7 +4090,7 @@ var GOOGLE_API_KEY='AIzaSyCXHD3ZViDVWXNrIyy28QT0f9ZdVe_jXhA';
 function bannerPermitido(d){ return (d&&d.recursos&&d.recursos.banner===false)?null:(d&&d.banner); }
 function setRecursos(d){
   var r=(d&&d.recursos)?d.recursos:RECURSOS_LEGADO;
-  _recursos={separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp,acordes:!!r.acordes,bateria:!!r.bateria};
+  _recursos={separador:!!r.separador,playlistYt:!!r.playlistYt,playlistSp:!!r.playlistSp,acordes:!!r.acordes,bateria:!!(r.bateria&&r.separador)};
   _docPortal=d||null;
   var cfg=d&&d.multitrack;
   var semPartes=function(c){ if(!c) return 'null'; var o={}; for(var k in c){ if(k!=='partes') o[k]=c[k]; } return JSON.stringify(o); };
