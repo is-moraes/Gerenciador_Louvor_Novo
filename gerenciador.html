@@ -2979,7 +2979,7 @@ body:not(.tem-bateria) .ba-row{display:none!important}
     <h3 style="margin-bottom:.2rem;"><i class="fa-solid fa-table-cells" style="color:#ec4899"></i> Sequenciador de Acordes</h3>
     <p class="modal-sub" id="acNome"></p>
     <div class="ac-topo">
-      <label class="ac-campo">Compasso<select id="acComp" onchange="acRender()"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="6/8">6/8</option></select></label>
+      <label class="ac-campo">Compasso<select id="acComp" onchange="acRender()"><optgroup label="Final 4"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="5/4">5/4</option><option value="6/4">6/4</option><option value="7/4">7/4</option><option value="8/4">8/4</option><option value="9/4">9/4</option><option value="10/4">10/4</option><option value="11/4">11/4</option><option value="12/4">12/4</option></optgroup><optgroup label="Final 8"><option value="2/8">2/8</option><option value="3/8">3/8</option><option value="4/8">4/8</option><option value="5/8">5/8</option><option value="6/8">6/8</option><option value="7/8">7/8</option><option value="8/8">8/8</option><option value="9/8">9/8</option><option value="10/8">10/8</option><option value="11/8">11/8</option><option value="12/8">12/8</option></optgroup><optgroup label="Final 2"><option value="2/2">2/2</option><option value="3/2">3/2</option><option value="4/2">4/2</option></optgroup></select></label>
       <label class="ac-campo">BPM<input type="number" id="acBpm" min="30" max="250" inputmode="numeric" placeholder="—"></label>
       <label class="ac-campo ac-loop" title="Quando a passagem automática chega ao Fim, volta para a linha onde a música começou">Loop geral<span><input type="checkbox" id="acLoop" onchange="acLoopMudou()"> Voltar ao início</span></label>
     </div>
@@ -7503,8 +7503,9 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
       'Tem a faixa da bateria? <b>Criar a partir do Multitrack</b> ouve a gravação e monta um rascunho com as partes, os ritmos e os repiques. <b>Tocar junto com a gravação</b> toca as duas do começo ao fim, para conferir o encaixe. Depois toque em <b>Usar este rascunho</b>.',
       'Para montar na mão, a música já abre com um exemplo de introdução, verso e refrão. A faixa azul embaixo de cada ritmo (como <b>8×</b>) diz quantos compassos ele dura: use o − e o + dela. O <b>+</b> ao lado do nome da parte adiciona outro ritmo, e a <b>setinha</b> tem Repetir, Depois vai para, mover e apagar.',
       'Toque no ritmo para mudar as batidas. As peças da bateria têm <b>números</b>, que são os mesmos da grade. Cada quadradinho tem um corte na vertical: o lado esquerdo é a batida e o direito é o <b>contratempo</b> dela. Toque para pôr ou tirar um som (<b>Ampliar</b> deixa maior), e escolha antes a força: <b>Fraco</b>, <b>Normal</b> ou <b>Forte</b>. Para preencher uma linha de uma vez, segure o <b>nome da peça</b> por 1 segundo.',
+      'Faltou lugar para um contratempo mais curto? Em <b>Colunas por tempo</b>, escolha <b>8</b>: cada tempo ganha o dobro de quadradinhos e as batidas que já estavam continuam no lugar. Arraste a grade para o lado para ver o compasso todo. Vale só para o ritmo aberto.',
       'Quer que a repetição seja diferente? Escolha <b>8 tempos</b>: cada quadradinho se divide, a metade dourada toca na 1ª passada e a azul na 2ª.',
-      'Ainda no editor, mude a <b>Velocidade</b> no − e no + ou em <b>Bater o tempo</b> (bata no andamento da música) que vale para a música toda. O <b>Compasso deste ritmo</b> muda só o ritmo aberto. O compasso da música fica no alto da lista de partes.',
+      'Ainda no editor, mude a <b>Velocidade</b> no − e no + ou em <b>Bater o tempo</b> (bata no andamento da música) que vale para a música toda. O <b>Compasso deste ritmo</b> muda só o ritmo aberto. O compasso da música fica no alto da lista de partes. Tem os de final 4 (de 2/4 a 12/4), final 8 (de 2/8 a 12/8) e final 2 (2/2, 3/2 e 4/2).',
       'Cada ritmo é independente: mudar um não muda os outros, mesmo que tenham o mesmo nome.',
       'Prefere tocar? Use <b>Gravar tocando</b> e toque nas peças do desenho no tempo do clique. No computador, use as teclas 1 a 9 e 0.',
       'Em <b>Reverbe</b>, que também fica na edição do ritmo, escolha o tipo (Seco, Sala, Igreja ou Catedral) e a <b>Quantidade</b>. Em <b>Ajustar por peça</b>, dá para mudar bumbo, caixa, tons e pratos separados.',
@@ -7810,7 +7811,7 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
 var AC_MAX_LINHAS=20, AC_MAX_ACORDES=32, AC_DURS=[.5,1,1.5,2], AC_NOME_DUR={'0.5':'½','1':'1','1.5':'1½','2':'2'},
     AC_TXT_DUR={'0.5':'Meio compasso','1':'1 compasso','1.5':'1 compasso e meio','2':'2 compassos'};
 function acTempos(d){
-  var n=d*({'2/4':2,'3/4':3,'4/4':4,'6/8':6}[document.getElementById('acComp').value]||4);
+  var n=d*(parseInt(document.getElementById('acComp').value,10)||4);
   return String(n).replace('.',',')+(n>=2?' tempos':' tempo');
 }
 /* 8.5 -> 8½ */
@@ -8198,7 +8199,7 @@ function acpLinha(li){
   return _acRasc.l[li].map(function(x){ var a=acNormal(x.a); return a?{a:a,d:x.d,i:_acRasc.l[li].indexOf(x)}:null; }).filter(Boolean);
 }
 function acpCompasso(){
-  var bat={'2/4':2,'3/4':3,'4/4':4,'6/8':6}[document.getElementById('acComp').value]||4;
+  var bat=parseInt(document.getElementById('acComp').value,10)||4;
   var bpm=parseInt(document.getElementById('acBpm').value,10); if(!(bpm>=30&&bpm<=250)) bpm=70;
   return bat*60/bpm;
 }

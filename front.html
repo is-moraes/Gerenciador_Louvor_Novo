@@ -826,7 +826,7 @@ body.mini-alto .player-overlay.aberto,body.mini-alto .yt-modal-overlay.aberto{z-
 .seq-acorde.bate{animation:seqBate .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes seqBate{from{transform:scale(1.07)}to{transform:none}}
 .seq-prox{min-height:1.1rem;margin-top:.45rem;font:700 .78rem var(--fd);color:rgba(233,237,246,.55);letter-spacing:.03em;text-align:center}
-.seq-batidas{display:flex;gap:.5rem;margin-top:.75rem;min-height:12px}
+.seq-batidas{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:.75rem;min-height:12px}
 .seq-batidas span{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.14);transition:background .06s,transform .06s}
 .seq-batidas span.on{background:var(--c1);transform:scale(1.3);box-shadow:0 0 10px color-mix(in srgb,var(--c1) 60%,transparent)}
 .seq-batidas span.forte.on{background:#ffcf6e;box-shadow:0 0 10px rgba(255,207,110,.6)}
@@ -2935,7 +2935,7 @@ function fecharPad(e){
    Sons: pads/<som>_<base>_maior.mp3 e _menor.mp3 (0,5 s + laço de 16 s + 0,5 s). Nomes sem diferença só de
    maiúscula/minúscula: no Windows "_M" e "_m" viram o mesmo arquivo.
    Sem os arquivos, toca um acorde sintetizado de reserva. ══ */
-var SEQ_LACO = 16, SEQ_BATIDAS = {'2/4':2, '3/4':3, '4/4':4, '6/8':6};
+var SEQ_LACO = 16;
 var SEQ = {ac:null, idx:-1, bpm:70, sel:0, fila:-1, inicio:-1, fimT:0, tocando:false, carregando:false, prox:null, ev:[], timer:0, raf:0,
            voz:null, ultimo:'', bufs:null, somAtivo:null, cont:null, segura:-1, acNovo:null, carga:0, ciclo:0, cicloDur:0, k:0, vis:'', entrada:null,
            fade:(function(){ try{ var f = parseFloat(localStorage.getItem('usc_seq_fade')); return f > 0 && f <= 4 ? f : 0; }catch(e){ return 0; } })()};
@@ -2985,8 +2985,8 @@ function acordesDe(m){
   return melhor && acTemSeq(melhor.ac) ? melhor.ac : null;
 }
 function seqDisponivel(m){ return !!(_recursos.acordes && acordesDe(m)); }
-function seqCompasso(){ return (SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4) * 60 / SEQ.bpm; }
-function seqBatidasPorCompasso(){ return SEQ_BATIDAS[SEQ.ac && SEQ.ac.c] || 4; }
+function seqCompasso(){ return seqBatidasPorCompasso() * 60 / SEQ.bpm; }
+function seqBatidasPorCompasso(){ return parseInt(SEQ.ac && SEQ.ac.c, 10) || 4; }   /* 7/8 = 7 batidas do BPM */
 /* arquivos de que a sequência precisa, para o som escolhido (a receita de cada acorde está em acordes.js) */
 function seqChaves(ac){
   var k = {}; ac = ac || SEQ.ac;
@@ -3094,7 +3094,7 @@ function seqMinistrar(){
   padTocar(); seqRender();
 }
 /* no 6/8 o BPM conta 6 pulsos: a contagem anda de 3 em 3 */
-function seqPassoContagem(){ return 60 / SEQ.bpm * (SEQ.ac.c === '6/8' ? 3 : 1); }
+function seqPassoContagem(){ return 60 / SEQ.bpm * (/^(6|9|12)\/8$/.test(SEQ.ac.c) ? 3 : 1); }
 function seqTocar(l, contar){
   if(!SEQ.ac || !SEQ.ac.l[l] || !SEQ.ac.l[l].length) return;
   miniPausar(); if(window.USCBateria) USCBateria.parar();
