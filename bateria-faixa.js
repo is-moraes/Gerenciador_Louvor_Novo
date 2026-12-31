@@ -192,7 +192,7 @@ function montar(A, C, c, o, g){
     } else { blocos(bl, rs, j - i); for(b2 = j; b2 < z; b2++) bl.push({r:novo('Virada ' + (t + 1), padrao([b2])), x:1}); }
     var vir = tem ? novo('Repique ' + (t + 1), padrao([ult])) : -1;
     lin.push({nome:'Trecho ' + (t + 1), blocos:bl.slice(0, 16), vir:vir, rep:1, prox:t + 1 < out.length ? t + 1 : -1});
-    rel.push({t:hora(i), fim:hora(z), comp:z - i});
+    var tb = []; for(b = i; b <= z; b++) tb.push(+Math.max(0, hora(b)).toFixed(3)); rel.push({t:hora(i), fim:hora(z), comp:z - i, tb:tb});   /* tb = início de cada compasso na gravação, em segundos */
   });
   var bs = hora(out[out.length - 1][2]) - hora(out[0][0]), q = out[out.length - 1][2] - out[0][0];
   rit.forEach(function(r){ delete r._b; });
