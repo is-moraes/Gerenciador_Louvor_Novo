@@ -7410,6 +7410,16 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
       'Cada parte tem o seu <b>repique</b>, que entra sozinho no último compasso antes de mudar para a próxima. Dá para editar, trocar por outro ou deixar sem, também na tela de edição do ritmo.',
       {t:publicarTxt, alvo:PUB}
      ]},
+    {id:'bateriaAcordes', grupo:'Músicas', ico:'fa-solid fa-drum-steelpan', titulo:'Bateria junto com os acordes', resumo:'Como preparar a música para a bateria e o pad tocarem no mesmo tempo', chaves:'sequenciador pad sincronizar juntos', quando:function(){ return podeMus() && rec('bateria')() && rec('acordes')(); },
+     passos:[
+      {t:'Toque no nome da música para abrir os <b>links</b> e monte a <b>Bateria Automática</b>, com uma parte para cada trecho da música.', alvo:primeiraMusica('.ba-abrir'), antes:abrirLinks},
+      {t:'Na mesma música, monte o <b>Sequenciador de Acordes</b>, com uma linha para cada parte.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
+      'Use os <b>mesmos nomes</b> nos dois: Verso com Verso, Refrão com Refrão. É pelo nome que o portal junta os acordes com a bateria.',
+      'Deixe os dois no <b>mesmo compasso</b> (4/4 com 4/4, por exemplo). Se forem diferentes, eles não tocam juntos. O BPM é um só, o da música.',
+      'Se a parte da bateria tem número de repetições, confira se os acordes cabem nela. Exemplo: 8 compassos de acordes pedem 8 compassos de bateria, ou 4 repetidos 2 vezes.',
+      {t:publicarTxt, alvo:PUB},
+      'No portal, a equipe abre a <b>Bateria</b>, liga <b>Tocar com os acordes</b> e toca em <b>Tocar</b>.'
+     ]},
     {id:'acordes', grupo:'Músicas', ico:'fa-solid fa-table-cells', titulo:'Sequenciador de Acordes', resumo:'O pad toca os acordes da música, para quem não tem tecladista', quando:function(){ return podeMus() && rec('acordes')(); },
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequenciador de Acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},

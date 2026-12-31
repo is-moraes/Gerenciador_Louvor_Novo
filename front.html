@@ -4870,12 +4870,22 @@ function alternarOrdem(){
       {t:'Toque na música e depois em <b>Bateria</b>. Ela fica acesa nas músicas que o líder preparou.', alvo:botao('ba'), antes:abrirMusica('ba')},
       'Escolha a parte por onde a música começa. Com <b>Contar um compasso antes</b> ligado, as baquetas contam e a banda entra junto.',
       'Tocando, toque em outra parte: ela entra no fim da parte atual, com o repique da parte que está terminando, se ele estiver ligado. Em <b>No próximo compasso</b>, a troca vem logo em seguida.',
-      'Se a música também tem o Sequenciador, ligue <b>Tocar com os acordes</b>: os dois começam juntos e trocam de parte juntos (Verso com Verso, Refrão com Refrão). Em <b>Acordes desta parte</b> você muda a combinação, só no seu aparelho.',
+      'Se a música também tem o Sequenciador, ligue <b>Tocar com os acordes</b>: os dois começam e trocam de parte juntos. O passo a passo está em <b>Bateria junto com os acordes</b>.',
       '<b>Finalizar</b> fecha a música com um ataque no próximo compasso. <b>Parar</b> corta na hora.',
       'Em <b>Reverbe</b>, escolha o tipo e a <b>Quantidade</b>. O que você muda vale só no seu aparelho, e <b>Voltar ao ajuste do líder</b> desfaz.',
       'Em <b>Editar</b>, você muda os ritmos só no seu aparelho. <b>Voltar à do líder</b> desfaz.',
       'Pode fechar a janela: a bateria continua, e uma barrinha embaixo leva de volta ou para o som.'
      ]},
+    {id:'bateriaAcordes', grupo:'Ouvir e estudar', ico:'fa-solid fa-drum-steelpan', titulo:'Bateria junto com os acordes', resumo:'Bateria e pad no mesmo tempo, para tocar sem baterista e sem tecladista', chaves:'sequenciador pad sincronizar juntos', quando:function(){ return !!(_recursos&&_recursos.bateria&&_recursos.acordes); },
+     passos:[
+      {t:'Toque na música e depois em <b>Bateria</b>. A música precisa ter também os acordes do <b>Sequenciador</b>, preparados pelo líder.', alvo:botao('ba'), antes:abrirMusica('ba')},
+      'Ligue <b>Tocar com os acordes</b>, logo abaixo das partes. O botão fica com a bolinha dourada.',
+      'Escolha a parte por onde a música começa e toque em <b>Tocar</b>. A bateria conta e os dois entram juntos no tempo 1. O acorde que está soando fica dourado.',
+      'Tocando, toque em outra parte: bateria e acordes trocam juntos. Se os acordes forem mais longos que o ritmo, a troca espera eles terminarem. Em <b>No próximo compasso</b>, a troca é logo em seguida.',
+      'Os acordes não são os daquela parte? Em <b>Acordes desta parte</b>, escolha outros ou <b>Sem acordes</b>. Vale só no seu aparelho.',
+      'Em <b>Som</b> você troca o timbre, e em <b>Volume dos acordes</b> acerta a altura deles com a bateria. O tom é o que está escolhido no seu aparelho.',
+      '<b>Finalizar</b> fecha a música com um ataque da bateria e o acorde do tom.'
+     ], dica:'O botão só aparece nas músicas que têm bateria e acordes. Se ele estiver apagado, os dois estão em compassos diferentes: peça ao líder para acertar.'},
     {id:'medley', grupo:'Ouvir e estudar', ico:'fa-solid fa-layer-group', titulo:'O que é um Medley', resumo:'Várias músicas emendadas',
      passos:[
       'É uma música com várias partes. Toque na etiqueta <b>Medley</b> para ver cada parte, com vídeo, Spotify e cifra próprios.',
