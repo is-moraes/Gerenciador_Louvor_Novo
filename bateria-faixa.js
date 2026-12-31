@@ -188,8 +188,8 @@ function montar(A, C, c, o, g){
     if(at){ var pr = p.conducao ? 'conducao' : p.chimbal ? 'chimbal' : 'conducao', y = p[pr] || ''; p[pr] = at.replace(/./g, function(v, q){ return y[q] > 0 ? y[q] : v > 0 ? 2 : '.'; }); delete p.ataque; }
     var rs = novo('Ritmo ' + (t + 1), p, true), bl = [], b2;
     if(z === j && tem){
-      b = ult - 1; while(b > i && ds[b - i] > lim) b--; blocos(bl, rs, b - i + 1); for(b2 = b + 1; b2 < ult; b2++) bl.push({r:novo('Passagem ' + (t + 1), padrao([b2])), x:1}); bl.push({r:rs, x:1});
-    } else { blocos(bl, rs, j - i); for(b2 = j; b2 < z; b2++) bl.push({r:novo('Passagem ' + (t + 1), padrao([b2])), x:1}); }
+      b = ult - 1; while(b > i && ds[b - i] > lim) b--; blocos(bl, rs, b - i + 1); for(b2 = b + 1; b2 < ult; b2++) bl.push({r:novo('Virada ' + (t + 1), padrao([b2])), x:1}); var fim = bl[bl.length - 1]; if(fim && fim.r === rs && fim.x < 16) fim.x++; else bl.push({r:rs, x:1});
+    } else { blocos(bl, rs, j - i); for(b2 = j; b2 < z; b2++) bl.push({r:novo('Virada ' + (t + 1), padrao([b2])), x:1}); }
     var vir = tem ? novo('Repique ' + (t + 1), padrao([ult])) : -1;
     lin.push({nome:'Trecho ' + (t + 1), blocos:bl.slice(0, 16), vir:vir, rep:1, prox:t + 1 < out.length ? t + 1 : -1});
     rel.push({t:hora(i), fim:hora(z), comp:z - i});
