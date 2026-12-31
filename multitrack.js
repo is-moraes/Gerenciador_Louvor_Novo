@@ -644,6 +644,7 @@
   .mte-cont{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:6;font-size:120px;font-weight:900;color:#fff;text-shadow:0 3px 14px #000}
   .mte-cont.on{display:flex}
   .mte-status{grid-area:status;display:flex;align-items:center;gap:8px;padding:5px 12px 2px;color:var(--sub);font-size:12.5px;min-height:26px;overflow:hidden}
+  .mte-pula{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bt);color:var(--fg);font:600 12px/1 inherit;font-family:inherit;cursor:pointer}
   .mte-status.gravando{color:#ff8a8a}
   .mte-status .t{overflow:hidden;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
   .mte-trans{grid-area:trans;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
@@ -702,7 +703,7 @@
       grid-template-areas:"volta trans ferr tempo" "cartoes cartoes cartoes cartoes" "modos modos modos vista" "dica dica dica dica" "area area area area" "status status status status"}
     .mte-x,.mte-tb{height:56px}.mte-tb{flex:0 0 66px}.mte-play{flex-basis:62px;height:62px}
     .mte-trans{padding:9px 0 9px 8px}
-    .mte-ferr{align-items:center;padding:0 8px}.mte-fb{height:56px}.mte-fb.pular{display:flex}
+    .mte-ferr{align-items:center;padding:0 8px}.mte-fb{height:56px}.mte-fb.pular{display:flex}.mte-pula{display:none}
     .mte-tempo{padding:0 16px 0 6px}.mte-tempo b{font-size:32px}.mte-tempo span{font-size:16px}
     .mte-ct{height:72px}.mte-capa{flex-basis:96px}
     .mte-vista{align-self:start;margin:0 10px 0 0}.mte-seg button{height:38px}
@@ -729,7 +730,7 @@
     document.head.appendChild(s);
   }
 
-  const CFG_PADRAO = { contagem: true, autoPan: false, subdiv: 1, pular: 'agora', ajusteClickMs: 0, ajusteGravMs: 0, seguir: true, vozGuia: 'f1', vista: 'mesa' };
+  const CFG_PADRAO = { contagem: true, autoPan: false, subdiv: 1, pular: 'compasso', ajusteClickMs: 0, ajusteGravMs: 0, seguir: true, vozGuia: 'f1', vista: 'mesa' };
   // Voz guia: palavras gravadas em vozes-guia/<id>.json ({ chave: mp3 em base64 }). Nome fora da lista usa a voz do aparelho.
   const VOZES_GUIA = [
     { id: 'f1', nome: 'Feminina 1', sub: 'mais aguda' }, { id: 'f2', nome: 'Feminina 2', sub: 'mais suave' },
@@ -1342,6 +1343,13 @@
       const b = 60 / g.bpm; const s = g.ini + Math.round((t - g.ini) / b) * b;
       return Math.abs(s - t) * this.zoom < 22 ? Math.max(0, s) : t;
     }
+    // quando sair para a parte tocada: na hora, no fim do compasso ou no fim da parte
+    _trocarPulo() { const o = ['agora', 'compasso', 'parte']; this.cfg.pular = o[(o.indexOf(this.cfg.pular) + 1) % 3]; this._salvarCfg(); this._marcarFerramentas(); }
+    // vai para a parte; se ela fica fora do trecho repetido, a repetição termina
+    _saltar(t) {
+      if (this.loop.on && (t < this.loop.a - 0.05 || t >= this.loop.b - 0.05)) { this.loop.on = false; this._marcarTransporte(); this._atualizarDica(); }
+      this.irPara(t);
+    }
     _pularPara(t, idx) {
       if (this._grav) return;
       if (!this.tocando || this._contando) { this.pos = t; this._sujo = true; this._seguir(true); this._renderChips(); return; }
@@ -1350,7 +1358,8 @@
       let quando = null;
       if (modo === 'compasso' && this.grade) { const barra = this.grade.comp * 60 / this.grade.bpm; quando = this.grade.ini + Math.ceil((p - this.grade.ini + 0.02) / barra) * barra; }
       else if (modo === 'parte') { const i = this._parteEm(p); quando = i >= 0 ? this._fimParte(i) : null; }
-      if (quando === null || quando >= this.dur) { this.irPara(t); return; }
+      if (quando !== null && this.loop.on && p < this.loop.b) quando = Math.min(quando, this.loop.b);
+      if (quando === null || quando >= this.dur) { this._pulo = null; this._saltar(t); this._renderChips(); return; }
       this._pulo = { t, quando, idx };
       this._renderChips();
     }
@@ -1477,7 +1486,7 @@
       if (this.tocando && this._ancora) {
         this._sincronizar();
         let p = this._posAgora();
-        if (this._pulo && p >= this._pulo.quando - 0.012) { const alvo = this._pulo.t; this._pulo = null; this.irPara(alvo); this._renderChips(); p = alvo; }
+        if (this._pulo && p >= this._pulo.quando - 0.012) { const alvo = this._pulo.t; this._pulo = null; this._saltar(alvo); this._renderChips(); p = alvo; }
         else if (this.loop.on && !this._grav && p >= this.loop.b - 0.012) { this.irPara(this.loop.a); p = this.loop.a; }
         else if (p >= this.dur - 0.01 && !this.loop.on) { this._fimDaMusica(); }
         this._seguir(false);
@@ -1585,6 +1594,7 @@
         g.restore();
         if (!semOnda) { g.strokeStyle = mistura(q.cor, '#ffffff', 0.85); g.lineWidth = atual ? 2 : 1; g.beginPath(); if (g.roundRect) g.roundRect(xa + 1.5, yP + 0.5, larg - 1, hP - 1, 5); else g.rect(xa + 1.5, yP + 0.5, larg - 1, hP - 1); g.stroke(); g.lineWidth = 1; }
         if (!q.p) return;
+        if (!semOnda && this._pulo && this._pulo.idx === q.i) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([8, 5]); g.strokeRect(xa + 3, yP + 2, larg - 4, hP - 4); g.setLineDash([]); g.lineWidth = 1; }
         // etiqueta da parte
         const vis = Math.min(W, x1) - Math.max(0, x0); g.font = '800 12px ' + fonte;
         let nome = q.p.nome, lw = g.measureText(nome).width; if (lw + 18 > vis) { nome = siglaParte(q.p.nome); lw = g.measureText(nome).width; }
@@ -1714,7 +1724,7 @@
         fb('click', 'fa-stopwatch', 'Click', () => this._abrirClick()),
         fb('grav', 'fa-microphone-lines', 'Gravar', () => this._abrirGravacoes()),
         fb('cifra', 'fa-file-lines', 'Cifra', () => this._abrirCifra()),
-        fb('pular', 'fa-arrow-right-to-bracket', 'Pular', () => { const o = ['agora', 'compasso', 'parte']; this.cfg.pular = o[(o.indexOf(this.cfg.pular) + 1) % 3]; this._salvarCfg(); this._marcarFerramentas(); })
+        fb('pular', 'fa-arrow-right-to-bracket', 'Pular', () => this._trocarPulo())
       );
       const pl = ui.ferr.querySelector('[data-f=pular]'); pl.classList.add('pular'); pl.title = 'Quando pular ao tocar numa parte: na hora, no fim do compasso ou no fim da parte';
       ui.dica = el('div', { class: 'mte-dica' });
@@ -1739,7 +1749,8 @@
       ui.area = el('div', { class: 'mte-area' }, cab, ui.mesa, ui.rol, ui.espera, ui.cont);
 
       ui.statusTxt = el('span', { class: 't' }, '');
-      ui.status = el('div', { class: 'mte-status' }, ui.statusTxt);
+      ui.pula = el('button', { class: 'mte-pula', title: 'Quando pular ao tocar numa parte', onclick: () => this._trocarPulo() }, ic('fa-arrow-right-to-bracket'), el('span', {}, ''));
+      ui.status = el('div', { class: 'mte-status' }, ui.statusTxt, ui.pula);
       ui.bAnt = el('button', { class: 'mte-tb', title: 'Parte anterior (segure: começo)', 'aria-label': 'Parte anterior' }, ic('fa-backward-step'), el('small', {}, 'Anterior'));
       ui.bLoop = el('button', { class: 'mte-tb', title: 'Repetir', 'aria-label': 'Repetir', onclick: () => this.alternarRepeticao() }, ic('fa-repeat'), el('small', {}, 'Repetir'));
       ui.play = el('button', { class: 'mte-play', title: 'Tocar/pausar', 'aria-label': 'Tocar', onclick: () => this.alternar() }, ic('fa-play'));
@@ -1886,8 +1897,9 @@
           return this.repetirParte(bt.i);
         }
         const i = this._parteEm(t);
-        // na onda grande, só a etiqueta leva ao começo da parte; no resto, vai para o ponto tocado
-        const naEtiqueta = !this._hOnda || (y < 58 && x < Math.max(0, this._X((this.partes[i] || {}).t || 0)) + 110);
+        // na onda grande: tocando a música, o bloco inteiro leva à parte no fim do compasso (ou da parte);
+        // parado, ou com o pulo "na hora", a etiqueta leva ao começo e o resto vai ao ponto tocado
+        const naEtiqueta = !this._hOnda || (this.tocando && !this._contando && this.cfg.pular !== 'agora') || (y < 58 && x < Math.max(0, this._X((this.partes[i] || {}).t || 0)) + 110);
         if (i >= 0 && (this.modo !== 'cursor' || naEtiqueta)) {
           if (this.modo === 'repetir') return this.repetirParte(i);
           if (this.modo === 'partes') return this._abrirParte(i);
@@ -1923,6 +1935,7 @@
         cifra: this.semitons ? 'no tom ' + tomTxt : 'Abrir',
         pular: { agora: 'Na hora', compasso: 'Compasso', parte: 'Fim da parte' }[this.cfg.pular] || 'Na hora'
       };
+      this.ui.pula.lastChild.textContent = 'Pular: ' + { agora: 'na hora', compasso: 'fim do compasso', parte: 'fim da parte' }[this.cfg.pular];
       this.ui.ferr.querySelectorAll('.mte-fb').forEach((b) => {
         const f = b.getAttribute('data-f');
         const v = b.querySelector('.v'); if (v) v.textContent = valores[f] || '';
