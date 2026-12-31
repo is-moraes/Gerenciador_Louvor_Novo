@@ -698,8 +698,8 @@ function tcTela(){
   t$('.bt-bpm b').textContent = P.bpm;
   document.querySelectorAll('#btTocador [data-t="ja"]').forEach(function(b){ b.setAttribute('aria-pressed', (b.dataset.v === '1') === P.ja); });
   document.querySelectorAll('#btTocador .bt-pt').forEach(function(b){ var i = +b.dataset.l, l = P.d.linhas[i], v = P.vis, soa = on && v && v.l === i && !v.cont; b.classList.toggle('soa', soa); b.classList.toggle('fila', on && P.fila === i); b.classList.toggle('esc', (!on || (v && v.cont)) && P.l === i);
-    b.querySelector('small').textContent = on && P.fila === i ? 'A seguir' : soa ? (v.vir ? 'Repique' : (v.i + 1) + ' de ' + v.n) : plural(compassosDe(l));
-    b.style.setProperty('--p', soa ? (v.i + 1) / v.n : 0); });
+    b.querySelector('small').textContent = on && P.fila === i ? 'A seguir' : soa ? (v.final ? 'Final' : v.vir ? 'Repique' : (v.i + 1) + ' de ' + v.n) : plural(compassosDe(l));
+    b.style.setProperty('--p', soa ? (v.final ? 1 : (v.i + 1) / v.n) : 0); });
   var at = P.d.linhas[P.l], vz = on && P.vis && P.vis.l === P.l && !P.vis.cont && at.rep > 1 ? ' (agora na ' + P.vis.v + 'ª)' : '', nm = function(k){ return P.d.linhas[k].nome || 'Parte ' + (k + 1); };
   var br = t$('[data-t="editarRepique"]'); if(br) br.innerHTML = 'Editar repique<small>' + esc(nm(P.l)) + '</small>';
   t$('.bt-rg').textContent = on && P.fila >= 0 ? nm(P.fila) + (P.ja ? (P.d.linhas[P.l].vir >= 0 && !P.semVir ? ' entra depois do repique' : ' entra no próximo compasso') : acManda(P.l) ? ' entra no fim destes acordes' : ' entra no fim da parte') : nm(P.l) + ': ' + regraTx(at).replace(/^R/, 'r') + vz;
