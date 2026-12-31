@@ -7401,13 +7401,15 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b> e depois em <b>Bateria Automática</b>.', alvo:primeiraMusica('.ba-abrir'), antes:abrirLinks},
       'Tem a faixa da bateria? <b>Criar a partir do Multitrack</b> ouve a gravação e monta um rascunho com as partes, os ritmos e os repiques. Compare a <b>Gravação</b> com a <b>Montada</b> e toque em <b>Usar este rascunho</b>.',
-      'Para montar na mão, a música já abre com um exemplo de introdução, verso e refrão. O número do lado do ritmo (como <b>8×</b>) diz quantos compassos ele dura: toque nele para mudar. O <b>+</b> adiciona outro ritmo, e a <b>setinha</b> tem Repetir, Depois vai para, mover e apagar.',
+      'Para montar na mão, a música já abre com um exemplo de introdução, verso e refrão. A faixa azul embaixo de cada ritmo (como <b>8×</b>) diz quantos compassos ele dura: use o − e o + dela. O <b>+</b> ao lado do nome da parte adiciona outro ritmo, e a <b>setinha</b> tem Repetir, Depois vai para, mover e apagar.',
       'Toque no ritmo para mudar as batidas. As peças da bateria têm <b>números</b>, que são os mesmos da grade. Cada quadradinho tem um corte na vertical: o lado esquerdo é a batida e o direito é o <b>contratempo</b> dela. Toque para pôr ou tirar um som (<b>Ampliar</b> deixa maior), e escolha antes a força: <b>Fraco</b>, <b>Normal</b> ou <b>Forte</b>. Para preencher uma linha de uma vez, segure o <b>nome da peça</b> por 1 segundo.',
       'Quer que a repetição seja diferente? Escolha <b>8 tempos</b>: cada quadradinho se divide, a metade dourada toca na 1ª passada e a azul na 2ª.',
-      'Ainda no editor, mude a <b>Velocidade</b> no − e no + ou em <b>Bater o tempo</b> (bata no andamento da música) e escolha o <b>Compasso</b>. Valem para a música toda.',
+      'Ainda no editor, mude a <b>Velocidade</b> no − e no + ou em <b>Bater o tempo</b> (bata no andamento da música) que vale para a música toda. O <b>Compasso deste ritmo</b> muda só o ritmo aberto. O compasso da música fica no alto da lista de partes.',
+      'Cada ritmo é independente: mudar um não muda os outros, mesmo que tenham o mesmo nome.',
       'Prefere tocar? Use <b>Gravar tocando</b> e toque nas peças do desenho no tempo do clique. No computador, use as teclas 1 a 9 e 0.',
       'Em <b>Reverbe</b>, que também fica na edição do ritmo, escolha o tipo (Seco, Sala, Igreja ou Catedral) e a <b>Quantidade</b>. Em <b>Ajustar por peça</b>, dá para mudar bumbo, caixa, tons e pratos separados.',
       'Cada parte tem o seu <b>repique</b>, que entra sozinho no último compasso antes de mudar para a próxima. Dá para editar, trocar por outro ou deixar sem, também na tela de edição do ritmo.',
+      '<b>Aplicar</b>, no alto, guarda as mudanças e continua na tela. No fim da página, <b>Salvar para publicar</b> guarda e volta para as músicas.',
       {t:publicarTxt, alvo:PUB}
      ]},
     {id:'bateriaAcordes', grupo:'Músicas', ico:'fa-solid fa-drum-steelpan', titulo:'Bateria junto com os acordes', resumo:'Como preparar a música para a bateria e o pad tocarem no mesmo tempo', chaves:'sequenciador pad sincronizar juntos', quando:function(){ return podeMus() && rec('bateria')() && rec('acordes')(); },

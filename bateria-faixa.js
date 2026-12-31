@@ -178,7 +178,7 @@ function montar(A, C, c, o, g){
   if(out.length > 1 && out[0][2] - out[0][0] <= 2){ out[1][0] = out[0][0]; out.shift(); }
   var rit = [], lin = [], rel = [];
   function novo(nome, p, repete){ if(repete) for(var a = 0; a < rit.length; a++) if(rit[a]._b && JSON.stringify(rit[a].p) === JSON.stringify(p)) return a; rit.push({nome:nome, p:p, _b:repete}); return rit.length - 1; }
-  function blocos(l, r, q){ while(q > 0){ var x = Math.min(16, q); l.push({r:r, x:x}); q -= x; } }
+  function blocos(l, r, q){ while(q > 0){ var x = Math.min(64, q); l.push({r:r, x:x}); q -= x; } }
   function hora(b){ var k = o + b * n; return k < 0 ? Math.max(0, g[0] + k * (g[8] - g[0]) / 8) : k < K ? g[k] : g[K - 1] + (k - K + 1) * (g[K - 1] - g[K - 9]) / 8; }
   out.forEach(function(x, t){
     var i = x[0], j = x[1], z = x[2], ds = [], b; for(b = i; b < j; b++) ds.push(dd(b, i, j)); var med = mediana(ds), lim = Math.max(2.2 * med, 2), ult = z - 1, tem = z > j || ds[ds.length - 1] > Math.max(1.8 * med, 2);
@@ -188,7 +188,7 @@ function montar(A, C, c, o, g){
     if(at){ var pr = p.conducao ? 'conducao' : p.chimbal ? 'chimbal' : 'conducao', y = p[pr] || ''; p[pr] = at.replace(/./g, function(v, q){ return y[q] > 0 ? y[q] : v > 0 ? 2 : '.'; }); delete p.ataque; }
     var rs = novo('Ritmo ' + (t + 1), p, true), bl = [], b2;
     if(z === j && tem){
-      b = ult - 1; while(b > i && ds[b - i] > lim) b--; blocos(bl, rs, b - i + 1); for(b2 = b + 1; b2 < ult; b2++) bl.push({r:novo('Virada ' + (t + 1), padrao([b2])), x:1}); var fim = bl[bl.length - 1]; if(fim && fim.r === rs && fim.x < 16) fim.x++; else bl.push({r:rs, x:1});
+      b = ult - 1; while(b > i && ds[b - i] > lim) b--; blocos(bl, rs, b - i + 1); for(b2 = b + 1; b2 < ult; b2++) bl.push({r:novo('Virada ' + (t + 1), padrao([b2])), x:1}); var fim = bl[bl.length - 1]; if(fim && fim.r === rs && fim.x < 64) fim.x++; else bl.push({r:rs, x:1});
     } else { blocos(bl, rs, j - i); for(b2 = j; b2 < z; b2++) bl.push({r:novo('Virada ' + (t + 1), padrao([b2])), x:1}); }
     var vir = tem ? novo('Repique ' + (t + 1), padrao([ult])) : -1;
     lin.push({nome:'Trecho ' + (t + 1), blocos:bl.slice(0, 16), vir:vir, rep:1, prox:t + 1 < out.length ? t + 1 : -1});
@@ -198,10 +198,25 @@ function montar(A, C, c, o, g){
   rit.forEach(function(r){ delete r._b; });
   return {dados:{v:1, c:c, kit:'poprock', ritmos:rit, linhas:lin}, trechos:rel, bpm:Math.max(30, Math.min(250, Math.round(60 * q * n / C.b / bs)))};
 }
+/* velocidade contada em dobro: a caixa, que cai a cada PCX casas, aparece só uma vez a cada duas voltas. Dobrar a velocidade dobra os compassos da música */
+var PCX = {'4/4':8, '2/4':8, '4/8':8, '6/8':12};
+function emDobro(A, c){
+  var p = PCX[c]; if(!p) return false; var h = new Float64Array(p * 2), v = [], i, k, W = p * 16;
+  /* por janelas, porque o pulso pode escorregar ao longo da música */
+  for(var a = 0; a < A.K; a += W){ h.fill(0); for(k = a; k < a + W && k < A.K; k++) if(A.M[1][k] > 0 || A.M[2][k] > 1) h[(k - a) % (p * 2)]++;
+    var m = 0; for(i = 1; i < p * 2; i++) if(h[i] > h[m]) m = i; if(h[m] >= 4) v.push(h[(m + p) % (p * 2)] <= h[m] * .34 ? 1 : 0); }
+  return v.length > 0 && v.reduce(function(x, y){ return x + y; }, 0) > v.length * .6;
+}
 function analisar(O, op){
-  var c = COMP[op.c] ? op.c : '4/4', C = COMP[c], v = velocidade(O.nov, C, op.bpm, op.firme);
-  var g = pulsos(O.nov, 6000 / v * (C.b === 4 ? .5 : 1)); if(g.length < C.n * 3) return null;
-  var A = pecas(O, g), f = fase(A, C), r = montar(A, C, c, f.o + (op.fase || 0) * C.b, g); if(r) r.seguro = f.seguro; return r;
+  var c = COMP[op.c] ? op.c : '4/4', C = COMP[c], v = velocidade(O.nov, C, op.bpm, op.firme), dur = O.x.length / SR, g, A;
+  function tenta(){ g = pulsos(O.nov, 6000 / v * (C.b === 4 ? .5 : 1)); return g.length < C.n * 3 ? null : A = pecas(O, g); }
+  if(!tenta()) return null;
+  if(!op.firme && v > C.c * 1.08 && emDobro(A, c)){ var g0 = g, A0 = A, v0 = v; v = v / 2; if(!tenta()){ g = g0; A = A0; v = v0; } }
+  var f = fase(A, C), r = montar(A, C, c, f.o + (op.fase || 0) * C.b, g); if(!r) return null;
+  /* a bateria montada nunca passa do tempo da faixa: arredondar a velocidade para baixo não pode esticar a música */
+  var tot = r.trechos.reduce(function(a, t){ t.fim = Math.min(t.fim, dur); return a + t.comp; }, 0);
+  while(r.bpm < 250 && tot * C.n / C.b * 60 / r.bpm > dur) r.bpm++;
+  r.dur = dur; r.total = tot * C.n / C.b * 60 / r.bpm; r.seguro = f.seguro; return r;
 }
 G.USCFaixa = {COMP:COMP, PE:PE, ouvir:ouvir, velocidade:velocidade, pulsos:pulsos, pecas:pecas, ataques:ataques, db:db, pct:pct, fase:fase, analisar:analisar};
 /* guarda o que já ouviu, então mudar compasso, velocidade ou tempo 1 responde na hora */
