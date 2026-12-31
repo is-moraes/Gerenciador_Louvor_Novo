@@ -2265,6 +2265,40 @@ body:not(.tem-bateria) .ba-row{display:none!important}
   .cp-dia small{ font-size:.64rem; font-weight:600; } .cp-dia small:empty{ display:none; }
   .cp-dia b{ font-size:1.05rem; font-weight:700; margin-top:.05rem; }
   .culto-pill.avulso .cp-dia{ background:var(--c-warn-s); color:var(--c-warn); }
+  /* ══ RODA DOS AJUSTES (31/12/2026): no celular, um botão a mais no meio da barra de baixo, com o símbolo do Um Só Corpo em
+     preto, cinza e branco. Ao tocar, ele sobe, a cruz vira X e os ajustes do ministério aparecem em volta. ══ */
+  .bn-lado{ display:contents; }
+  .roda, .roda-fundo, .roda-dica{ display:none; }
+  @media(max-width:900px){
+    :root{ --roda-pe:env(safe-area-inset-bottom); --rd-op:#26282C; --rd-ic:#fff; --rd-bd:rgba(255,255,255,.14); --rd-fd:rgba(9,9,10,.9); --rd-tx:#fff; }
+    [data-theme="claro"]{ --rd-op:#fff; --rd-ic:#17181A; --rd-bd:rgba(0,0,0,.14); --rd-fd:rgba(240,240,241,.93); --rd-tx:#17181A; }
+    .roda.tem{ display:block; position:fixed; z-index:156; left:50%; bottom:calc(var(--roda-pe) + 29px); width:0; height:0; transition:transform .3s cubic-bezier(.22,1,.36,1); }
+    .roda.aberta{ transform:translateY(calc(-1 * var(--sobe))); }
+    .roda-btn{ position:absolute; left:-24px; top:-24px; width:48px; height:48px; padding:0; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:#0B0B0C; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .3s cubic-bezier(.22,1,.36,1); }
+    .roda-btn:focus-visible, .roda-op:focus-visible{ outline:3px solid #8A8D93; outline-offset:3px; }
+    .roda-btn svg{ position:absolute; inset:3px; width:40px; height:40px; overflow:visible; transition:transform .28s cubic-bezier(.22,1,.36,1), opacity .18s; }
+    .roda-btn b{ position:absolute; left:50%; top:50%; border-radius:2px; background:#fff; transition:transform .3s cubic-bezier(.22,1,.36,1); }
+    .roda-btn .cz-v{ width:2.5px; height:18px; margin:-9px 0 0 -1.25px; }
+    .roda-btn .cz-h{ width:12px; height:2.5px; margin:-1.25px 0 0 -6px; transform:translateY(-3.5px); }
+    .roda.aberta .roda-btn{ transform:scale(1.38); }
+    .roda.aberta .roda-btn svg{ transform:scale(1.7); opacity:0; }
+    .roda.aberta .cz-v{ transform:rotate(45deg); }
+    .roda.aberta .cz-h{ transform:rotate(45deg) scaleX(1.5); }
+    .roda-op{ position:absolute; left:-42px; top:-29px; width:84px; display:flex; flex-direction:column; align-items:center; gap:5px; padding:0; border:none; background:none; color:var(--rd-tx); font-family:var(--font); font-size:.78rem; font-weight:600; line-height:1.15; cursor:pointer; -webkit-tap-highlight-color:transparent;
+      opacity:0; visibility:hidden; transform:translate(0,0) scale(.35); transition:transform .22s ease-in, opacity .16s, visibility 0s .22s; }
+    .roda.aberta .roda-op{ opacity:1; visibility:visible; transform:translate(var(--x),var(--y)) scale(1); transition:transform .34s cubic-bezier(.22,1.2,.36,1) var(--d), opacity .16s var(--d), visibility 0s; }
+    .roda-op i{ width:58px; height:58px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.3rem; background:var(--rd-op); color:var(--rd-ic); border:1px solid var(--rd-bd); box-shadow:0 3px 10px rgba(0,0,0,.18); }
+    .roda-fundo{ display:block; position:fixed; inset:0; z-index:155; background:var(--rd-fd); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); opacity:0; pointer-events:none; touch-action:none; transition:opacity .2s; }
+    .roda-fundo.on{ opacity:1; pointer-events:auto; }
+    .roda-dica.on{ display:block; position:fixed; z-index:148; left:50%; bottom:calc(var(--roda-pe) + 70px); transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); margin:0; padding:.65rem .9rem; border-radius:12px; background:#0B0B0C; border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.84rem; line-height:1.4; text-align:center; }
+    body.pub-visivel .roda-dica{ display:none; }
+    /* na barra, o lugar do meio é dele: duas telas de um lado, três do outro, e o botão no centro exato */
+    body.roda-tem .bn-lado{ display:flex; flex:1 1 0; min-width:0; }
+    body.roda-tem .bn-lado + .bn-lado{ margin-left:58px; }
+    body.roda-tem .bottom-nav-item{ min-width:0; }
+  }
+  @media(max-width:350px){ body.roda-tem .bottom-nav-item{ font-size:.62rem; } }
+  @media(prefers-reduced-motion:reduce){ .roda, .roda-btn, .roda-btn svg, .roda-btn b, .roda-op, .roda.aberta .roda-op{ transition-duration:.01s; transition-delay:0s; } }
 </style>
 </head>
 <body>
@@ -2896,12 +2930,23 @@ body:not(.tem-bateria) .ba-row{display:none!important}
   <!-- Barra Publicar: só aparece quando há alterações -->
   <div class="pub-barra" id="pubBarra" role="status" aria-live="polite"><span class="pb-ponto"></span><span class="pb-txt" id="pubTxt">Alterações não publicadas</span><button type="button" class="pb-btn" id="pubBtn" onclick="publicar()">Publicar</button></div>
   <nav class="bottom-nav" aria-label="Menu principal">
+    <div class="bn-lado">
     <button class="bottom-nav-item ativo" data-secao="inicio" onclick="trocarSecao('inicio')"><i class="fa-solid fa-house"></i> Início</button>
     <button class="bottom-nav-item" data-secao="agenda" onclick="trocarSecao('agenda')"><i class="fa-regular fa-calendar"></i> Agenda</button>
+    </div>
+    <div class="bn-lado">
     <button class="bottom-nav-item" data-secao="musicas" onclick="trocarSecao('musicas')"><i class="fa-solid fa-music"></i> Músicas</button>
     <button class="bottom-nav-item" data-secao="escalas" onclick="trocarSecao('escalas')"><i class="fa-solid fa-users"></i> Equipes</button>
     <button class="bottom-nav-item" data-secao="config" onclick="trocarSecao('config')"><i class="fa-solid fa-gear"></i> Ajustes</button>
+    </div>
   </nav>
+  <!-- Roda dos ajustes (celular): o símbolo no centro e os ajustes do ministério em volta (as opções vêm de CFG_ORDEM) -->
+  <div class="roda-fundo" id="rodaFundo" onclick="rodaAbrir(false)"></div>
+  <p class="roda-dica" id="rodaDica">Novo: toque no símbolo para abrir<br>os ajustes do ministério.</p>
+  <div class="roda" id="roda" role="group" aria-label="Ajustes do ministério">
+    <button type="button" class="roda-btn" id="rodaBtn" aria-expanded="false" aria-label="Abrir os ajustes do ministério" onclick="rodaAbrir()"><svg viewBox="0 0 120 120" fill="#B9BCC2" aria-hidden="true"><g transform="rotate(30 60 60)"><circle cx="60" cy="10" r="7"/><path transform="translate(60 25)" d="M-12.5 5.5C-12.5 -5.5 -5.6 -7.5 0 -7.5C5.6 -7.5 12.5 -5.5 12.5 5.5Q0 2.5 -12.5 5.5Z"/></g><g transform="rotate(90 60 60)"><circle cx="60" cy="10" r="7"/><path transform="translate(60 25)" d="M-12.5 5.5C-12.5 -5.5 -5.6 -7.5 0 -7.5C5.6 -7.5 12.5 -5.5 12.5 5.5Q0 2.5 -12.5 5.5Z"/></g><g transform="rotate(150 60 60)"><circle cx="60" cy="10" r="7"/><path transform="translate(60 25)" d="M-12.5 5.5C-12.5 -5.5 -5.6 -7.5 0 -7.5C5.6 -7.5 12.5 -5.5 12.5 5.5Q0 2.5 -12.5 5.5Z"/></g><g transform="rotate(210 60 60)"><circle cx="60" cy="10" r="7"/><path transform="translate(60 25)" d="M-12.5 5.5C-12.5 -5.5 -5.6 -7.5 0 -7.5C5.6 -7.5 12.5 -5.5 12.5 5.5Q0 2.5 -12.5 5.5Z"/></g><g transform="rotate(270 60 60)"><circle cx="60" cy="10" r="7"/><path transform="translate(60 25)" d="M-12.5 5.5C-12.5 -5.5 -5.6 -7.5 0 -7.5C5.6 -7.5 12.5 -5.5 12.5 5.5Q0 2.5 -12.5 5.5Z"/></g><g transform="rotate(330 60 60)"><circle cx="60" cy="10" r="7"/><path transform="translate(60 25)" d="M-12.5 5.5C-12.5 -5.5 -5.6 -7.5 0 -7.5C5.6 -7.5 12.5 -5.5 12.5 5.5Q0 2.5 -12.5 5.5Z"/></g></svg><b class="cz-v"></b><b class="cz-h"></b></button>
+    <div id="rodaOps"></div>
+  </div>
 </div>
 
 
@@ -3271,7 +3316,7 @@ function entrarComoEquipe(user, recusar){
 /* Mostra só o que a pessoa da equipe pode usar. As regras do Firestore também bloqueiam o resto. */
 function aplicarPermissoes(){
   var lider=!permissoes, mus=pode('musicas'), esc=pode('escalas'), mt=pode('multitrack'), mesaP=pode('mesa');
-  function vis(sel, ok){ document.querySelectorAll(sel).forEach(function(el){ el.classList.toggle('perm-oculto', !ok); }); }
+  function vis(sel, ok){ document.querySelectorAll(sel).forEach(function(el){ if(el!==document.body) el.classList.toggle('perm-oculto', !ok); }); }
   vis('[data-secao="musicas"]', mus||esc);
   vis('[data-secao="escalas"]', esc);
   vis('[data-secao="config"]', lider||mt||mesaP);
@@ -3296,6 +3341,7 @@ function aplicarPermissoes(){
   var hero=document.querySelector('.hero-card button'); if(hero) hero.classList.toggle('perm-oculto', !(mus||esc));
   if(lider) eqCarregar();
   if(typeof cfgAtualizar==='function'){ cfgAtualizar(); if(_cfgAba) cfgMostrarAba(_cfgAba); }
+  rodaTem();
   /* se a seção atual ficou escondida, volta para o início */
   var atual=document.querySelector('.secao.ativa');
   if(atual && !lider){ var id=atual.id.replace('secao-',''); if((id==='musicas'&&!(mus||esc))||(id==='escalas'&&!esc)||(id==='config'&&!(mt||mesaP))) trocarSecao('inicio'); }
@@ -5069,6 +5115,46 @@ function trocarSecao(secao){
   if(secao==='config' && typeof cfgAtualizar==='function'){ cfgAtualizar(true); requestAnimationFrame(cfgIrPendente); }
   if(secao==='plano' && typeof plMostrar==='function') plMostrar();
 }
+
+/* ══ RODA DOS AJUSTES (celular): atalho para os mesmos painéis de Ajustes ══ */
+var RODA_NOME={equipeCard:'Quem edita',contatosCard:'Contatos',bannerCfgCard:'Banner',cifrasDriveCard:'Cifras',multitrackCard:'Faixas',retornoCfgCard:'Mesa de som',spotifyCard:'Spotify',youtubeCard:'YouTube'};
+/* só os ajustes que a pessoa pode abrir (as mesmas permissões dos cartões) */
+function rodaLista(){
+  return CFG_ORDEM.filter(function(id){ var c=document.getElementById(id); return c&&!c.classList.contains('perm-oculto'); });
+}
+function rodaTem(){
+  var nav=document.querySelector('.bottom-nav-item[data-secao="config"]'), tem=!!(nav&&!nav.classList.contains('perm-oculto')&&rodaLista().length);
+  document.getElementById('roda').classList.toggle('tem',tem); document.body.classList.toggle('roda-tem',tem);
+  if(!tem) document.getElementById('rodaDica').classList.remove('on');
+}
+function rodaAbrir(q){
+  var r=document.getElementById('roda'), b=document.getElementById('rodaBtn');
+  var ab=typeof q==='boolean'?q:!r.classList.contains('aberta');
+  if(ab){
+    var l=rodaLista(), W=window.innerWidth, H=window.innerHeight, raio=Math.max(84,Math.min(134,(H-170)/2)), larg=Math.min(raio<120?230:134,(W-88)/2);   /* celular deitado: a volta fica oval */
+    document.getElementById('rodaOps').innerHTML=l.map(function(id,i){
+      var g=i*2*Math.PI/l.length;
+      return '<button type="button" class="roda-op" style="--x:'+Math.round(Math.sin(g)*larg)+'px;--y:'+Math.round(-Math.cos(g)*raio)+'px;--d:'+i*18+'ms" onclick="rodaIr(\''+id+'\')"><i class="'+CFG_INFO[id].ico+'" aria-hidden="true"></i>'+cfgEsc(RODA_NOME[id]||CFG_INFO[id].t)+'</button>';
+    }).join('');
+    r.style.setProperty('--sobe',Math.max(0,Math.round(raio+74-(H-b.getBoundingClientRect().bottom)-24))+'px');
+    void r.offsetWidth;
+    document.getElementById('rodaDica').classList.remove('on'); try{ localStorage.setItem('usc_g_roda','1'); }catch(e){}
+  }
+  r.classList.toggle('aberta',ab); document.getElementById('rodaFundo').classList.toggle('on',ab);
+  b.setAttribute('aria-expanded',ab); b.setAttribute('aria-label',ab?'Fechar':'Abrir os ajustes do ministério');
+}
+/* abre direto o painel do ajuste; ao voltar, a pessoa fica na tela de Ajustes */
+function rodaIr(id){
+  rodaAbrir(false); trocarSecao('config');
+  var c=document.getElementById(id); if(c&&!c.classList.contains('aberto')) requestAnimationFrame(function(){ cfgAlternar(c); });
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&document.getElementById('roda').classList.contains('aberta')){ rodaAbrir(false); document.getElementById('rodaBtn').focus(); } });
+(function(){
+  document.addEventListener('DOMContentLoaded',function(){
+    rodaTem();
+    try{ if(!localStorage.getItem('usc_g_roda')) document.getElementById('rodaDica').classList.add('on'); }catch(e){}
+  });
+})();
 
 /* ── Init ── */
 document.addEventListener('DOMContentLoaded', function(){
@@ -7325,6 +7411,7 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
       {t:'Este é o <b>menu principal</b>. Cada botão leva a uma parte do gerenciador: <b>Agenda</b> (o culto e os avisos), <b>Músicas</b>, <b>Equipes</b> (a escala) e <b>Ajustes</b> (as configurações do ministério).', alvo:A('.bottom-nav','.side-nav'), antes:ir('inicio')},
       {t:'Aqui aparece o <b>próximo culto</b>, com quantas músicas e pessoas já foram colocadas. Toque nele para ir direto ao culto.', alvo:'.prox-culto', antes:ir('inicio')},
       {t:'Os <b>atalhos</b> levam ao repertório, à escala, à programação e aos avisos.', alvo:'.qa-grid'},
+      {t:'No celular, o <b>símbolo no meio da barra</b> abre os ajustes do ministério em volta dele: contatos, banner, cifras, mesa de som e os outros. Toque num deles para ir direto.', alvo:'#rodaBtn', quando:function(){ return document.body.classList.contains('roda-tem')&&window.matchMedia('(max-width:900px)').matches; }},
       {t:'Tudo o que você muda fica só no seu aparelho até você <b>publicar</b>. Quando houver mudanças, aparece embaixo a barra <b>“Alterações não publicadas”</b> com o botão <b>Publicar</b>.', alvo:A('#btnSalvarSide')},
       {t:'Em qualquer tela, o <b>?</b> abre a ajuda daquela tela, sem sair dela. A ajuda completa fica em <b>Ajuda</b>, no menu. Pronto, você já sabe se virar por aqui!', alvo:'#btnAjudaTopo'}
      ]},
