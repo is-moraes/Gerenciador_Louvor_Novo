@@ -1844,7 +1844,7 @@ function tomAplicar(m,i,n){
   }
   /* vários toques seguidos: o som só troca depois do último */
   clearTimeout(_tomTimer);
-  _tomTimer=setTimeout(function(){ if(PAD.tocando&&PAD.info) padTrocar(); if(SEQ.ac&&PAD.modo==='seq') seqSomMudou(); },280);
+  _tomTimer=setTimeout(function(){ if(PAD.tocando&&PAD.info) padTrocar(); if(SEQ.ac&&PAD.modo==='seq') seqSomMudou(); if(window.USCBateria) USCBateria.acordesMudou(); },280);
 }
 function toggleLinks(b){var w=b.closest('.song-wrap');if(w)w.classList.toggle('aberto');}
 function songHtml(m,i){
@@ -2835,6 +2835,7 @@ function padTocar(){
   if(!PAD.info) return;
   miniPausar();
   if(typeof SEQ !== 'undefined' && (SEQ.tocando || SEQ.carregando)) seqParar(1);
+  if(window.USCBateria) USCBateria.semAcordes();         /* a bateria continua, só os acordes dela dão lugar ao pad */
   var ctx = padMontar();
   var vai = function(){
     if(PAD.atual) PAD.atual.parar(1.5);
@@ -3326,7 +3327,21 @@ function abrirBateria(i){
   USCBateria.abrirTocador({nome:m.nome, dados:b, bpm:m.seq, chave:mtNorm(m.nome) + '|' + mudHash(mudEstavel(b)), ctx:uscAudio(),
     faixa:m.mt && mtAtivo() && window.MultitrackUSC ? function(){ return USCBateria.faixaDoMultitrack(mtFonteDrive(), m.mt, _mtCfg.partes && _mtCfg.partes[mtChaveEq(m.mt)]); } : null,
     aoTocar:function(){ miniPausar(); if(MT.tocando || MT.iniciando) pararMetro(); if(SEQ.tocando || SEQ.carregando) seqParar(1); uscManterTela('bateria', true); },
-    aoParar:function(){ uscManterTela('bateria', false); }});
+    aoParar:function(){ uscManterTela('bateria', false); }, acordes:seqDisponivel(m) ? acordesDaBateria(m) : null});
+}
+/* os acordes do Sequenciador tocando junto: a bateria manda no tempo e na parte (ver bateria.js); aqui só o som, com o tom, o timbre e o volume deste aparelho */
+function acordesDaBateria(m){
+  var bufs = null, som = null, ac = function(){ return tomAcordes(acordesDe(m), m); };
+  return {ac:ac, sons:PAD_SONS,
+    final:function(){ var t = padTom(tomDaMusica(m)); return t && t.rotulo; },
+    aoLigar:function(){ padMontar(); if(PAD.tocando) padParar(1); },
+    carregar:function(){
+      var s = padSom(), a = ac(), f = this.final(); if(f) a = {l:a.l.concat([[{a:f, d:1}]])};   /* o acorde do último toque também precisa estar pronto */
+      return seqCarregar(s, a).then(function(b){ som = s; bufs = b; }, function(){ som = s; bufs = null; });
+    },
+    voz:function(nome, t){ return USCAcordes.voz(PAD.ctx, PAD.direto, nome, t, function(c){ return bufs && bufs[som.arq + '_' + c]; }); },
+    vol:function(v){ if(v === undefined) return PAD.vol; padVolume(v * 100); },
+    som:function(id){ if(id === undefined) return padSom().id; padEscolher(id); }};
 }
 
 /* fechar com Esc */
@@ -4735,7 +4750,7 @@ function alternarOrdem(){
 @media(max-width:400px){.topbar-in{gap:.1rem;padding-right:.4rem}.topbar-in .icon-btn{width:31px}.usc-sym{flex-shrink:0}}
 </style>
 <script src="acordes.js?v=1"></script>
-<script src="bateria.js?v=1"></script>
+<script src="bateria.js?v=2"></script>
 <script src="ajuda.js?v=2"></script>
 <script>
 /* ══ AJUDA (12/2026): tutoriais para os membros, com "Mostrar na tela" ══ */
@@ -4855,6 +4870,7 @@ function alternarOrdem(){
       {t:'Toque na música e depois em <b>Bateria</b>. Ela fica acesa nas músicas que o líder preparou.', alvo:botao('ba'), antes:abrirMusica('ba')},
       'Escolha a parte por onde a música começa. Com <b>Contar um compasso antes</b> ligado, as baquetas contam e a banda entra junto.',
       'Tocando, toque em outra parte: ela entra no fim da parte atual, com o repique da parte que está terminando, se ele estiver ligado. Em <b>No próximo compasso</b>, a troca vem logo em seguida.',
+      'Se a música também tem o Sequenciador, ligue <b>Tocar com os acordes</b>: os dois começam juntos e trocam de parte juntos (Verso com Verso, Refrão com Refrão). Em <b>Acordes desta parte</b> você muda a combinação, só no seu aparelho.',
       '<b>Finalizar</b> fecha a música com um ataque no próximo compasso. <b>Parar</b> corta na hora.',
       'Em <b>Reverbe</b>, escolha o tipo e a <b>Quantidade</b>. O que você muda vale só no seu aparelho, e <b>Voltar ao ajuste do líder</b> desfaz.',
       'Em <b>Editar</b>, você muda os ritmos só no seu aparelho. <b>Voltar à do líder</b> desfaz.',
