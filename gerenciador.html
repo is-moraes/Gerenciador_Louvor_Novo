@@ -2088,6 +2088,21 @@ body:not(.tem-bateria) .ba-row{display:none!important}
 .ac-todos button{height:28px;min-width:32px;padding:0 .4rem;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:700 .76rem var(--font);cursor:pointer}
 .ac-todos button:hover{border-color:#ec4899;color:#ec4899}
 .ac-mais{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:14px;background:transparent;color:var(--fg2);font:700 .86rem var(--font);cursor:pointer}
+.ac-nova{border:1.5px dashed #ec489988;border-radius:14px;padding:.65rem .75rem}
+.ac-nova h4{margin:.9rem 0 .1rem;font-size:.9rem}
+.ac-nova p{margin:0;font-size:.8rem;color:var(--fg2)}
+.ac-nova .ac-lcab b{font-size:.98rem}
+.ac-op{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .5rem;padding:.6rem 0;border-bottom:1px solid var(--border)}
+.ac-op:last-child{border-bottom:0;padding-bottom:0}
+.ac-op>div{flex:1 1 0;min-width:0}
+.ac-op>div b{display:block;font-size:.9rem;overflow-wrap:anywhere}
+.ac-op>div small{font-size:.78rem;color:var(--fg2)}
+.ac-op>div small b{display:inline;font-size:inherit}
+.ac-op .ac-ouvir,.ac-usar{height:38px}
+.ac-usar{padding:0 .9rem;border:1px solid #ec4899;border-radius:999px;background:transparent;color:var(--fg);font:700 .82rem var(--font);cursor:pointer}
+.ac-usar:hover{background:color-mix(in srgb,#ec4899 15%,transparent)}
+.ac-usar:focus-visible{outline:2px solid #ec4899;outline-offset:2px}
+.ac-opac{flex:1 1 100%;font-size:.8rem;line-height:1.4;color:var(--fg2)}
 .ac-mais:hover{color:#ec4899;border-color:#ec4899}
 .ac-puxar{display:flex;align-items:center;gap:.75rem;width:100%;padding:.7rem .8rem;margin:0 0 .8rem;border-radius:14px;border:1px solid #ec489955;background:color-mix(in srgb,#ec4899 9%,transparent);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .ac-puxar:hover{background:color-mix(in srgb,#ec4899 15%,transparent)}
@@ -7541,6 +7556,7 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequenciador de Acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
       'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte uma <b>linha</b> para cada parte da música (dê um nome: Verso, Refrão…). Vale acorde maior, menor, com 4, 7, 9, baixo invertido (D/F#) e outros. Toque na barra embaixo do acorde para dizer quanto ele dura: ½, 1, 1½ ou 2 compassos.',
       'Acorde em <b>contratempo</b>: use <b>−</b> e <b>+</b> embaixo da duração. Para ele entrar meio tempo antes, tire meio tempo do acorde anterior e some meio tempo nele: o total da linha continua fechado. Se o total ficar em laranja, a linha não fecha um compasso inteiro.',
+      'Parte que se repete? Toque em <b>Adicionar linha</b> e em <b>Copiar</b>, na linha que você quer repetir. A cópia é independente: dá para mudar os acordes dela sem mexer na outra.',
       'Para mudar a <b>ordem das partes</b>, use as setas <b>para cima</b> e <b>para baixo</b> de cada linha. O nome, os acordes, as repetições e a bateria vão junto.',
       'Para ganhar tempo, toque em <b>Puxar da cifra</b>: o sistema lê a cifra da música (Google Docs, Word ou PDF com texto) e monta um rascunho das linhas. Revise os acordes, ajuste a duração de cada um e toque em <b>Ouvir</b> antes de salvar.',
       'No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
@@ -7984,7 +8000,7 @@ function acRender(){
     }
     h+='</div>';
   });
-  if(_acRasc.l.length<AC_MAX_LINHAS) h+='<button type="button" class="ac-mais" onclick="acNovaLinha()"><i class="fa-solid fa-plus"></i> Adicionar linha</button>';
+  if(_acRasc.l.length<AC_MAX_LINHAS) h+=_acRasc.nova&&acTem(_acRasc)?acNovaPainel():'<button type="button" class="ac-mais" onclick="acNovaAbrir()"><i class="fa-solid fa-plus"></i> Adicionar linha</button>';
   document.getElementById('acLinhas').innerHTML=h; acBatTopo();
   if(typeof acpBotoes==='function') acpBotoes();
 }
@@ -8014,8 +8030,46 @@ function acBatCampos(li){
 function acBatMudar(li,k,v){ _acRasc[k][li]=v; }
 function acAbrir(li){ _acRasc.ab[li]=!_acRasc.ab[li]; acRender(); }
 function acDurTodos(li,d){ _acRasc.l[li].forEach(function(x){ x.d=d; }); acRender(); }
+/* ══ NOVA LINHA: do zero ou copiando uma que já existe na música (01/01/2027, igual à escolha de ritmo da Bateria Automática).
+   A cópia é independente: mudar uma não muda a outra. ══ */
+function acNovaAbrir(){
+  if(!acTem(_acRasc)){ acNovaLinha(); return; }
+  _acRasc.nova=true; acRender();
+  var e=document.querySelector('#acLinhas .ac-nova'); e.scrollIntoView({block:'nearest',behavior:'smooth'}); e.querySelector('.ac-ib').focus({preventScroll:true});
+}
+function acNovaFechar(){ acpParar(); _acRasc.nova=false; acRender(); var b=document.querySelector('#acLinhas .ac-mais'); if(b) b.focus({preventScroll:true}); }
+function acNovaPainel(){
+  return '<section class="ac-nova" aria-label="Nova linha"><div class="ac-lcab"><b>Nova linha</b><button type="button" class="ac-ib" onclick="acNovaFechar()" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>'+
+    '<div class="ac-op"><div><b>Começar do zero</b><small>Linha vazia, você monta tudo</small></div><button type="button" class="ac-usar" onclick="acNovaLinha()">Usar</button></div>'+
+    '<h4>Copiar desta música</h4><p>Entra uma cópia: mudar uma não muda a outra.</p>'+
+    _acRasc.l.map(function(l,k){
+      if(!l.length) return '';
+      return '<div class="ac-op"><div><b>'+acNomeLinha(k)+'</b><small>'+acTamanho(l)+'</small></div><button type="button" class="ac-ouvir" data-l="'+k+'" onclick="acOuvir('+k+')"><i class="fa-solid fa-play"></i> Ouvir</button><button type="button" class="ac-usar" onclick="acCopiarLinha('+k+')" aria-label="Copiar a linha '+acNomeLinha(k)+'">Copiar</button>'+
+        '<span class="ac-opac">'+l.map(function(x){ return eqEsc(x.a||'?'); }).join(' · ')+'</span></div>';
+    }).join('')+'</section>';
+}
+/* "Refrão" -> "Refrão 2"; "Parte 1" -> o próximo número livre */
+function acNomeCopia(nm){
+  nm=String(nm||'').trim(); if(!nm) return '';
+  var base=nm.replace(/\s*\d+$/,'')||nm, n=2;
+  function tem(x){ return _acRasc.nm.some(function(y){ return mtNorm(y)===mtNorm(x); }); }
+  while(tem(base+' '+n)) n++;
+  return base.slice(0,27).trim()+' '+n;
+}
+function acCopiarLinha(k){
+  var R=_acRasc, li=R.l.length; if(li>=AC_MAX_LINHAS) return;
+  acpParar();
+  var parte=_acBat?_acBat.par(k).li:-1, ult=-1; R.l.forEach(function(l,i){ if(l.length) ult=i; });
+  /* a última seguia para o Fim: agora segue para a cópia, que passa a ser a última */
+  if(R.r[ult].n>0&&R.r[ult].p<0) R.r[ult].p=li;
+  R.l.push(JSON.parse(JSON.stringify(R.l[k]))); R.r.push({n:R.r[k].n,p:-1}); R.nm.push(acNomeCopia(R.nm[k])); R.bt.push(R.bt[k]); R.vr.push(R.vr[k]); R.ab.push(false);
+  if(_acBat) acBatManter(li,parte);
+  R.nova=false; acRender();
+  var e=document.querySelector('#acLinhas .ac-linha[data-l="'+li+'"]'); e.scrollIntoView({block:'center',behavior:'smooth'}); e.classList.add('movida'); setTimeout(function(){ e.classList.remove('movida'); },1500);
+}
 function acNovaLinha(){
   if(_acRasc.l.length>=AC_MAX_LINHAS) return;
+  acpParar(); _acRasc.nova=false;
   _acRasc.l.push([]); acAcertar(); acRender();
   var ls=document.querySelectorAll('#acLinhas .ac-linha'); if(ls.length) ls[ls.length-1].scrollIntoView({block:'center',behavior:'smooth'});
 }
