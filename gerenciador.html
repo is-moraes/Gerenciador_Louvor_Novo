@@ -2036,6 +2036,12 @@ body:not(.tem-bateria) .ba-row{display:none!important}
 .ac-dur button:focus-visible{outline:2px solid #ec4899;outline-offset:2px}
 .ac-durtx{display:block;text-align:center;font-size:.72rem;line-height:1.3;font-weight:700;color:var(--fg)}
 .ac-durtx small{display:block;font-size:.68rem;font-weight:600;color:var(--fg2)}
+.ac-fino{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.ac-fino button{flex:none;width:31px;height:34px;padding:0;border:1px solid var(--border);border-radius:9px;background:transparent;color:#ec4899;font-size:.78rem;cursor:pointer;touch-action:manipulation}
+.ac-fino button:focus-visible{outline:2px solid #ec4899;outline-offset:2px}
+.ac-fino b{flex:1;min-width:0;text-align:center;font-size:1rem;font-weight:800;color:var(--fg)}
+.ac-sub>span:first-child{flex:1 1 0;min-width:120px}
+.ac-quebra{color:#f59e0b}
 .ac-x{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--fg2);font-size:.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .ac-add{min-height:118px;border:1.5px dashed var(--border);border-radius:11px;background:transparent;color:var(--fg2);font:600 .8rem var(--font);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem}
 .ac-add:hover{color:#ec4899;border-color:#ec4899}
@@ -2985,14 +2991,14 @@ body:not(.tem-bateria) .ba-row{display:none!important}
     <h3 style="margin-bottom:.2rem;"><i class="fa-solid fa-table-cells" style="color:#ec4899"></i> Sequenciador de Acordes</h3>
     <p class="modal-sub" id="acNome"></p>
     <div class="ac-topo">
-      <label class="ac-campo">Compasso<select id="acComp" onchange="acRender()"><optgroup label="Final 4"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="5/4">5/4</option><option value="6/4">6/4</option><option value="7/4">7/4</option><option value="8/4">8/4</option><option value="9/4">9/4</option><option value="10/4">10/4</option><option value="11/4">11/4</option><option value="12/4">12/4</option></optgroup><optgroup label="Final 8"><option value="2/8">2/8</option><option value="3/8">3/8</option><option value="4/8">4/8</option><option value="5/8">5/8</option><option value="6/8">6/8</option><option value="7/8">7/8</option><option value="8/8">8/8</option><option value="9/8">9/8</option><option value="10/8">10/8</option><option value="11/8">11/8</option><option value="12/8">12/8</option></optgroup><optgroup label="Final 2"><option value="2/2">2/2</option><option value="3/2">3/2</option><option value="4/2">4/2</option></optgroup></select></label>
+      <label class="ac-campo">Compasso<select id="acComp" onchange="acCompMudou()"><optgroup label="Final 4"><option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4">4/4</option><option value="5/4">5/4</option><option value="6/4">6/4</option><option value="7/4">7/4</option><option value="8/4">8/4</option><option value="9/4">9/4</option><option value="10/4">10/4</option><option value="11/4">11/4</option><option value="12/4">12/4</option></optgroup><optgroup label="Final 8"><option value="2/8">2/8</option><option value="3/8">3/8</option><option value="4/8">4/8</option><option value="5/8">5/8</option><option value="6/8">6/8</option><option value="7/8">7/8</option><option value="8/8">8/8</option><option value="9/8">9/8</option><option value="10/8">10/8</option><option value="11/8">11/8</option><option value="12/8">12/8</option></optgroup><optgroup label="Final 2"><option value="2/2">2/2</option><option value="3/2">3/2</option><option value="4/2">4/2</option></optgroup></select></label>
       <label class="ac-campo">BPM<input type="number" id="acBpm" min="30" max="250" inputmode="numeric" placeholder="—"></label>
       <label class="ac-campo ac-loop" title="Quando a passagem automática chega ao Fim, volta para a linha onde a música começou">Loop geral<span><input type="checkbox" id="acLoop" onchange="acLoopMudou()"> Voltar ao início</span></label>
     </div>
     <div class="cfa" id="cfa" hidden></div>
     <div class="ac-corpo" id="acCorpo">
     <button type="button" class="ac-puxar" onclick="cfaAbrir()"><i class="fa-solid fa-wand-magic-sparkles"></i><span><b>Puxar da cifra</b><small id="cfaSub">Lê a cifra da música e monta um rascunho das linhas</small></span></button>
-    <p class="ac-dica" style="margin-bottom:.7rem">Escreva o acorde (C, F#m, A4, Bm7, D/F#) e toque na barra para dizer quanto ele dura. Em <b>Repetir</b>, a linha toca as vezes escolhidas e passa sozinha para a próxima; em "Sempre", fica em loop.</p>
+    <p class="ac-dica" style="margin-bottom:.7rem">Escreva o acorde (C, F#m, A4, Bm7, D/F#) e toque na barra para dizer quanto ele dura. Para contratempos, use <b>−</b> e <b>+</b>: cada toque muda meio tempo. Em <b>Repetir</b>, a linha toca as vezes escolhidas e passa sozinha para a próxima; em "Sempre", fica em loop.</p>
     <p class="ac-hist" id="acHist"></p>
     <div class="ac-batt" id="acBat" hidden></div>
     <div id="acLinhas"></div>
@@ -7534,6 +7540,7 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequenciador de Acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
       'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte uma <b>linha</b> para cada parte da música (dê um nome: Verso, Refrão…). Vale acorde maior, menor, com 4, 7, 9, baixo invertido (D/F#) e outros. Toque na barra embaixo do acorde para dizer quanto ele dura: ½, 1, 1½ ou 2 compassos.',
+      'Acorde em <b>contratempo</b>: use <b>−</b> e <b>+</b> embaixo da duração. Para ele entrar meio tempo antes, tire meio tempo do acorde anterior e some meio tempo nele: o total da linha continua fechado. Se o total ficar em laranja, a linha não fecha um compasso inteiro.',
       'Para mudar a <b>ordem das partes</b>, use as setas <b>para cima</b> e <b>para baixo</b> de cada linha. O nome, os acordes, as repetições e a bateria vão junto.',
       'Para ganhar tempo, toque em <b>Puxar da cifra</b>: o sistema lê a cifra da música (Google Docs, Word ou PDF com texto) e monta um rascunho das linhas. Revise os acordes, ajuste a duração de cada um e toque em <b>Ouvir</b> antes de salvar.',
       'No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
@@ -7817,12 +7824,34 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
    sem sequência, o editor e o portal usam a última que foi salva para ela (pelo nome). ══ */
 var AC_MAX_LINHAS=20, AC_MAX_ACORDES=32, AC_DURS=[.5,1,1.5,2], AC_NOME_DUR={'0.5':'½','1':'1','1.5':'1½','2':'2'},
     AC_TXT_DUR={'0.5':'Meio compasso','1':'1 compasso','1.5':'1 compasso e meio','2':'2 compassos'};
-function acTempos(d){
-  var n=d*(parseInt(document.getElementById('acComp').value,10)||4);
-  return String(n).replace('.',',')+(n>=2?' tempos':' tempo');
-}
+function acBatidas(){ return parseInt(document.getElementById('acComp').value,10)||4; }
+function acEmTempos(d){ return Math.round(d*acBatidas()*1e4)/1e4; }
 /* 8.5 -> 8½ */
-function acNumMeio(c){ var i=Math.floor(c); return c%1?(i||'')+'½':String(c); }
+function acNumMeio(c){ var i=Math.floor(c), f={'0.25':'¼','0.5':'½','0.75':'¾'}[String(Math.round((c-i)*1e4)/1e4)]; return f?(i||'')+f:String(Math.round(c*100)/100).replace('.',','); }
+/* ══ DURAÇÃO FORA DA BARRA (01/01/2027, contratempos): além de ½, 1, 1½ e 2 compassos, − e + mudam o acorde de colcheia em colcheia
+   (meio tempo em 4/4, 1 tempo em 6/8). No banco continua sendo d em compassos (3½ tempos em 4/4 = 0.875); o portal e a bateria já tocam qualquer valor. ══ */
+var AC_MAX_DUR=4;
+function acPasso(){ var b=+(document.getElementById('acComp').value.split('/')[1])||4; return b/8===1?1:b===2?.25:.5; }
+function acDurOk(d){ return d>0&&d<=AC_MAX_DUR?d:1; }
+function acDurCurta(d){ return AC_NOME_DUR[String(d)]||acNumMeio(acEmTempos(d))+'t'; }
+function acAjustar(li,i,s){
+  var x=_acRasc.l[li][i], ps=acPasso(), k=acEmTempos(x.d)/ps, novo=(s>0?Math.floor(k+1e-6)+1:Math.ceil(k-1e-6)-1)*ps/acBatidas();
+  if(!(novo>0)||novo>AC_MAX_DUR+1e-9) return;
+  x.d=novo; acRender();
+  var b=document.querySelector('#acLinhas .ac-linha[data-l="'+li+'"] .ac-slot[data-i="'+i+'"] [data-s="'+s+'"]'); if(b) b.focus({preventScroll:true});
+}
+/* mudou o compasso: o que foi ajustado em tempos vai para o meio tempo mais próximo do compasso novo */
+function acCompMudou(){
+  var ps=acPasso(), n=acBatidas();
+  _acRasc.l.forEach(function(l){ l.forEach(function(x){ if(x.d*2%1) x.d=Math.max(1,Math.round(x.d*n/ps))*ps/n; }); });
+  acRender();
+}
+/* tamanho da linha: "8 compassos" ou, quando não fecha, "7 compassos + 3½ tempos" */
+function acTamanho(l){
+  var c=acCompassos(l), i=Math.floor(c+1e-6), t=acEmTempos(c-i);
+  if(t<.01||Math.abs(c-i-.5)<1e-6) return acNumMeio(Math.round(c*2)/2)+' compasso'+(c>=2-1e-6?'s':'');
+  return '<b class="ac-quebra">'+(i?i+' compasso'+(i>1?'s':'')+' + ':'')+acNumMeio(t)+' tempo'+(t>=2?'s':'')+'</b>';
+}
 /* '' = vazio; null = acorde que o pad não sabe tocar (acordes.js) */
 function acNormal(s){ return USCAcordes.normal(s); }
 function acVazio(){ return {c:'4/4', l:[[]]}; }
@@ -7868,7 +7897,7 @@ function acHistorico(nome){
   Object.keys(avulsosPorId||{}).forEach(function(id){ var a=avulsosPorId[id]; ver(a&&a.programacao, a&&a.nome||'culto avulso'); });
   return melhor;
 }
-function acTextoLinha(l){ return (l||[]).map(function(x){ return x.a+(x.d!==1?' ('+AC_NOME_DUR[String(x.d)]+')':''); }).join(' · '); }
+function acTextoLinha(l){ return (l||[]).map(function(x){ return x.a+(x.d!==1&&AC_NOME_DUR[String(x.d)]?' ('+AC_NOME_DUR[String(x.d)]+')':''); }).join(' · '); }
 function acResumo(card){
   var b=card.querySelector('.ac-abrir'); if(!b) return;
   var ac=acDoCard(card), r=b.querySelector('.ac-resumo'), s=b.querySelector('small');
@@ -7919,14 +7948,14 @@ function acNomeLinha(k){ var nm=(_acRasc.nm[k]||'').trim(); return nm?(k+1)+' ·
 function acRender(){
   var h='';
   _acRasc.l.forEach(function(l,li){
-    var c=acCompassos(l), ab=_acRasc.ab[li]||!l.length;
+    var ab=_acRasc.ab[li]||!l.length;
     h+='<div class="ac-linha" data-l="'+li+'"><div class="ac-lcab"><span class="ac-esq"><span class="ac-num">'+(li+1)+'</span><input class="ac-nome" type="text" maxlength="30" value="'+eqEsc(_acRasc.nm[li]||'')+'" placeholder="Nome (ex.: Refrão)" aria-label="Nome da linha '+(li+1)+'" oninput="acNomear('+li+',this.value)" onchange="acRender()"></span>'+
       '<button type="button" class="ac-ouvir" data-l="'+li+'" onclick="acOuvir('+li+')"'+(l.length?'':' disabled')+'><i class="fa-solid fa-play"></i> Ouvir</button>'+
       (l.length?'<button type="button" class="ac-ib" onclick="acAbrir('+li+')" aria-expanded="'+ab+'" aria-label="'+(ab?'Fechar':'Abrir')+' a linha"><i class="fa-solid fa-chevron-'+(ab?'up':'down')+'"></i></button>':'')+
       (_acRasc.l.length>1?'<button type="button" class="ac-ib" onclick="acTirarLinha('+li+')" aria-label="Apagar a linha '+(li+1)+'"><i class="fa-solid fa-trash-can"></i></button>':'')+'</div>';
-    var tam=l.length?(l.length>1?l.length+' acordes · ':'')+acNumMeio(c)+' compasso'+(c>=2?'s':''):'Linha vazia', ordem=acOrdemBotoes(li);
+    var tam=l.length?(l.length>1?l.length+' acordes · ':'')+acTamanho(l):'Linha vazia', ordem=acOrdemBotoes(li);
     if(!ab){
-      h+='<button type="button" class="ac-tira" onclick="acAbrir('+li+')" aria-label="Abrir a linha para editar">'+l.map(function(x,i){ return '<span data-i="'+i+'">'+eqEsc(x.a||'?')+(x.d!==1?'<small>'+(AC_NOME_DUR[String(x.d)]||'')+'</small>':'')+'</span>'; }).join('')+'</button>'+
+      h+='<button type="button" class="ac-tira" onclick="acAbrir('+li+')" aria-label="Abrir a linha para editar">'+l.map(function(x,i){ return '<span data-i="'+i+'">'+eqEsc(x.a||'?')+(x.d!==1?'<small>'+acDurCurta(x.d)+'</small>':'')+'</span>'; }).join('')+'</button>'+
         '<div class="ac-sub" style="margin:.45rem .1rem 0"><span>'+tam+'</span>'+ordem+'</div></div>';
       return;
     }
@@ -7935,7 +7964,9 @@ function acRender(){
       h+='<div class="ac-slot'+(acNormal(x.a)===null?' erro':'')+'" data-i="'+i+'"><button type="button" class="ac-x" onclick="acRemover('+li+','+i+')" aria-label="Tirar acorde"><i class="fa-solid fa-xmark"></i></button>'+
         '<input type="text" maxlength="12" class="'+(String(x.a||'').length>4?'longo':'')+'" value="'+eqEsc(x.a||'')+'" placeholder="C" autocomplete="off" autocapitalize="characters" oninput="acDigitar('+li+','+i+',this)">'+
         '<div class="ac-dur" role="group" aria-label="Duração do acorde">'+AC_DURS.map(function(d){ return '<button type="button" class="'+(x.d===d?'on':d<x.d?'cheio':'')+'" aria-pressed="'+(x.d===d)+'" aria-label="'+AC_TXT_DUR[String(d)]+'" onclick="acDuracao('+li+','+i+','+d+')">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</div>'+
-        '<span class="ac-durtx">'+(x.d===1.5?'1½ compasso':AC_TXT_DUR[String(x.d)]||'')+'<small>'+acTempos(x.d)+'</small></span></div>';
+        '<span class="ac-durtx">'+(x.d===1.5?'1½ compasso':AC_TXT_DUR[String(x.d)]||'Ajustado')+'</span>'+
+        '<div class="ac-fino" role="group" aria-label="Ajustar em tempos"><button type="button" data-s="-1" onclick="acAjustar('+li+','+i+',-1)" aria-label="Diminuir '+acNumMeio(acPasso())+' tempo"><i class="fa-solid fa-minus"></i></button><b>'+acNumMeio(acEmTempos(x.d))+'</b><button type="button" data-s="1" onclick="acAjustar('+li+','+i+',1)" aria-label="Aumentar '+acNumMeio(acPasso())+' tempo"><i class="fa-solid fa-plus"></i></button></div>'+
+        '<span class="ac-durtx"><small>'+(acEmTempos(x.d)>=2?'tempos':'tempo')+'</small></span></div>';
     });
     if(l.length<AC_MAX_ACORDES) h+='<button type="button" class="ac-add" onclick="acAdicionar('+li+')"><i class="fa-solid fa-plus"></i>Acorde</button>';
     h+='</div>';
@@ -8064,7 +8095,7 @@ function acSalvar(){
     l.forEach(function(x,i){
       var a=acNormal(x.a);
       if(a===null){ ruim++; if(!_acRasc.ab[li]){ _acRasc.ab[li]=true; acRender(); } var el=document.querySelector('.ac-linha[data-l="'+li+'"] .ac-slot[data-i="'+i+'"]'); if(el) el.classList.add('erro'); }
-      else if(a) nova.push({a:a, d:AC_DURS.indexOf(x.d)>-1?x.d:1});
+      else if(a) nova.push({a:a, d:acDurOk(x.d)});
     });
     saida.l.push(nova); saida.nm.push(nova.length?String(_acRasc.nm[li]||'').trim().slice(0,30):''); saida.bt.push(nova.length&&_acRasc.bt[li]||''); saida.vr.push(nova.length&&_acRasc.vr[li]||'');
   });
