@@ -2072,6 +2072,12 @@ body:not(.tem-bateria) .ba-row{display:none!important}
 .ac-tira span small{color:#ec4899;font-size:.68rem;margin-left:.2rem}
 .ac-tira span.soando{background:#ec4899;border-color:#ec4899;color:#fff}
 .ac-sub{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin:0 .1rem .55rem;font-size:.74rem;color:var(--fg2)}
+.ac-ordem{display:flex;gap:.4rem;margin-left:auto}
+.ac-ordem button{width:44px;height:38px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:#ec4899;font-size:.9rem;cursor:pointer;touch-action:manipulation}
+.ac-ordem button:hover:not(:disabled){border-color:#ec4899}
+.ac-ordem button:disabled{color:var(--fg2);opacity:.35;cursor:default}
+.ac-ordem button:focus-visible{outline:2px solid #ec4899;outline-offset:2px}
+.ac-linha.movida{border-color:#ec4899}
 .ac-todos{display:flex;align-items:center;gap:.3rem;font-weight:700}
 .ac-todos button{height:28px;min-width:32px;padding:0 .4rem;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:700 .76rem var(--font);cursor:pointer}
 .ac-todos button:hover{border-color:#ec4899;color:#ec4899}
@@ -7528,6 +7534,7 @@ _TITULOS_SECAO.config=['fa-gear','Ajustes'];
      passos:[
       {t:'Toque no nome da música para abrir os <b>links</b>. Na última linha, toque em <b>Sequenciador de Acordes</b>.', alvo:primeiraMusica('.ac-abrir'), antes:abrirLinks},
       'Escolha o <b>compasso</b> e confira o <b>BPM</b>. Monte uma <b>linha</b> para cada parte da música (dê um nome: Verso, Refrão…). Vale acorde maior, menor, com 4, 7, 9, baixo invertido (D/F#) e outros. Toque na barra embaixo do acorde para dizer quanto ele dura: ½, 1, 1½ ou 2 compassos.',
+      'Para mudar a <b>ordem das partes</b>, use as setas <b>para cima</b> e <b>para baixo</b> de cada linha. O nome, os acordes, as repetições e a bateria vão junto.',
       'Para ganhar tempo, toque em <b>Puxar da cifra</b>: o sistema lê a cifra da música (Google Docs, Word ou PDF com texto) e monta um rascunho das linhas. Revise os acordes, ajuste a duração de cada um e toque em <b>Ouvir</b> antes de salvar.',
       'No portal, o músico toca numa linha e ela entra quando a linha atual terminar.',
       'Passagem automática: em <b>Repetir</b>, escolha quantas vezes a linha toca e, em <b>depois vai para</b>, a linha seguinte (ou Fim). Ligue o <b>Loop geral</b> para recomeçar do início quando chegar ao Fim. Em "Sempre", a linha fica em loop.',
@@ -7917,13 +7924,13 @@ function acRender(){
       '<button type="button" class="ac-ouvir" data-l="'+li+'" onclick="acOuvir('+li+')"'+(l.length?'':' disabled')+'><i class="fa-solid fa-play"></i> Ouvir</button>'+
       (l.length?'<button type="button" class="ac-ib" onclick="acAbrir('+li+')" aria-expanded="'+ab+'" aria-label="'+(ab?'Fechar':'Abrir')+' a linha"><i class="fa-solid fa-chevron-'+(ab?'up':'down')+'"></i></button>':'')+
       (_acRasc.l.length>1?'<button type="button" class="ac-ib" onclick="acTirarLinha('+li+')" aria-label="Apagar a linha '+(li+1)+'"><i class="fa-solid fa-trash-can"></i></button>':'')+'</div>';
-    var tam=l.length?(l.length>1?l.length+' acordes · ':'')+acNumMeio(c)+' compasso'+(c>=2?'s':''):'Linha vazia';
+    var tam=l.length?(l.length>1?l.length+' acordes · ':'')+acNumMeio(c)+' compasso'+(c>=2?'s':''):'Linha vazia', ordem=acOrdemBotoes(li);
     if(!ab){
       h+='<button type="button" class="ac-tira" onclick="acAbrir('+li+')" aria-label="Abrir a linha para editar">'+l.map(function(x,i){ return '<span data-i="'+i+'">'+eqEsc(x.a||'?')+(x.d!==1?'<small>'+(AC_NOME_DUR[String(x.d)]||'')+'</small>':'')+'</span>'; }).join('')+'</button>'+
-        '<div class="ac-sub" style="margin:.45rem .1rem 0"><span>'+tam+'</span></div></div>';
+        '<div class="ac-sub" style="margin:.45rem .1rem 0"><span>'+tam+'</span>'+ordem+'</div></div>';
       return;
     }
-    h+='<div class="ac-sub"><span>'+tam+'</span>'+(l.length>2?'<span class="ac-todos">Todos com'+AC_DURS.map(function(d){ return '<button type="button" onclick="acDurTodos('+li+','+d+')" aria-label="Todos com '+AC_TXT_DUR[String(d)]+'">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</span>':'')+'</div><div class="ac-slots">';
+    h+='<div class="ac-sub"><span>'+tam+'</span>'+ordem+(l.length>2?'<span class="ac-todos">Todos com'+AC_DURS.map(function(d){ return '<button type="button" onclick="acDurTodos('+li+','+d+')" aria-label="Todos com '+AC_TXT_DUR[String(d)]+'">'+AC_NOME_DUR[String(d)]+'</button>'; }).join('')+'</span>':'')+'</div><div class="ac-slots">';
     l.forEach(function(x,i){
       h+='<div class="ac-slot'+(acNormal(x.a)===null?' erro':'')+'" data-i="'+i+'"><button type="button" class="ac-x" onclick="acRemover('+li+','+i+')" aria-label="Tirar acorde"><i class="fa-solid fa-xmark"></i></button>'+
         '<input type="text" maxlength="12" class="'+(String(x.a||'').length>4?'longo':'')+'" value="'+eqEsc(x.a||'')+'" placeholder="C" autocomplete="off" autocapitalize="characters" oninput="acDigitar('+li+','+i+',this)">'+
@@ -7987,6 +7994,48 @@ function acTirarLinha(li){
   ['l','r','nm','ab','bt','vr'].forEach(function(k){ _acRasc[k].splice(li,1); });
   _acRasc.r.forEach(function(r){ if(r.p===li){ r.p=-1; } else if(r.p>li) r.p--; });
   acRender();
+}
+/* ══ MUDAR A ORDEM DAS PARTES (01/01/2027): a linha troca de lugar com a vizinha e leva tudo o que é dela (nome, acordes, repetições, ritmo e repique).
+   "depois vai para": quem seguia para a linha de baixo continua seguindo a ordem da tela (a última vai para o Fim);
+   quem pulava para outra linha de propósito continua indo para a mesma parte, no lugar novo. ══ */
+function acOrdemBotoes(li){
+  var n=_acRasc.l.length; if(n<2) return '';
+  function b(d,nome,ic,fim){ return '<button type="button" data-d="'+d+'" onclick="acMover('+li+','+d+')" aria-label="Mover a linha '+(li+1)+' para '+nome+'" title="Mover para '+nome+'"'+(fim?' disabled':'')+'><i class="fa-solid fa-arrow-'+ic+'"></i></button>'; }
+  return '<span class="ac-ordem">'+b(-1,'cima','up',li===0)+b(1,'baixo','down',li===n-1)+'</span>';
+}
+function acProxCheia(li){ for(var j=li+1;j<_acRasc.l.length;j++) if(_acRasc.l[j].length) return j; return -1; }
+function acAssinatura(){ return JSON.stringify([_acRasc.r,_acRasc.l.map(function(l){ return !!l.length; })]); }
+/* ritmo em "automático" pode sair da posição da linha (quando o nome não diz): se a mudança de lugar trocaria o ritmo, escolhe o que já tocava */
+function acBatManter(li,parte){
+  if(_acRasc.bt[li]||parte<0||_acBat.par(li).li===parte) return;
+  var t=document.createElement('select'); t.innerHTML=_acBat.opcoes(li,{r:'',v:''}).ritmo;
+  var chaves=[].map.call(t.options,function(o){ return o.value; }).filter(function(v){ return v&&v!=='-'&&!/\|\d+$/.test(v); });
+  var cheias=[]; _acBat.d.linhas.forEach(function(x,i){ if(x.blocos.length) cheias.push(i); });
+  _acRasc.bt[li]=chaves[cheias.indexOf(parte)]||'';
+}
+function acMover(li,d){
+  var k=li+d, R=_acRasc; if(k<0||k>=R.l.length) return;
+  acpParar();
+  /* quem segue a ordem da tela; lembrado entre um toque e outro, para que ir e voltar não mude nenhuma regra */
+  var segue=R.mv&&R.mv.a===acAssinatura()?R.mv.s:R.r.map(function(r,i){ return r.p===acProxCheia(i); });
+  var bat=_acBat?[_acBat.par(li).li,_acBat.par(k).li]:null;
+  ['l','r','nm','ab','bt','vr'].forEach(function(c){ var x=R[c][li]; R[c][li]=R[c][k]; R[c][k]=x; });
+  if(bat){ acBatManter(k,bat[0]); acBatManter(li,bat[1]); }
+  var s=segue[li]; segue[li]=segue[k]; segue[k]=s;
+  R.r.forEach(function(r,i){ if(!(r.n>0)) return; if(segue[i]) r.p=acProxCheia(i); else if(r.p===li) r.p=k; else if(r.p===k) r.p=li; });
+  R.mv={s:segue,a:acAssinatura()};
+  var caixa=document.querySelector('#modalAcordes .modal-box'), ls=document.querySelectorAll('#acLinhas .ac-linha'), antes={};
+  antes[k]=ls[li].getBoundingClientRect().top; antes[li]=ls[k].getBoundingClientRect().top;
+  acRender();
+  ls=document.querySelectorAll('#acLinhas .ac-linha');
+  /* a tela acompanha a linha movida: o botão continua embaixo do dedo */
+  var bt=ls[k].querySelector('.ac-ordem [data-d="'+d+'"]'); if(bt.disabled) bt=ls[k].querySelector('.ac-ordem button:not(:disabled)');
+  bt.focus({preventScroll:true});
+  caixa.scrollTop+=ls[k].getBoundingClientRect().top-antes[k];
+  ls[k].classList.add('movida'); setTimeout(function(){ ls[k].classList.remove('movida'); },900);
+  if(ls[k].animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches) [k,li].forEach(function(i){
+    var y=antes[i]-ls[i].getBoundingClientRect().top; if(y) ls[i].animate([{transform:'translateY('+y+'px)'},{transform:'none'}],{duration:200,easing:'ease-out'});
+  });
 }
 function acRegra(li,k,v){
   var r=_acRasc.r[li]||(_acRasc.r[li]={n:0,p:-1}); v=parseInt(v,10);
